@@ -1,6 +1,6 @@
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
-  PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer, BackSide,
+  ACESFilmicToneMapping, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
+  PerspectiveCamera, Scene, Vector3, WebGLRenderer,
   PCFShadowMap, MathUtils, Box3,
 } from 'three';
 import { cameraLimit } from '../game/camera';
@@ -9,50 +9,11 @@ import type { Rock } from '../world/obstacles';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
-import { createRelay, RoverModel } from './models';
+import { createRelay } from './relay';
+import { RoverModel } from './rover';
+import { horizon, makeSky } from './sky';
 
-const sunDirection = new Vector3(-0.22, 0.15, -0.96).normalize();
-const horizon = new Color(0xdab197);
-
-function makeSky(): Mesh {
-  const material = new ShaderMaterial({
-    side: BackSide,
-    depthWrite: false,
-    uniforms: {
-      horizon: { value: horizon },
-      zenith: { value: new Color(0x547f93) },
-      sunDirection: { value: sunDirection },
-    },
-    vertexShader: `
-      varying vec3 ray;
-      void main() {
-        ray = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 horizon;
-      uniform vec3 zenith;
-      uniform vec3 sunDirection;
-      varying vec3 ray;
-      void main() {
-        vec3 direction = normalize(ray);
-        float altitude = smoothstep(0.0, 0.28, direction.y);
-        float towardSun = max(dot(direction, sunDirection), 0.0);
-        vec3 color = mix(horizon, zenith, altitude);
-        color += vec3(0.45, 0.23, 0.10) * pow(towardSun, 48.0);
-        color += vec3(4.5, 2.5, 0.9) * smoothstep(0.9993, 0.9996, towardSun);
-        gl_FragColor = vec4(color, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const sky = new Mesh(new SphereGeometry(244, 24, 12), material);
-  sky.renderOrder = -1;
-  sky.frustumCulled = false;
-  return sky;
-}
+const sunDirection = new Vector3(-0.77, 0.59, -0.46).normalize();
 
 export class GameScene {
   readonly canvas: HTMLCanvasElement;
@@ -62,9 +23,9 @@ export class GameScene {
   private readonly chunks: TerrainChunks;
   private readonly dust: DustTrail;
   private readonly relayBounds: Box3[] = [];
-  private readonly rover = new RoverModel();
-  private readonly sky = makeSky();
-  private readonly sun = new DirectionalLight(0xffd5a2, 2.35);
+  private readonly rover: RoverModel;
+  private readonly sky: Mesh;
+  private readonly sun = new DirectionalLight(0xffd1a1, 3.18);
   private readonly shadowCenter = new Vector3(Infinity, Infinity, Infinity);
   private readonly desiredCamera = new Vector3();
   private readonly desiredTarget = new Vector3();
@@ -81,6 +42,8 @@ export class GameScene {
 
   constructor(mount: HTMLElement, private readonly seed: number) {
     const compact = matchMedia('(any-pointer: coarse)').matches;
+    this.rover = new RoverModel(compact);
+    this.sky = makeSky(seed);
     this.renderer = new WebGLRenderer({ antialias: !compact, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, compact ? 1.35 : 1.65));
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -90,8 +53,10 @@ export class GameScene {
     this.canvas.setAttribute('aria-label', 'Üç boyutlu Kızıl Düzlük arazisi');
     mount.append(this.canvas);
 
-    this.scene.fog = new Fog(horizon, compact ? 57 : 69, compact ? 126 : 190);
-    this.scene.add(new HemisphereLight(0xffeddb, 0x594033, 2.3), this.sun, this.sun.target);
+    this.scene.fog = new Fog(horizon, compact ? 85 : 69, compact ? 128 : 190);
+    const fill = new DirectionalLight(0xc9e6ff, 0.93);
+    fill.position.set(0.66, 0.42, 0.82);
+    this.scene.add(new HemisphereLight(0xfff3ef, 0xc38b70, 1.65), fill, this.sun, this.sun.target);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(compact ? 512 : 1024, compact ? 512 : 1024);
     this.sun.shadow.camera.left = -12;
@@ -100,7 +65,8 @@ export class GameScene {
     this.sun.shadow.camera.bottom = -12;
     this.sun.shadow.camera.near = 1;
     this.sun.shadow.camera.far = 58;
-    this.sun.shadow.normalBias = 0.045;
+    this.sun.shadow.normalBias = 0.022;
+    this.sun.shadow.bias = -0.00018;
 
     const terrain = new Group();
     const relay = createRelay(seed);
@@ -137,7 +103,7 @@ export class GameScene {
   }
 
   draw(rover: RoverState, dt: number, rocks: readonly Rock[]): void {
-    this.chunks.update(rover.x, rover.z);
+    this.chunks.update(rover.x, rover.z, rover.yaw);
     this.rover.update(rover, this.seed, dt);
     this.dust.update(rover, dt);
     const anchor = this.rover.group.position;

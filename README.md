@@ -1,8 +1,10 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, bir keşif aracıyla çökmüş iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.1.1** Kızıl Düzlük'te kaya çarpışmaları, araziye uyumlu tekerlekler ve engellerde mesafesini ayarlayan takip kamerasıyla oynanabilir.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.1.2** sürümünde altı tekerlekli keşif aracını Kızıl Düzlük'ün kayalıkları arasında sürerek ufuktaki çanak antenli röleye ulaşabilirsin.
 
 Three.js · TypeScript · Vite · Vitest
+
+![Kızıl Düzlük'te altı tekerlekli keşif aracı ve uzakta iletişim kulesi](docs/kizil-duzluk.webp)
 
 ## Yerelde çalıştır
 

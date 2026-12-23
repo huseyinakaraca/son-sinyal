@@ -36,7 +36,7 @@ describe('seeded terrain', () => {
     const group = new Group();
     const terrain = new TerrainChunks(group, DEFAULT_SEED, 1);
     terrain.update(1, 1);
-    const objects = [...group.children];
+    const objects = group.children.filter(child => child instanceof Group);
     const overlap = objects.find((chunk) => chunk.position.x === 0 && chunk.position.z === 0)!;
     const rocks = overlap.children.find((child) => child instanceof InstancedMesh);
     expect(rocks?.count).toBeGreaterThan(0);
@@ -53,9 +53,9 @@ describe('seeded terrain', () => {
     });
 
     terrain.update(-1, CHUNK_SIZE + 1);
-    expect(group.children).toEqual(objects);
+    expect(group.children.filter(child => child instanceof Group)).toEqual(objects);
     expect(overlap.position.toArray()).toEqual([0, 0, 0]);
-    const positions = new Set(group.children.map(({ position }) => `${position.x},${position.z}`));
+    const positions = new Set(objects.map(({ position }) => `${position.x},${position.z}`));
     expect(positions.size).toBe(9);
     expect(positions.has(`${-2 * CHUNK_SIZE},${2 * CHUNK_SIZE}`)).toBe(true);
   });

@@ -36,7 +36,7 @@ button:focus-visible { outline: 2px solid #fff2c2; outline-offset: 4px; }
 .vignette {
   pointer-events: none;
   background:
-    linear-gradient(180deg, #10263191, transparent 25%, transparent 71%, #161917b8),
+    linear-gradient(180deg, #10263170, transparent 18%, transparent 71%, #161917b8),
     radial-gradient(ellipse at 50% 45%, transparent 42%, #26231c28 100%);
 }
 
