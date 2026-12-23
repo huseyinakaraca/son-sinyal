@@ -36,6 +36,7 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | Sürüm | Oynanabilir hedef |
 | --- | --- |
 | v0.1 | Kızıl Düzlük arazisi, keşif aracı, TPS takip kamerası, klavye ve mobil dokunmatik kontroller, yerel konum kaydı |
+| v0.1.1 | Kaya çarpışmaları, kamera engel çözümü, kademeli sürüş, araziye uyumlu tekerlekler ve toz izi |
 | v0.2 | Enerji, dayanıklılık, envanter, kaynak toplama ve ilk araç modülleri |
 | v0.3 | Kule onarımı, bağlı dört biyom, gündüz-gece döngüsü ve kum fırtınaları |
 | v0.4 | Drone devriyeleri, savunma modülleri ve oynanış dengesi |

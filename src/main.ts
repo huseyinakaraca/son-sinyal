@@ -1,8 +1,9 @@
 import './style.css';
-import { DRIVE_STEP, TOP_SPEED, stepDrive, wrapAngle, type DriveInput, type RoverState } from './game/drive';
+import { DRIVE_STEP, TOP_SPEED, createRoverState, recoverRoverPose, stepDrive, wrapAngle, type DriveInput } from './game/drive';
 import { Controls } from './game/input';
 import { readCheckpoint, writeCheckpoint } from './game/save';
 import { GameScene } from './render/scene';
+import { NearbyObstacles } from './world/obstacles';
 
 const DIRECTIONS = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 
@@ -18,11 +19,15 @@ function start(): void {
   } catch {
     // Driving is also available when the browser blocks storage access.
   }
-  const { seed, x, z, yaw } = readCheckpoint(storage);
-  const rover: RoverState = { x, z, yaw, speed: 0 };
+  const savedPose = readCheckpoint(storage);
+  const { seed } = savedPose;
+  const obstacles = new NearbyObstacles(seed);
+  const rover = createRoverState(savedPose);
+  obstacles.update(rover.x, rover.z);
+  recoverRoverPose(rover, obstacles.footprints);
+  obstacles.update(rover.x, rover.z);
   const previous = { ...rover };
   const drawn = { ...rover };
-  const savedPose = { ...rover };
   const scene = new GameScene(document.querySelector<HTMLElement>('#viewport')!, seed);
   const controls = new Controls(scene.canvas, (dx, dy) => scene.orbit(dx, dy));
   const drive: DriveInput = { throttle: 0, steer: 0 };
@@ -48,7 +53,9 @@ function start(): void {
   const checkpoint = () => {
     if (savedPose.x === rover.x && savedPose.z === rover.z && savedPose.yaw === rover.yaw) return;
     writeCheckpoint(storage, seed, rover);
-    Object.assign(savedPose, rover);
+    savedPose.x = rover.x;
+    savedPose.z = rover.z;
+    savedPose.yaw = rover.yaw;
   };
   window.addEventListener('pagehide', checkpoint);
   document.addEventListener('visibilitychange', () => {
@@ -66,15 +73,19 @@ function start(): void {
     controls.sample(drive);
     while (accumulator >= DRIVE_STEP) {
       Object.assign(previous, rover);
-      stepDrive(rover, drive, DRIVE_STEP);
+      obstacles.update(rover.x, rover.z);
+      stepDrive(rover, drive, DRIVE_STEP, obstacles.footprints);
       accumulator -= DRIVE_STEP;
     }
     const alpha = accumulator / DRIVE_STEP;
     drawn.x = previous.x + (rover.x - previous.x) * alpha;
     drawn.z = previous.z + (rover.z - previous.z) * alpha;
     drawn.yaw = previous.yaw + wrapAngle(rover.yaw - previous.yaw) * alpha;
-    drawn.speed = rover.speed;
-    scene.draw(drawn, delta);
+    drawn.speed = previous.speed + (rover.speed - previous.speed) * alpha;
+    drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
+    drawn.acceleration = rover.acceleration;
+    drawn.yawRate = rover.yawRate;
+    scene.draw(drawn, delta, obstacles.rocks);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry();

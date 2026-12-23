@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, bir keşif aracıyla çökmüş iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.1** Kızıl Düzlük'te aracı, takip kamerasını ve prosedürel araziyi denemeye açar.
+SON SİNYAL, bir keşif aracıyla çökmüş iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.1.1** Kızıl Düzlük'te kaya çarpışmaları, araziye uyumlu tekerlekler ve engellerde mesafesini ayarlayan takip kamerasıyla oynanabilir.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -34,7 +34,7 @@ npm run build
 npm run preview
 ```
 
-`npm test` seed ve arazi örneklerini, parça havuzunu, araç simülasyonunu, girdi birleştirmeyi ve kayıt verisini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
+`npm test` seed ve arazi örneklerini, parça havuzunu, araç çarpışmalarını, kamera engellerini, girdi birleştirmeyi ve kayıt verisini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
 Arazi ve özgün düşük poligonlu modeller kodla üretilir. Araç ilerledikçe arazi parçaları havuzdan yeniden kullanılır. Kayalar her parça için GPU instancing ile çizilir. Tek çalışma zamanı bağımlılığı Three.js'tir.
 

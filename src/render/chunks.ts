@@ -4,11 +4,11 @@ import {
 } from 'three';
 import {
   CHUNK_SEGMENTS, CHUNK_SIZE, GRID_STEP, chunkCoordinate, coordinateRandom,
-  groundHeight, terrainVertex, trailCenter,
+  terrainVertex, trailCenter,
 } from '../world/terrain';
+import { ROCKS_PER_CHUNK, rocksInChunk } from '../world/obstacles';
 
 const ROW = CHUNK_SEGMENTS + 1;
-const ROCKS_PER_CHUNK = 22;
 
 function terrainIndices(): BufferAttribute {
   const indices = new Uint16Array(CHUNK_SEGMENTS ** 2 * 6);
@@ -81,21 +81,13 @@ class Chunk {
     this.surface.geometry.computeBoundingSphere();
 
     let count = 0;
-    for (let rock = 0; rock < ROCKS_PER_CHUNK; rock++) {
-      const rockSeed = seed + rock * 101;
-      const x = coordinateRandom(chunkX, chunkZ, rockSeed) * CHUNK_SIZE;
-      const z = coordinateRandom(chunkX, chunkZ, rockSeed + 1) * CHUNK_SIZE;
-      const worldX = originX + x;
-      const worldZ = originZ + z;
-      if (Math.abs(worldX - trailCenter(worldZ)) < 6) continue;
-
-      const size = 0.26 + coordinateRandom(chunkX, chunkZ, rockSeed + 2) ** 3 * 1.9;
-      this.proxy.position.set(x, groundHeight(worldX, worldZ, seed) + size * 0.14, z);
+    for (const { x, y, z, size, slot } of rocksInChunk(chunkX, chunkZ, seed)) {
+      this.proxy.position.set(x - originX, y, z - originZ);
       this.proxy.scale.set(size * 1.35, size * 0.52, size);
-      this.proxy.rotation.set(0.15, rock * 2.39996, -0.2);
+      this.proxy.rotation.set(0.15, slot * 2.39996, -0.2);
       this.proxy.updateMatrix();
       this.rocks.setMatrixAt(count, this.proxy.matrix);
-      this.color.setHSL(0.052, 0.26, 0.29 + (rock % 6) * 0.015);
+      this.color.setHSL(0.052, 0.26, 0.29 + (slot % 6) * 0.015);
       this.rocks.setColorAt(count, this.color);
       count++;
     }
