@@ -1,0 +1,43 @@
+# SON SİNYAL (Last Signal)
+
+SON SİNYAL, çökmüş bir iletişim ağını yeniden ayağa kaldırmaya çalışan modüler bir keşif aracını konu alan üçüncü şahıs hayatta kalma oyunudur. Oyun masaüstü ve mobil tarayıcıda çalışır. Oyuncu, güvenli bir dönüş için yeterli enerjiyi ayırırken menzili dışında kalan bir sonraki sinyal kaynağına ulaşmaya çalışır.
+
+## Oyun döngüsü
+
+1. Radar menziline giren araziyi ve sinyalleri incele, rotanı seç.
+2. Hurda, iletken parçalar ve enerji hücreleri topla. Araç kapasitesi hangi kaynakları götürebileceğini belirler.
+3. Radar ve iletişim kulelerini onar, birbirine bağlı bölgelerin konumunu öğren.
+4. Aracın bataryasını, zırhını veya donanımını geliştir ve daha uzak bölgeleri keşfet.
+
+Enerji sürüş ve donanım kullanımını, dayanıklılık çarpışma ve drone hasarını, envanter taşıma kapasitesini sınırlar. Dronlar belirli alanlarda devriye gezer. Savunma modülleri bir çatışmadan çıkmayı kolaylaştırır ve enerji tüketir. Gündüz ve gece görüşü değiştirir. Kum fırtınaları görüşü ve radarın menzilini azaltır.
+
+## Birbirine bağlı biyomlar
+
+| Bölge | Arazi ve koşullar | Keşif odağı |
+| --- | --- | --- |
+| Kızıl Düzlük | Açık kum tepeleri ve kaya kümeleri | İlk kule ve sürüş öğrenimi |
+| Tuz Havzası | Açık renkli tuz tabakaları ve sığ çukurlar | Uzak sinyaller ve enerji hücreleri |
+| Bazalt Geçidi | Dar geçitler, koyu sırtlar ve sert eğimler | Hurda ve drone devriyeleri |
+| Sessiz Sırt | Rüzgârlı yüksek arazi ve seyrek sığınaklar | Ana iletişim vericisi |
+
+Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasında sürerek geçer. Renk, arazi biçimi ve hava koşulları, bölge geçişlerini okunabilir kılar.
+
+## Teknik tasarım
+
+- **Arazi.** Seed ve dünya koordinatlarından yükseklik hesaplanır. Sürüş ve görsel yüzey aynı üçgen enterpolasyonunu kullanır. Araç çevresinde sabit boyutlu parça havuzu bulunur. Kaya örnekleri GPU instancing ile çizilir.
+- **Simülasyon.** Araç durumunu ve girdi örneklerini saf TypeScript yönetir. Simülasyon sabit adımlarla ilerler. Three.js araç, arazi ve takip kamerasını çizer.
+- **Girdiler.** Klavyedeki WASD veya yön tuşları ile mobil gaz, geri ve yön düğmeleri aynı komutları üretir. Sahneyi sürüklemek kamerayı aracın çevresinde döndürür.
+- **Kayıt.** Sürümlü LocalStorage verisi seed, konum ve yönü tutar. Daha sonraki sürümlerde envanter, araç modülleri ve kule durumları aynı kayıt modeline eklenir.
+- **Dağıtım.** Vite çıktısı statik sunucuda çalışır. Doku, ses veya model indirmeden, özgün düşük poligonlu modeller ve prosedürel dokularla başlanır. Hedef sıkıştırılmamış 1–2 MB üst sınırıdır. Sıkıştırılmış aktarım boyutu ayrıca ölçülür.
+- **Doğrulama.** Vitest ile seed kararlılığı, parça sınırları, sürüş, girdi ve kayıt davranışı kontrol edilir. Derleme ve tarayıcı sürüşü her oynanabilir aşamada doğrulanır.
+
+## Sürüm kapsamı
+
+| Sürüm | Oynanabilir hedef |
+| --- | --- |
+| v0.1 | Kızıl Düzlük arazisi, keşif aracı, TPS takip kamerası, klavye ve mobil dokunmatik kontroller, yerel konum kaydı |
+| v0.2 | Enerji, dayanıklılık, envanter, kaynak toplama ve ilk araç modülleri |
+| v0.3 | Kule onarımı, bağlı dört biyom, gündüz-gece döngüsü ve kum fırtınaları |
+| v0.4 | Drone devriyeleri, savunma modülleri ve oynanış dengesi |
+
+v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.
