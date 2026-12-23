@@ -101,7 +101,7 @@ export function recoverRoverPose(rover: Pose, obstacles: readonly Footprint[]): 
   rover.z = 0;
 }
 
-export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obstacles: readonly Footprint[] = []): void {
+export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obstacles: readonly Footprint[] = []): number {
   const { x, z, yaw, speed } = rover;
   const requestedSpeed = input.throttle * (input.throttle >= 0 ? TOP_SPEED : 6);
   const brake = requestedSpeed * speed < 0;
@@ -122,6 +122,9 @@ export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obst
   rover.yaw = wrapAngle(yaw + turn);
   rover.x = worldCoordinate(x + forwardX * travel);
   rover.z = worldCoordinate(z + forwardZ * travel);
+  const targetX = rover.x;
+  const targetZ = rover.z;
+  const speedBeforeContact = Math.abs(rover.speed);
 
   if (!resolveContacts(rover, obstacles)) {
     rover.x = x;
@@ -135,4 +138,5 @@ export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obst
   }
   rover.acceleration = (rover.speed - speed) / dt;
   rover.yawRate = wrapAngle(rover.yaw - yaw) / dt;
+  return targetX === rover.x && targetZ === rover.z ? 0 : speedBeforeContact - Math.abs(rover.speed);
 }

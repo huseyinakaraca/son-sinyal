@@ -1,0 +1,101 @@
+import { CHUNK_SIZE, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../world/terrain';
+import { RELAY_BASE, rocksInChunk } from '../world/obstacles';
+import type { DriveInput, Pose } from './drive';
+
+export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
+export const CARGO_CAPACITY = 18;
+export const FULL = 100;
+const WORLD_CHUNKS = WORLD_LIMIT / CHUNK_SIZE;
+const CHUNK_COLUMNS = WORLD_CHUNKS * 2;
+export const RESOURCE_ID_LIMIT = CHUNK_COLUMNS ** 2 * RESOURCE_NAMES.length;
+
+export interface SupplyState {
+  energy: number;
+  durability: number;
+  collected: Set<number>;
+  cargo: number[];
+}
+
+export interface Resource {
+  id: number;
+  kind: number;
+  x: number;
+  z: number;
+}
+
+export function createSupplies(energy = FULL, durability = FULL, collected: Iterable<number> = []): SupplyState {
+  const cargo = RESOURCE_NAMES.map(() => 0);
+  const ids = new Set(collected);
+  for (const id of ids) cargo[id % RESOURCE_NAMES.length]++;
+  return { energy, durability, collected: ids, cargo };
+}
+
+export function drivePower(state: SupplyState, drive: DriveInput, output: DriveInput): void {
+  const available = Math.min(1, state.energy / 4);
+  const motor = 0.3 + 0.7 * state.durability / FULL;
+  output.throttle = drive.throttle * available * motor;
+  output.steer = drive.steer;
+}
+
+export function stepSupplies(state: SupplyState, throttle: number, impact: number, dt: number): void {
+  const energyRate = throttle === 0 ? 5 : -1.1 - 2.5 * Math.abs(throttle);
+  state.energy = Math.max(0, Math.min(FULL, state.energy + energyRate * dt));
+  if (impact > 3) state.durability = Math.max(0, state.durability - (impact - 3) * 2.6);
+}
+
+export function collectNearby(state: SupplyState, sites: readonly Resource[], pose: Pose): Resource | undefined {
+  if (state.collected.size >= CARGO_CAPACITY) return;
+  for (const site of sites) {
+    const dx = site.x - pose.x;
+    const dz = site.z - pose.z;
+    if (dx * dx + dz * dz > 2.4 ** 2 || state.collected.has(site.id)) continue;
+    state.collected.add(site.id);
+    state.cargo[site.kind]++;
+    return site;
+  }
+}
+
+export class ResourceField {
+  sites: readonly Resource[] = [];
+  private chunkX = Infinity;
+  private chunkZ = Infinity;
+
+  constructor(private readonly seed: number) {}
+
+  update(x: number, z: number): void {
+    const chunkX = chunkCoordinate(x);
+    const chunkZ = chunkCoordinate(z);
+    if (chunkX === this.chunkX && chunkZ === this.chunkZ) return;
+    this.chunkX = chunkX;
+    this.chunkZ = chunkZ;
+    const sites: Resource[] = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      const cz = chunkZ + dz;
+      if (cz < -WORLD_CHUNKS || cz >= WORLD_CHUNKS) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const cx = chunkX + dx;
+        if (cx < -WORLD_CHUNKS || cx >= WORLD_CHUNKS) continue;
+        this.addChunk(sites, cx, cz);
+      }
+    }
+    this.sites = sites;
+  }
+
+  private addChunk(sites: Resource[], cx: number, cz: number): void {
+    const firstId = ((cz + WORLD_CHUNKS) * CHUNK_COLUMNS + cx + WORLD_CHUNKS) * RESOURCE_NAMES.length;
+    const rocks = rocksInChunk(cx, cz, this.seed);
+    for (let kind = 0; kind < RESOURCE_NAMES.length; kind++) {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const key = this.seed + 901 + kind * 91 + attempt * 5;
+        const starter = cx === 0 && cz === -1 && attempt === 0;
+        const x = starter ? 0.65 : cx * CHUNK_SIZE + 8 + 48 * coordinateRandom(cx, cz, key);
+        const z = starter ? -12 - kind * 9 : cz * CHUNK_SIZE + 8 + 48 * coordinateRandom(cx, cz, key + 1);
+        if (rocks.some(rock => Math.hypot(x - rock.x, z - rock.z) < rock.radius + 0.9)) continue;
+        if (Math.abs(x - RELAY_BASE.x) < RELAY_BASE.halfWidth + 1 &&
+            Math.abs(z - RELAY_BASE.z) < RELAY_BASE.halfDepth + 1) continue;
+        sites.push({ x, z, id: firstId + kind, kind });
+        break;
+      }
+    }
+  }
+}

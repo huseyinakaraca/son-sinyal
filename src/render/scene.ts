@@ -11,6 +11,8 @@ import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
 import { createRelay } from './relay';
 import { RoverModel } from './rover';
+import { ResourceModels } from './resources';
+import type { Resource } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 
 const sunDirection = new Vector3(-0.77, 0.59, -0.46).normalize();
@@ -24,6 +26,7 @@ export class GameScene {
   private readonly dust: DustTrail;
   private readonly relayBounds: Box3[] = [];
   private readonly rover: RoverModel;
+  private readonly resources: ResourceModels;
   private readonly sky: Mesh;
   private readonly sun = new DirectionalLight(0xffd1a1, 3.18);
   private readonly shadowCenter = new Vector3(Infinity, Infinity, Infinity);
@@ -43,6 +46,8 @@ export class GameScene {
   constructor(mount: HTMLElement, private readonly seed: number) {
     const compact = matchMedia('(any-pointer: coarse)').matches;
     this.rover = new RoverModel(compact);
+    this.resources = new ResourceModels(seed);
+    this.scene.add(this.resources.group);
     this.sky = makeSky(seed);
     this.renderer = new WebGLRenderer({ antialias: !compact, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, compact ? 1.35 : 1.65));
@@ -102,7 +107,8 @@ export class GameScene {
     this.orbitPitch = 0.39;
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[]): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>): void {
+    this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);
     this.rover.update(rover, this.seed, dt);
     this.dust.update(rover, dt);

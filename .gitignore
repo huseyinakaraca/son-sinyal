@@ -4,6 +4,12 @@ coverage/
 .vite/
 *.tsbuildinfo
 *.log
+*.tmp
+*.temp
+*.swp
+*~
+.DS_Store
+Thumbs.db
 .env*
 *.local
 *.key
