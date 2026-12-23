@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { Group, InstancedMesh } from 'three';
+import { TerrainChunks } from '../src/render/chunks';
+import { CHUNK_SIZE, DEFAULT_SEED, GRID_STEP, chunkCoordinate, groundHeight, terrainVertex } from '../src/world/terrain';
+
+describe('seeded terrain', () => {
+  it('reproduces terrain for the same seed and changes with the seed', () => {
+    const heights = (seed: number) => [terrainVertex(18, -36, seed), terrainVertex(-30, 60, seed)];
+    expect(heights(DEFAULT_SEED)).toEqual(heights(DEFAULT_SEED));
+    expect(heights(DEFAULT_SEED)).not.toEqual(heights(DEFAULT_SEED + 1));
+  });
+
+  it('samples both triangles on the same diagonal the renderer uses', () => {
+    const seed = DEFAULT_SEED;
+    const tl = terrainVertex(0, 0, seed);
+    const tr = terrainVertex(GRID_STEP, 0, seed);
+    const bl = terrainVertex(0, GRID_STEP, seed);
+    const br = terrainVertex(GRID_STEP, GRID_STEP, seed);
+    expect(groundHeight(GRID_STEP / 4, GRID_STEP / 4, seed)).toBeCloseTo(tl / 2 + tr / 4 + bl / 4, 10);
+    expect(groundHeight(GRID_STEP * 0.75, GRID_STEP * 0.75, seed)).toBeCloseTo(br / 2 + tr / 4 + bl / 4, 10);
+  });
+
+  it('keeps heights continuous at positive and negative chunk boundaries', () => {
+    expect(chunkCoordinate(-0.01)).toBe(-1);
+    expect(chunkCoordinate(-CHUNK_SIZE)).toBe(-1);
+    expect(chunkCoordinate(CHUNK_SIZE)).toBe(1);
+    for (const x of [-CHUNK_SIZE, 0, CHUNK_SIZE]) {
+      const edge = groundHeight(x, 4.7, DEFAULT_SEED);
+      expect(groundHeight(x - 0.00001, 4.7, DEFAULT_SEED)).toBeCloseTo(edge, 4);
+      expect(groundHeight(x + 0.00001, 4.7, DEFAULT_SEED)).toBeCloseTo(edge, 4);
+    }
+  });
+
+  it('reuses chunk and rock meshes after driving across a boundary', () => {
+    const group = new Group();
+    const terrain = new TerrainChunks(group, DEFAULT_SEED, 1);
+    terrain.update(1, 1);
+    const objects = [...group.children];
+    const overlap = objects.find((chunk) => chunk.position.x === 0 && chunk.position.z === 0)!;
+    const rocks = overlap.children.find((child) => child instanceof InstancedMesh);
+    expect(rocks?.count).toBeGreaterThan(0);
+
+    terrain.update(-1, CHUNK_SIZE + 1);
+    expect(group.children).toEqual(objects);
+    expect(overlap.position.toArray()).toEqual([0, 0, 0]);
+    const positions = new Set(group.children.map(({ position }) => `${position.x},${position.z}`));
+    expect(positions.size).toBe(9);
+    expect(positions.has(`${-2 * CHUNK_SIZE},${2 * CHUNK_SIZE}`)).toBe(true);
+  });
+});

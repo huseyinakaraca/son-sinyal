@@ -28,7 +28,7 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 - **Simülasyon.** Araç durumunu ve girdi örneklerini saf TypeScript yönetir. Simülasyon sabit adımlarla ilerler. Three.js araç, arazi ve takip kamerasını çizer.
 - **Girdiler.** Klavyedeki WASD veya yön tuşları ile mobil gaz, geri ve yön düğmeleri aynı komutları üretir. Sahneyi sürüklemek kamerayı aracın çevresinde döndürür.
 - **Kayıt.** Sürümlü LocalStorage verisi seed, konum ve yönü tutar. Daha sonraki sürümlerde envanter, araç modülleri ve kule durumları aynı kayıt modeline eklenir.
-- **Dağıtım.** Vite çıktısı statik sunucuda çalışır. Doku, ses veya model indirmeden, özgün düşük poligonlu modeller ve prosedürel dokularla başlanır. Hedef sıkıştırılmamış 1–2 MB üst sınırıdır. Sıkıştırılmış aktarım boyutu ayrıca ölçülür.
+- **Dağıtım.** Vite çıktısı statik sunucuda çalışır. Özgün düşük poligonlu modeller ve yüzey renkleri kodla üretilir. Sıkıştırılmamış çıktı için üst sınır 2 MB'dir. Sıkıştırılmış aktarım boyutu ayrıca ölçülür.
 - **Doğrulama.** Vitest ile seed kararlılığı, parça sınırları, sürüş, girdi ve kayıt davranışı kontrol edilir. Derleme ve tarayıcı sürüşü her oynanabilir aşamada doğrulanır.
 
 ## Sürüm kapsamı
