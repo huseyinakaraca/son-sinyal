@@ -10,6 +10,7 @@ export function setupUpgradesUi(
   clearInput: () => void,
   canOpen: () => boolean,
   onChanged: () => void,
+  canPurchase: () => boolean = () => true,
 ): HTMLDialogElement {
   const dialog = document.querySelector<HTMLDialogElement>('#upgrades-dialog')!;
   const cargoEl = document.querySelector<HTMLElement>('#upgrades-cargo')!;
@@ -17,7 +18,12 @@ export function setupUpgradesUi(
   const msgEl = document.querySelector<HTMLElement>('#upgrades-message')!;
 
   function render(): void {
+    const atStation = canPurchase();
     cargoEl.textContent = state.cargo.map((n, i) => `${RESOURCE_NAMES[i]} ${n}`).join(' · ');
+    if (!atStation) {
+      msgEl.classList.add('warning');
+      msgEl.textContent = 'Önizleme · Yükseltme için Güvenli Servis İstasyonu’na git.';
+    }
     listEl.innerHTML = '';
 
     for (const track of UPGRADE_TRACKS) {
@@ -25,16 +31,17 @@ export function setupUpgradesUi(
       const maxed = lv >= MAX_UPGRADE_LEVEL;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.disabled = maxed;
+      btn.disabled = maxed || !atStation;
       const left = document.createElement('span');
       left.textContent = `${track.name} (Sv ${lv}/${MAX_UPGRADE_LEVEL})`;
       const small = document.createElement('small');
       small.textContent = maxed ? 'Maksimum seviye' : `${track.effect} · ${costText(track.costs[lv])}`;
       left.append(small);
       const right = document.createElement('strong');
-      right.textContent = maxed ? 'MAKS' : 'Geliştir';
+      right.textContent = maxed ? 'MAKS' : atStation ? 'Geliştir' : 'İstasyon';
       btn.append(left, right);
       btn.addEventListener('click', () => {
+        if (!canPurchase()) return;
         const err = purchaseUpgrade(state, track.key);
         msgEl.classList.toggle('warning', Boolean(err));
         msgEl.textContent = err || `${track.name} geliştirildi.`;
@@ -50,16 +57,17 @@ export function setupUpgradesUi(
       const installed = state.modules[mod.key];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.disabled = installed;
+      btn.disabled = installed || !atStation;
       const left = document.createElement('span');
       left.textContent = mod.name;
       const small = document.createElement('small');
       small.textContent = installed ? 'Takılı modül' : `${mod.effect} · ${costText(mod.cost)}`;
       left.append(small);
       const right = document.createElement('strong');
-      right.textContent = installed ? 'TAKILI' : 'Kur';
+      right.textContent = installed ? 'TAKILI' : atStation ? 'Kur' : 'İstasyon';
       btn.append(left, right);
       btn.addEventListener('click', () => {
+        if (!canPurchase()) return;
         const err = purchaseModule(state, mod.key);
         msgEl.classList.toggle('warning', Boolean(err));
         msgEl.textContent = err || `${mod.name} kuruldu.`;

@@ -82,6 +82,11 @@ export function grantResource(state: SupplyState, kind: number, amount = 1): num
   return added;
 }
 
+export function capacityPercent(current: number, max: number): number {
+  if (max <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.ceil((current / max) * 100)));
+}
+
 export function recoverRoverSupplies(state: SupplyState): void {
   state.durability = Math.max(state.durability, ENERGY_CONFIG.recoveryDurability);
   state.energy = Math.max(state.energy, ENERGY_CONFIG.recoveryEnergy);

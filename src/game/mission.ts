@@ -132,6 +132,11 @@ export function explorationProgress(state: SupplyState): {
   return { step: 4, completedSteps: 4, targetId: 'servis-1', label: 'Görev tamamlandı', complete: true };
 }
 
+export function isAtServiceStation(pose: Pose, seed: number): boolean {
+  const station = structuresForSeed(seed).find(s => s.kind === 'station');
+  return station !== undefined && Math.hypot(station.x - pose.x, station.z - pose.z) <= station.interactRange;
+}
+
 export function completeExplorationMission(pose: Pose, state: SupplyState, seed: number): number[] | undefined {
   if (!isExplorationUnlocked(state) || state.explorationRewarded) return;
   if (!state.terminalRead || !state.wreckSalvaged || !state.mineHarvested) return;

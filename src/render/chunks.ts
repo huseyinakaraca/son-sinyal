@@ -155,20 +155,20 @@ class Chunk {
         this.color.lerp(this.blendColor, rbw.kristal);
         this.proxy.scale.y *= 1 + rbw.kristal * 1.4;
         this.proxy.updateMatrix();
-        this.rocks.setMatrixAt(count - 1, this.proxy.matrix);
+        this.rocks.setMatrixAt(count, this.proxy.matrix);
       }
       if (rbw.kara > 0) {
         this.blendColor.setHSL(0.02, 0.08, 0.14 + shape * 0.07);
         this.color.lerp(this.blendColor, rbw.kara);
         this.proxy.scale.y *= 1 + rbw.kara * 1.8;
         this.proxy.updateMatrix();
-        this.rocks.setMatrixAt(count - 1, this.proxy.matrix);
+        this.rocks.setMatrixAt(count, this.proxy.matrix);
       }
       if (rbw.kuzey > 0) {
         this.blendColor.setHSL(0.56, 0.28, 0.72 + shape * 0.12);
         this.color.lerp(this.blendColor, rbw.kuzey);
       }
-      this.rocks.setColorAt(count - 1, this.color);
+      this.rocks.setColorAt(count, this.color);
       count++;
 
       this.shadeOutcrop(localX, localZ, size * 1.65);

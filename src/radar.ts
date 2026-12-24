@@ -5,6 +5,7 @@ import {
   isDefenseUnlocked, isExplorationUnlocked, nearestRelay, nearestStructure,
   DISCOVERY_RANGE, REPAIR_RANGE,
 } from './game/mission';
+import { currentStoryStep, storySteps } from './game/story';
 import type { Resource, SupplyState } from './game/supplies';
 import { RELAYS } from './world/obstacles';
 import { structuresForSeed, type StructureKind } from './world/structures';
@@ -47,7 +48,24 @@ export class Radar {
     const worldSites = structuresForSeed(seed);
     const closestSite = nearestStructure(pose, seed);
 
-    if (explorationUnlocked) {
+    const storyStep = currentStoryStep(state);
+    const storyDoneCount = storySteps(state).filter(s => s.done).length;
+    const showStory = explorationUnlocked && state.explorationRewarded;
+    if (showStory) {
+      const goal = storyStep.targetId ? worldSites.find(s => s.id === storyStep.targetId) : undefined;
+      this.objective.textContent = state.signalSent ? 'Ana hikâye ✓' : 'Ana hikâye';
+      this.progress.textContent = `${storyDoneCount}/8`;
+      this.target.textContent = state.signalSent ? 'Son sinyal gönderildi' : storyStep.title;
+      this.location.hidden = state.signalSent || !goal;
+      if (!state.signalSent && goal) {
+        const d = Math.hypot(goal.x - pose.x, goal.z - pose.z);
+        const degrees = (Math.round(Math.atan2(goal.x - pose.x, pose.z - pose.z) * 180 / Math.PI) + 360) % 360;
+        const direction = cardinal[Math.round(degrees / 45) % 8];
+        this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}°`;
+      }
+      this.hint.hidden = state.signalSent;
+      this.hint.textContent = storyStep.id === 8 ? 'Final Muhafızını yen ve E ile gönder' : 'Harita (M) ve Görevler (J)';
+    } else if (explorationUnlocked) {
       const exp = explorationProgress(state);
       const goal = worldSites.find(s => s.id === exp.targetId);
       this.objective.textContent = exp.complete ? 'Keşif görevi ✓' : 'Keşif görevi';
@@ -155,11 +173,16 @@ export class Radar {
       ctx.fill();
       ctx.restore();
     }
+    const activeGoalId = showStory && !state.signalSent
+      ? storyStep.targetId
+      : explorationUnlocked && !state.explorationRewarded
+        ? explorationProgress(state).targetId
+        : undefined;
     for (const site of worldSites) {
       const dx = site.x - pose.x;
       const dz = site.z - pose.z;
       const d = Math.hypot(dx, dz);
-      const isExpGoal = explorationUnlocked && !state.explorationRewarded && explorationProgress(state).targetId === site.id;
+      const isExpGoal = activeGoalId === site.id;
       if (d > RANGE && !isExpGoal) continue;
       if (!state.discoveredSites.has(site.id) && !isExpGoal) continue;
       const color = SITE_COLORS[site.kind];
@@ -218,7 +241,7 @@ export class Radar {
       if (d > RANGE) continue;
       const x = (dx * cos - dz * sin) * 45 / RANGE;
       const y = (dz * cos + dx * sin) * 45 / RANGE;
-      const size = enemy.kind === 'guardian' ? 4.2 : 2.8;
+      const size = enemy.kind === 'boss' ? 5.2 : enemy.kind === 'guardian' ? 4.2 : 2.8;
       ctx.fillStyle = '#ff4b3e';
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);

@@ -12,9 +12,9 @@ import { setupUpgradesUi } from './upgradesUi';
 import { setupMissionsUi } from './missionsUi';
 import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
-import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
+import { capacityPercent, cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
-import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, repairRelay } from './game/mission';
+import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
 import { canWaitForDawn, dawnTick, detectChargeSource, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
 import { ENERGY_CONFIG } from './game/energyConfig';
@@ -130,12 +130,16 @@ function start(): void {
         ? `${spec.name} · Sığınakta`
         : weather.phase === 'warning' ? spec.warningText : spec.activeText;
     }
-    energy.max = maxEnergyFor(supplies.upgrades, supplies.modules);
-    durability.max = maxDurabilityFor(supplies.upgrades);
+    const maxE = maxEnergyFor(supplies.upgrades, supplies.modules);
+    const maxD = maxDurabilityFor(supplies.upgrades);
+    energy.max = maxE;
+    durability.max = maxD;
     energy.value = supplies.energy;
     durability.value = supplies.durability;
-    energyText.textContent = `%${Math.ceil(supplies.energy)}`;
-    durabilityText.textContent = `%${Math.ceil(supplies.durability)}`;
+    const ePct = capacityPercent(supplies.energy, maxE);
+    const dPct = capacityPercent(supplies.durability, maxD);
+    energyText.textContent = maxE > 100 ? `%${ePct} (${Math.ceil(supplies.energy)}/${maxE})` : `%${ePct}`;
+    durabilityText.textContent = maxD > 100 ? `%${dPct} (${Math.ceil(supplies.durability)}/${maxD})` : `%${dPct}`;
     const isDay = solarPower(tick);
     const inCombat = isInActiveCombat(combat);
     const isCharging = activeChargeSource !== 'none';
@@ -204,6 +208,7 @@ function start(): void {
       checkpoint();
       updateTelemetry(performance.now());
     },
+    () => isAtServiceStation(rover, seed),
   );
   const missionsUi = setupMissionsUi(
     supplies,

@@ -683,10 +683,12 @@ export function stepCombat(
       if (enemy.fireCooldown <= 0 && canSeePlayer && supplies.durability > 0) {
         const rightX = Math.cos(enemy.yaw);
         const rightZ = -Math.sin(enemy.yaw);
-        const sideOffset = enemy.kind === 'guardian' ? (enemy.nextPod === 0 ? -1.1 : 1.1) : 0;
-        const forwardOffset = enemy.kind === 'guardian' ? 1.85 : 0.6;
+        const isHeavy = enemy.kind === 'guardian' || enemy.kind === 'boss';
+        const podScale = enemy.kind === 'boss' ? 1.42 : 1;
+        const sideOffset = isHeavy ? (enemy.nextPod === 0 ? -1.1 : 1.1) * podScale : 0;
+        const forwardOffset = isHeavy ? 1.85 * podScale : 0.6;
         const muzzleX = enemy.x - Math.sin(enemy.yaw) * forwardOffset + rightX * sideOffset;
-        const muzzleY = enemy.y - (enemy.kind === 'guardian' ? 0.24 : 0.12);
+        const muzzleY = enemy.y - (isHeavy ? 0.24 * podScale : 0.12);
         const muzzleZ = enemy.z - Math.cos(enemy.yaw) * forwardOffset + rightZ * sideOffset;
         const aimX = roverCenter.x - muzzleX;
         const aimY = roverCenter.y - muzzleY;

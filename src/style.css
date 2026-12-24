@@ -269,17 +269,32 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   cursor: pointer;
   touch-action: manipulation;
 }
+.hud-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 2;
+}
 #maintenance-open, #menu-open, #map-open, #upgrades-open, #missions-open {
   pointer-events: auto;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 6px;
-  background: #34453f;
-  border: 1px solid #fde6c466;
+  min-height: 38px;
+  padding: 0 11px;
+  background: #202b28eb;
+  border: 1px solid #fde6c455;
+  font-size: 12px;
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
 }
-#maintenance-open kbd, #menu-open kbd, #map-open kbd, #upgrades-open kbd, #missions-open kbd { margin-left: 6px; }
+#maintenance-open:hover, #menu-open:hover, #map-open:hover, #upgrades-open:hover, #missions-open:hover {
+  background: #2f403b;
+  border-color: var(--accent);
+}
+#maintenance-open kbd, #menu-open kbd, #map-open kbd, #upgrades-open kbd, #missions-open kbd { margin-left: 5px; font-size: 10px; }
 .missions-dialog { width: min(440px, 95vw); max-height: 90dvh; overflow: auto; }
 .missions-dialog h3 { margin: 12px 0 6px; font-size: 13px; color: var(--teal); letter-spacing: 0.12em; text-transform: uppercase; }
 .mission-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
@@ -478,11 +493,26 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 @media (any-pointer: coarse), (max-width: 720px) {
   .touch-controls { display: flex; }
   .keyboard-guide { display: none; }
+  .hud-toolbar {
+    bottom: auto;
+    top: calc(var(--top) + 46px);
+    left: var(--left);
+    right: var(--right);
+    transform: none;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .hud-toolbar button {
+    flex: 1;
+    min-height: 36px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
   .instrument { bottom: calc(var(--bottom) + 132px); }
   .camera-label { display: none; }
   .camera-button { justify-content: center; width: 44px; }
-  .supplies { top: calc(var(--top) + 51px); width: 158px; padding: 8px; font-size: 11px; }
-  .navigation { top: calc(var(--top) + 51px); width: 154px; font-size: 11px; gap: 5px; }
+  .supplies { top: calc(var(--top) + 88px); width: 158px; padding: 8px; font-size: 11px; }
+  .navigation { top: calc(var(--top) + 88px); width: 154px; font-size: 11px; gap: 5px; }
   .scan { width: 94px; }
   .objective-info { padding: 7px; }
   #relay-name { font-size: 12px; }
@@ -502,11 +532,21 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 }
 
 @media (max-height: 420px) and (orientation: landscape) {
-  :root { --inset: 13px; }
-  .instrument { right: calc(var(--right) + 68px); bottom: var(--bottom); width: 136px; }
-  .navigation { width: 242px; grid-template-columns: 84px 1fr; align-items: start; }
-  .scan { width: 84px; }
-  .supplies { padding: 6px; }
+  :root { --inset: 10px; }
+  .heading { top: calc(var(--top) + 36px); width: 90px; }
+  .hud-toolbar {
+    bottom: auto;
+    top: var(--top);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    gap: 4px;
+  }
+  .hud-toolbar button { min-height: 32px; padding: 0 7px; font-size: 10px; }
+  .supplies { top: calc(var(--top) + 42px); width: 152px; padding: 6px; font-size: 10px; }
+  .instrument { right: calc(var(--right) + 128px); bottom: var(--bottom); width: 118px; padding: 6px 8px; }
+  .navigation { top: calc(var(--top) + 42px); width: 224px; grid-template-columns: 76px 1fr; align-items: start; }
+  .scan { width: 76px; }
   .cargo-counts { row-gap: 1px; }
 }
 
