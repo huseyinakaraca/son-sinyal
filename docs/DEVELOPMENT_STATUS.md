@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.9.0)
+# SON SİNYAL — Geliştirme Durumu (v0.9.8 RC)
 
-Tüm aşamalar (**v0.5.2 → v0.9.0**) tamamlandı, birim/entegrasyon testleri ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.9.8** planındaki tüm aşamalar tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
 
 ## Tamamlanan Sürümler
 
@@ -10,16 +10,23 @@ Tüm aşamalar (**v0.5.2 → v0.9.0**) tamamlandı, birim/entegrasyon testleri v
 | v0.5.3 | Dinamik hava olayları (kum fırtınası, EM parazit, kül fırtınası, tipi), sığınak koruması, havuzlanmış parçacıklar | 75/75 | 635,9 kB |
 | v0.6.0 | 7 seviyeli araç geliştirme sistemi (batarya, motor, zırh, kargo, radar, güneş, taret), 5 görsel modül, geliştirme ekranı (`U`) | 77/77 | 644,3 kB |
 | v0.7.0 | 8 aşamalı ana hikâye, Sinyal Merkezi, Final Muhafızı boss, yan görevler, başarımlar, görev ekranı (`J`) ve final ekranı | 78/78 | 654,9 kB |
-| v0.8.0 | Modüler ses altyapısı (`AudioManager`), ses ayarları, `public/audio/` rehberi (telifsiz ses dosyası olmadan güvenli sessiz mod) | 79/79 | 659,8 kB |
+| v0.8.0 | Modüler ses altyapısı (`AudioManager`), ses ayarları, `docs/AUDIO_ASSETS.md` rehberi | 79/79 | 659,8 kB |
 | v0.9.0 | Atlanabilir ilk oynanış ipucu, dokunmatik kayma/yakınlaştırma koruması, `dispose()` temizliği, entegrasyon testleri ve QA | 81/81 | 661,2 kB |
+| v0.9.1 | `chunks.ts` InstancedMesh indeks düzeltmesi, ayrılmış HUD araç çubuğu, 8 aşamalı hedef takibi, yükseltilmiş kapasite yüzdeleri, çift podlu boss ve istasyon yükseltme sınırı | 86/86 | 663,5 kB |
+| v0.9.2 | Öğretici/araç çubuğu çakışması, görünür ses kaydırıcıları, mobil dikey/yatay düzen, otomatik sürüm senkronizasyonu, harita lejantı ve yan görev sayaçları | 87/87 | 665,7 kB |
+| v0.9.3 | Biyoma özgü arazi yükseklik formülleri, prop ve kaynak damarları, yumuşatılmış harita sınırları, 8 bağlı hikâye kaydı, Kristal enerji aktarımı ve SVG favicon | 88/88 | 667,7 kB |
+| v0.9.4 | 6 biyom drone devriyesi, saldırı uyarıları (telegraph), kamera sarsıntısı + ayar anahtarı, hasar flaşı ve 6 rotorlu 2 fazlı kalkanlı Final Muhafızı | 89/89 | 672,6 kB |
+| v0.9.5 | Önbellekli yapı ışık geri bildirimi (`userData.beaconMat`), hikâye kayıt arşivi, ekonomi dengesi ve final yolculuk özeti | 89/89 | 674,3 kB |
+| v0.9.6 | Sıfır harici varlıklı katmanlı Web Audio prosedürel sentezleyici (motor, yüzey, fırtına, taret, drone, patlama, arayüz, final) | 89/89 | 678,9 kB |
+| v0.9.7 | Eğim sürüş fiziği (yokuş direnci/desteği), belirgin süspansiyon eğimi ve yapı kamera stres testleri | 92/92 | 679,3 kB |
+| v0.9.8 | Yayın adayı belge güncellemesi, canlı Chrome testi ve 20 kategorilik eleştiri karşılaştırması | 92/92 | 679,3 kB |
 
-## Eksik İsteğe Bağlı Varlıklar
-- `public/audio/*.ogg` dosyaları telifli/rastgele kaynaklardan indirilmediği için eklentisiz bırakılmıştır (`docs/AUDIO_ASSETS.md`). Oyun sessiz ve hatasız çalışır.
-
-## Doğrulanamayan Kontroller (Açık Not)
-- Chrome uzaktan hata ayıklama bağlantısı bu ortamda mevcut olmadığı için görsel yerleşim, biyom renk geçişleri, fırtına parçacıkları, modüler donanım hizası, gerçek zamanlı FPS (masaüstü 60 FPS / mobil 30–60 FPS hedefi) ve fiziksel mobil cihaz çoklu dokunma testleri tarayıcıda **doğrulanmadı**.
-- `npm test` (21 dosya, 81 test) ve `npm run build` (`tsc --noEmit && vite build`) tam olarak geçti.
+## Doğrulama Notları ve Bilinen Sınırlar
+- **Otomatik ses doğrulaması:** Prosedürel Web Audio motoru kod ve birim testleriyle doğrulandı (`tests/audio.test.ts`). Gerçek hoparlör çıkışı ve ses kalitesi otomatik ortamda fiziksel olarak dinlenerek doğrulanmamıştır.
+- **Sayısal FPS ve bellek:** Chrome DevTools `evaluate_script` aracı kullanıcı politikası gereği kapalı olduğundan anlık JS FPS döngüsü ve `performance.memory` değerleri sayısal olarak ölçülemez; yalnızca görsel akıcılık ve trace bulguları raporlanır.
+- **Fiziksel mobil cihaz:** Mobil düzenler Chrome emülasyonunda (`390×844`, `360×640`, `740×360`) doğrulanmıştır; fiziksel telefon testi yapılmamıştır.
+- **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
 - Tüm commitler `huseyinakaraca <184144819+huseyinakaraca@users.noreply.github.com>` kimliğiyle yalnızca yerelde oluşturuldu.
-- `main` dalı ve `v1.0.0` etiketi kullanıcı onayı olmadan GitHub'a push edilmedi.
+- `main` dalı ve `v1.0.0` etiketi kullanıcı onayı olmadan GitHub'a **push edilmedi** ve **yayınlanmadı**.

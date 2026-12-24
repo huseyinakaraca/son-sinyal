@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.9.3** sürümünde dört özgün biyom arazi profili, biyoma özgü kaynak damarları ve prop'lar, yumuşatılmış 2D dünya haritası, dinamik hava olayları, araç geliştirmeleri, 8 aşamalı hikâye ve Sinyal Merkezi finali yer alır.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.9.8 (Release Candidate)** sürümünde dört özgün biyom, dinamik hava olayları, katmanlı prosedürel Web Audio sentezleyici, 12 drone devriyesi + iki fazlı Final Muhafızı boss, 7 seviyeli araç geliştirme sistemi, 5 görsel modül, 8 aşamalı hikâye ve Sinyal Merkezi finali yer alır.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -17,56 +17,53 @@ npm run dev
 
 Vite'ın gösterdiği yerel adresi aç. Telefonda denemek için bilgisayar ve telefonu aynı ağa bağla, `npm run dev -- --host 0.0.0.0` komutunu çalıştır ve Vite'ın gösterdiği ağ adresini telefonda aç.
 
-## Ana menü
+## Ana menü ve ayarlar
 
-Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menüyle açılır. Menü açıkken simülasyon ve oyun saati ilerlemez, kayıt yazılmaz.
+Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menüyle açılır. Menü açıkken simülasyon ve oyun saati ilerlemez, kayıt yazılmaz. Sürüm bilgisi `package.json` ile otomatik senkronizedir.
 
 - **Devam Et** kayıtlı yolculuğu sürdürür. Kayıt yoksa devre dışıdır.
 - **Yeni Oyun** kayıt varsa önce onay ister. Onaylarsan kayıt silinir ve oyun baştan başlar.
-- **Ayarlar** grafik kalitesini seçtirir. *Düşük* gölgeleri kapatır ve çözünürlüğü 1× ile sınırlar, *Yüksek* mevcut görünümü korur. Seçim ayrı bir `son-sinyal:settings` kaydında tutulur.
-- Oyun içinde **Esc** tuşu veya envanter panelindeki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
+- **Ayarlar** grafik kalitesi (*Düşük* / *Yüksek*), otomatik savunma, kamera sarsıntısı ve ses seviyelerini (ana, efekt, ambiyans, sessize alma) yönetir. Seçimler ayrı bir `son-sinyal:settings` kaydında tutulur.
+- Oyun içinde **Esc** tuşu veya araç çubuğundaki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
+
+## Dört biyom ve dinamik hava olayları
+
+Yükleme ekranı olmadan birbirine bağlı dört biyom (`src/world/biomes.ts`, `src/world/terrain.ts`, `src/game/weather.ts`):
+
+- **Kızıl Düzlük:** Kum tepeleri, kaya kümeleri, başlangıç güvenli alanı, 3 iletişim kulesi ve ilk 4 keşif yapısı. Hava olayı: **Kum fırtınası**.
+- **Kristal Havzası:** Mor/turkuaz kristal oluşumları, kademeli havza arazisi ve enerji aktarımı (15 enerji) gerektiren araştırma tesisi. Hava olayı: **Elektromanyetik parazit**.
+- **Kara Vadi:** Bazalt sütunları, volkanik teraslar, lav çatlakları ve kayıp güç çekirdeği. Hava olayı: **Kül fırtınası**.
+- **Donmuş Kuzey:** Kar tepeleri, buz düzlükleri, kaygan sürüş fiziği ve son veri istasyonu. Hava olayı: **Tipi**.
+
+`M` tuşu veya araç çubuğundaki **Harita** düğmesiyle yumuşatılmış 2D dünya haritası, simge açıklamaları ve hedef işaretleme açılır. Fiziksel sığınak yapıları ve başlangıç güvenli alanı HUD üzerinde ayrı gösterilir.
 
 ## Enerji ve gece hayatta kalma
 
-v0.5.1, merkezi enerji yapılandırmasıyla (`src/game/energyConfig.ts`, `src/game/energy.ts`) gece ve çatışma enerji yönetimini dengeler:
+Merkezi enerji yapılandırması (`src/game/energyConfig.ts`, `src/game/energy.ts`):
 
 - **Aktif kule şarjı:** Onarılmış iletişim kulelerinin yakınında (14 m), araç dururken ve çatışma yokken gece/gündüz **%60** sınırına kadar yavaş şarj sağlar.
 - **Servis istasyonu:** Güvenli Servis İstasyonu'nda (13 m) gece/gündüz **%100**'e kadar hızlı şarj yapılır.
 - **Ekonomik sürüş ve silah maliyeti:** Düşük hızlarda sürüş enerji tüketimi azalır. Enerji kristali **+30** puan şarj eder; taret atışı **0,8** enerji tüketir.
 - **Otomatik savunma rezervi:** Enerji **%10**'un altına düştüğünde otomatik savunma durarak kaçış için rezerv korur; manuel `Space`/Ateş atışı kullanılabilir kalır.
 - **Sabaha kadar bekleme:** Gece aktif çatışma yokken başlangıç güvenli alanında veya servis istasyonunda **06:00**'ya kadar beklenebilir.
-- **Mahsur kalma kurtarması:** Gece şarj erişimi olmadan enerji %0'a düşerse veya dayanıklılık biterse, envanter ve görev ilerlemesi korunarak güvenli alana çekme seçeneği açılır.
+- **Mahsur kalma kurtarması:** Enerji %0'a düşüp şarj erişimi kalmadığında veya dayanıklılık bittiğinde, envanter ve görev ilerlemesi korunarak güvenli alana çekme seçeneği açılır.
 
-## Dünya ve keşif yapıları
+## Çatışma, devriyeler ve Final Muhafızı
 
-v0.5.0, mevcut Kızıl Düzlük çölünü dört özgün low-poly yapı ve yol çevresi detaylarıyla zenginleştirir (`src/world/structures.ts`, `src/render/structures.ts`, `src/render/props.ts`):
+- **12 biyom devriyesi + boss (`src/game/combatConfig.ts`, `src/game/combat.ts`):** Kızıl Düzlük'te 4 Gözcü ve 2 Muhafız; Kristal Havzası, Kara Vadi ve Donmuş Kuzey'de birer Gözcü ve Muhafız devriyesi bulunur. Başlangıç çevresindeki 36 m güvenli alan korunur.
+- **Saldırı uyarısı ve geri bildirim:** Düşmanlar ağır saldırı öncesi görsel ısınma/parlama uyarısı verir. İsabet ve patlamalarda sönümlü kamera sarsıntısı (ayarlardan kapatılabilir) ve kırmızı vinyet uyarısı çalışır.
+- **Otomatik savunma tareti:** Menzil (46 m) içindeki saldırgan ve görünür dronları hedefler, iki namludan dönüşümlü ateş eder. Atış başına **0,8 enerji** tüketir. Ayarlardan kapatılıp manuel `Space` / **Ateş** kullanılabilir.
+- **Final Muhafızı (`boss-1`):** Sinyal Merkezi'ni koruyan özgün 6 rotorlu komuta dronudur (`src/render/drones.ts`). **Faz 1** (>%50 HP) çift ağır atış yapar; **Faz 2** (≤%50 HP) döngüsel enerji kalkanı (hasar ×0,25) ve 3'lü yaylım ateşi uygular.
 
-- **Güvenli Servis İstasyonu:** Başlangıç bölgesine yakın araç giriş platformu, tamir köprüsü, güneş panelleri ve bakım etkileşimi (`E` veya düğme).
-- **Terk Edilmiş Araştırma Üssü:** Laboratuvar modülü, iletişim antenleri ve kısa hikâye kayıtları sunan veri terminali.
-- **Uzay Gemisi Enkazı:** Kuma gömülü hasarlı gövde, kırık kanat, itici motor ve tek seferlik değerli parça/veri modülü (**+1 metal, +2 elektronik parça**).
-- **Maden Tesisi:** Çıkarım kulesi, konveyör hattı, silolar ve tek seferlik kristal rezervleri (**+2 metal, +2 enerji kristali**).
-- **Çevre çeşitliliği ve teknik bütünlük:** Yol işaret levhaları, terk edilmiş kasalar ve küçük enkaz parçaları GPU instancing ile yerleştirilir. Tüm yapılar seed tabanlı, kayalar/kaynaklar/kulelerle çakışmayacak şekilde üretilir; araç çarpışması, kamera engeli ve savaş görüş hattı kurallarına dahildir.
-- **Keşif görev zinciri:** Savunma görevi tamamlandıktan sonra 4 aşamalı **Keşif görevi** açılır (Araştırma üssü terminali → Enkaz veri modülü → Maden kaynakları → Servis istasyonu). Tamamlandığında tek seferlik **3 metal, 3 enerji kristali ve 2 elektronik parça** ödülü verilir. Önceki v0.4.1 kayıtları doğrudan uyumludur.
+## Hikâye, görevler ve araç geliştirme
 
-## Çatışma ve savunma tareti
+- **8 aşamalı ana hikâye (`src/game/story.ts`):** 3 iletişim kulesi → drone devriyeleri → araştırma üssü ve enkaz → Kristal Havzası enerji aktarımı → Kara Vadi güç çekirdeği → Donmuş Kuzey veri istasyonu → Sinyal Merkezi keşfi → Final Muhafızı ve son sinyal.
+- **Görevler ve arşiv (`J`):** Yan görevler anlık ilerleme sayaçlarıyla takip edilir (*Hurda Uzmanı*, *Devriye Avcısı*, *Saha Mühendisi*). Keşfedilen **Hikâye Kayıtları** aynı pencerede arşivlenir. Final ekranı yolculuk özetini gösterir ve final sonrası keşif devam eder.
+- **Araç geliştirme (`U`):** Servis istasyonunda **7 seviyeli yükseltme** (batarya, motor, zırh, kargo, radar, güneş paneli, taret) ve **5 görsel modül** satın alınabilir; istasyon dışında yalnızca önizleme açılır.
 
-v0.4.0 ve v0.4.1, Gözcü ve Muhafız dronları ile aracın çift namlulu savunma taretini işlevsel hale getirir (`src/game/combat.ts`, `src/game/combatConfig.ts`, `src/render/combatFx.ts`):
+## Prosedürel ses (Web Audio)
 
-- **Yapay zekâ:** Dronlar devriye, algılama, takip, saldırı ve devriyeye dönüş durumları arasında geçiş yapar. Başlangıç çevresindeki 36 m yarıçaplı güvenli alana girmezler. Arazi, kayalar ve kulelerle görüş hattı kontrolü uygulanır. Saldırı öncesi tepki süresi (algılama ve ısınma) ile atışlar arası aralık oyuncuya manevra alanı tanır.
-- **Gözcü ve Muhafız:** 4 Gözcü (hızlı, 55 HP, 6 hasar, 1,85 s atış aralığı) ve 2 Muhafız (zırhlı, 165 HP, 13 hasar, 2,25 s atış aralığı, çift silah podu) güvenli alan dışında devriye gezer. Yok edildiklerinde kargo kapasitesine uygun kaynak düşürürler. Gece kırmızı ışık ve mermi parlaması güçlendirilir.
-- **Otomatik savunma ve taret:** Menzil (46 m) içindeki saldırgan ve görünür dronları öncelikli hedef alır, hareket öngörüsü ve eğimli atış açısıyla otomatik nişan alıp ateş eder. Her atış **1,5 enerji** tüketir ve hafif geri tepme ile namlu parlaması üretir. Ayarlardan otomatik savunma açılıp kapatılabilir; **Space** (mobil: **Ateş**) manuel atışı korur. Hedeflenen dron üzerinde turkuaz hedef işareti ve belirgin sağlık çubuğu görünür.
-- **Savunma görevi:** Üç iletişim kulesi aktif olduğunda **3 Gözcü ve 1 Muhafız** görevi açılır. Tamamlandığında tek seferlik **3 metal, 2 enerji kristali ve 2 elektronik parça** ödülü verilir. Önceki v4 kayıtlarında üç kuleyi tamamlamış oyuncular göreve doğrudan erişir.
-- **Kurtarma:** Araç dayanıklılığı sıfırlanırsa ilerleme, kaynaklar ve kuleler korunarak **Güvenli Alana Çek ve Onar** seçeneği sunulur.
-
-## Oynanış
-
-- **İlk sinyal** görevinde bir kuleye 25 metre yaklaşarak onu keşfet. 9 metre içinde **E** tuşuna bas veya **Onar** düğmesine dokun. Her onarım **1 metal ve 1 elektronik parça** tüketir. Kule ışıkları turuncudan turkuaza döner.
-- Radarın üstü aracın ileri yönünü gösterir. 60 metre içindeki kareler envanter renkleriyle eşleşen kaynakları, turuncu ve turkuaz işaretler arızalı ve aktif kuleleri gösterir. Menzil dışındaki en yakın arızalı kuleyi çemberin kenarındaki okla takip et. Hedef panelindeki açı kuzeyden saat yönünde ölçülür.
-- İlk üç kaynak türü başlangıcın kuzeyindeki yol üzerindedir. Bir kaynağa yaklaşık 2,4 metre yaklaşınca araç onu otomatik olarak toplar. Envanter **18 birim** alır. Onarım malzemesi eksikken envanter dolarsa **Bırak** düğmesi fazla kaynağı ilk konumuna geri koyar.
-- Bir oyun günü 10 dakika sürer. Pusulanın altındaki saat ilk sürüşte 07:00'yi gösterir. Bakım menüsünde ve sekme gizliyken saat durur. Kayıt yüklediğinde kaldığın saatten devam edersin.
-- Gaz veya geri komutu enerji tüketir. Pedalı bırakınca güneş panelleri 06:00–18:00 arasında aküyü şarj eder. Hava kararınca farlar otomatik açılır. Gece bakım menüsünde enerji kristaliyle şarj yapabilirsin.
-- Sert kaya ve röle çarpışmaları dayanıklılığı düşürür. Hasarlı araç daha yavaş hareket eder.
-- HUD enerji, dayanıklılık, envanter ve görev ilerlemesini gösterir. Konum, yön, enerji, dayanıklılık, toplanan kaynaklar, keşif adımı ve onarılan kuleler aynı tarayıcıda otomatik kaydedilir. v0.1 ve v0.2 kayıtları ilk kayıtta v0.3 biçimine geçer.
+v0.9.6 ile harici ses dosyasına ihtiyaç duymadan katmanlı Web Audio API sentezleyici eklendi (`src/audio.ts`, `src/game/audioConfig.ts`): hıza duyarlı motor sesi, dört biyoma özgü yüzey/sürüş ve fırtına ambiyansı, taret, drone, patlama, hasar, toplama, şarj, radar, uyarı, arayüz, görev ve final sesleri. Eşzamanlı ses sınırı (`MAX_CONCURRENT_VOICES = 8`), ana/efekt/ambiyans seviye kontrolleri, sessize alma ve sekme gizlendiğinde duraklatma desteklenir. *Not: Otomatik/tarayıcı doğrulama ortamında hoparlörden fiziksel duyum doğrulanmamıştır.*
 
 ## Kontroller
 
@@ -77,17 +74,20 @@ v0.4.0 ve v0.4.1, Gözcü ve Muhafız dronları ile aracın çift namlulu savunm
 | Kamerayı döndür | Sahneyi fareyle sürükle | Sahneyi parmağınla sürükle |
 | Kamerayı ortala | Sağ üstteki kamera düğmesi | Sağ üstteki hedef simgesi |
 | Ateş | `Space` | Sağ alttaki **Ateş** düğmesi |
-| Kule onarımı / Yapı etkileşimi | 9–11,5 m içinde `E` | Yaklaşınca görünen **Onar** veya etkileşim düğmesi |
-| Araç bakımı | `B` ile aç, `Tab` ve `Enter` ile seç, `Esc` ile kapat | Envanterde **Bakım** düğmesine ve istediğin işleme dokun |
-
-Bakım menüsü açıkken simülasyon durur. 2 metal dayanıklılığı 25 puan, 1 enerji kristali enerjiyi 20 puan artırır. Her iki gösterge de %100 ile sınırlıdır. Kargo kapasitesi 4 metal ve 2 elektronik parçayla bir kez 18'den 24'e çıkar. Her işlemden sonra harcanan malzemeler ve araç durumu otomatik kaydedilir.
+| Etkileşim / Onarım | 9–11,5 m içinde `E` | Yaklaşınca görünen etkileşim düğmesi |
+| Araç bakımı | `B` | Araç çubuğunda **Bakım** |
+| Araç geliştirme | `U` | Araç çubuğunda **Geliştir** |
+| Görevler & arşiv | `J` | Araç çubuğunda **Görevler** |
+| Dünya haritası | `M` | Araç çubuğunda **Harita** |
+| Menü / Ayarlar | `Esc` | Araç çubuğunda **Menü** |
 
 ## Teknik mimari
 
-- `src/game` sabit zaman adımlı araç simülasyonunu, çarpışma etkisini, enerji ve envanter kurallarını, kamera engel hesabını ve sürümlü LocalStorage kayıtlarını içerir.
-- `src/world` dünya tohumundan arazi yüksekliğini ve kaya konumlarını üretir. Kaynak noktaları da aynı tohumla tekrar üretilebilir.
-- `src/render` ortamı, altı tekerlekli aracı, röleyi ve kaynakları Three.js ile prosedürel olarak çizer. Arazi parçaları yeniden kullanılır. Kayalar, küçük taşlar ve kaynak modelleri GPU instancing ile çizilir.
-- `src/main.ts` klavye ve dokunmatik girdileri, simülasyonu, çizimi ve HUD'u birleştirir. Tek çalışma zamanı bağımlılığı Three.js'tir.
+- `src/game` saf TypeScript simülasyonunu (sürüş ve eğim fiziği, çarpışma, enerji, envanter, savaş, biyom/hava, yükseltme, hikâye, kamera engeli, sürümlü LocalStorage kayıtları) içerir.
+- `src/world` seed tabanlı arazi, biyom yükseklik formülleri, kaya ve yapı yerleşimini üretir.
+- `src/render` Three.js ile araç, süspansiyon, taret, drone/boss, yapılar, GPU instancing ve parçacık havuzlarını çizer.
+- `src/audio.ts` sıfır harici varlıklı Web Audio sentezleyiciyi yönetir.
+- `src/main.ts` girdiler, 60 Hz sabit simülasyon döngüsü, çizim ve HUD'u birleştirir. Tek çalışma zamanı bağımlılığı Three.js'tir.
 
 ## Doğrulama ve dağıtım
 
@@ -97,10 +97,6 @@ npm run build
 npm run preview
 ```
 
-`npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
-
-v0.9.3 üretim çıktısı dört dosyada **667.716 bayt (667,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **182.146 bayt (182,1 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
-
-Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
+Son doğrulama sonuçları ve sürüm geçmişi için [geliştirme durumu](docs/DEVELOPMENT_STATUS.md) ve [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 
 [MIT lisansı](LICENSE)

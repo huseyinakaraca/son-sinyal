@@ -49,5 +49,13 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.7.0 | 8 aşamalı ana hikâye, Sinyal Merkezi, Final Muhafızı boss, yan görevler ve başarımlar |
 | v0.8.0 | Modüler ses altyapısı (`AudioManager`), ses ayarları ve ses varlığı rehberi |
 | v0.9.0 | Atlanabilir öğretici, kaynak temizliği, entegrasyon testleri, denge ve yayın hazırlığı |
+| v0.9.1 | `chunks.ts` örnek indeks düzeltmesi, ayrılmış araç çubuğu, 8 aşamalı radar/HUD yönlendirmesi, kapasite yüzdeleri, çift namlulu boss ve istasyon geliştirme sınırı |
+| v0.9.2 | Arayüz/mobil düzen düzeltmeleri, ses kaydırıcı görünürlüğü, sürüm senkronizasyonu, harita simge açıklamaları ve yan görev ilerleme sayaçları |
+| v0.9.3 | Biyoma özgü arazi formülleri, prop ve kaynak damarları, yumuşatılmış harita sınırları ve Kristal Havzası enerji aktarımı |
+| v0.9.4 | 3 biyom devriyesi, saldırı uyarıları, kamera sarsıntısı ve özgün 6 rotorlu 2 fazlı kalkanlı Final Muhafızı boss |
+| v0.9.5 | Önbellekli yapı ışık geri bildirimi, hikâye kayıt arşivi, ekonomi dengesi ve final yolculuk özeti |
+| v0.9.6 | Sıfır harici varlıklı katmanlı Web Audio prosedürel ses sentezleyici ve biyom/hava ambiyansı |
+| v0.9.7 | Eğim sürüş fiziği, tekerlek/süspansiyon iyileştirmesi ve yapı kamera stres testleri |
+| v0.9.8 | Yayın adayı doğrulaması, belge güncellemesi, canlı Chrome testi ve 20 kategorilik eleştiri karşılaştırması |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.
