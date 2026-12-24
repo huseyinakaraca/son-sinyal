@@ -1,4 +1,5 @@
 import { CHUNK_SIZE, chunkCoordinate, coordinateRandom, groundHeight, trailCenter } from './terrain';
+import { isNearStructure, structuresForSeed } from './structures';
 
 export const ROCKS_PER_CHUNK = 22;
 const RELAY_Z = -105;
@@ -42,6 +43,7 @@ export function rocksInChunk(chunkX: number, chunkZ: number, seed: number): Rock
     if (Math.abs(x - trailCenter(z)) < 6) continue;
 
     const size = 0.26 + coordinateRandom(chunkX, chunkZ, rockSeed + 2) ** 3 * 1.9;
+    if (isNearStructure(x, z, seed, size * 1.35)) continue;
     rocks.push({ x, z, y: groundHeight(x, z, seed) + size * 0.14, size, slot, radius: size * 1.35 });
   }
   return rocks;
@@ -69,6 +71,6 @@ export class NearbyObstacles {
       }
     }
     this.footprints.length = 0;
-    this.footprints.push(...RELAYS, ...this.rocks);
+    this.footprints.push(...RELAYS, ...structuresForSeed(this.seed), ...this.rocks);
   }
 }

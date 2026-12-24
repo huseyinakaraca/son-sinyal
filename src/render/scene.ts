@@ -6,6 +6,7 @@ import {
 import { cameraLimit } from '../game/camera';
 import { wrapAngle, type RoverState } from '../game/drive';
 import { RELAYS, type Rock } from '../world/obstacles';
+import { structuresForSeed } from '../world/structures';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
@@ -14,6 +15,8 @@ import { CombatFx } from './combatFx';
 import type { CombatEvent, CombatState } from '../game/combat';
 import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
+import { createStructureModel } from './structures';
+import { RoadsideProps } from './props';
 import { RoverModel } from './rover';
 import { ResourceModels } from './resources';
 import type { Resource } from '../game/supplies';
@@ -36,6 +39,8 @@ export class GameScene {
   private readonly dust: DustTrail;
   private readonly relayBounds: Box3[] = [];
   private readonly relays: Group[];
+  private readonly structures: Group[];
+  private readonly props: RoadsideProps;
   private readonly drones = new Map<string, DroneModel>();
   private readonly combatFx = new CombatFx();
   private activeCount = -1;
@@ -110,13 +115,22 @@ export class GameScene {
       return relay;
     });
     this.dust = new DustTrail(compact ? 32 : 48, seed);
+    this.structures = structuresForSeed(seed).map(site => {
+      const model = createStructureModel(site);
+      model.updateMatrixWorld(true);
+      model.traverse(part => {
+        if (part instanceof Mesh) this.relayBounds.push(new Box3().setFromObject(part));
+      });
+      return model;
+    });
+    this.props = new RoadsideProps(seed);
     const droneGroups: Group[] = [];
     ENEMY_SPAWNS.forEach((spawn, index) => {
       const model = new DroneModel(spawn.kind, index * 1.15);
       this.drones.set(spawn.id, model);
       droneGroups.push(model.group);
     });
-    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...droneGroups, this.combatFx.group, this.dust.points);
+    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...this.structures, this.props.group, ...droneGroups, this.combatFx.group, this.dust.points);
     this.chunks = new TerrainChunks(terrain, seed, compact ? 2 : 3);
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1);
@@ -208,6 +222,13 @@ export class GameScene {
       const dz = relay.position.z - rover.z;
       relay.visible = dx * dx + dz * dz < (this.scene.fog instanceof Fog ? this.scene.fog.far + 16 : this.camera.far) ** 2;
     }
+    const structureCullSq = (this.scene.fog instanceof Fog ? this.scene.fog.far + 28 : this.camera.far) ** 2;
+    for (const structure of this.structures) {
+      const dx = structure.position.x - rover.x;
+      const dz = structure.position.z - rover.z;
+      structure.visible = dx * dx + dz * dz < structureCullSq;
+    }
+    this.props.update(rover.x, rover.z);
     if (combat) {
       const drawSq = DRAW_ENEMY_RANGE * DRAW_ENEMY_RANGE;
       for (const enemy of combat.enemies) {
