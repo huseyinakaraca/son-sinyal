@@ -29,8 +29,8 @@ describe('seeded structures placement & clearances', () => {
     const b = structuresForSeed(DEFAULT_SEED);
     const c = structuresForSeed(DEFAULT_SEED + 7);
     expect(a).toEqual(b);
-    expect(a).toHaveLength(7);
-    expect(new Set(a.map(s => s.kind))).toEqual(new Set(['station', 'research', 'wreck', 'mine', 'crystalLab', 'lavaCore', 'northStation']));
+    expect(a).toHaveLength(8);
+    expect(new Set(a.map(s => s.kind))).toEqual(new Set(['station', 'research', 'wreck', 'mine', 'crystalLab', 'lavaCore', 'northStation', 'signalCenter']));
     expect(a[0].x).not.toBe(c[0].x);
   });
 

@@ -37,6 +37,12 @@ export interface SupplyState {
   explorationRewarded: boolean;
   upgrades: UpgradeLevels;
   modules: InstalledModules;
+  kristalSolved: boolean;
+  karaCoreFound: boolean;
+  kuzeySynced: boolean;
+  signalSent: boolean;
+  sideRewards: Set<string>;
+  achievements: Set<string>;
 }
 
 export interface Resource {
@@ -60,7 +66,9 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
   return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0,
     upgraded: false, spent: [0, 0, 0], earned: [0, 0, 0], defeated: new Set(), defenseRewarded: false,
     discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false,
-    upgrades: defaultUpgrades(), modules: defaultModules() };
+    upgrades: defaultUpgrades(), modules: defaultModules(),
+    kristalSolved: false, karaCoreFound: false, kuzeySynced: false, signalSent: false,
+    sideRewards: new Set(), achievements: new Set() };
 }
 
 export function grantResource(state: SupplyState, kind: number, amount = 1): number {

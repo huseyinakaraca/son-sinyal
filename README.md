@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.6.0** sürümünde dört bağlı biyom, dinamik hava olayları, 7 seviyeli araç geliştirme sistemi ve 5 modüler donanım, 2D dünya haritası, keşif yapıları, dinamik çatışma ve enerji yönetimini içerir.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.7.0** sürümünde dört bağlı biyom, dinamik hava olayları, 7 seviyeli araç geliştirme sistemi ve 5 modüler donanım, 8 aşamalı ana hikâye, Sinyal Merkezi final karşılaşması, yan görevler ve başarımlar yer alır.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -99,7 +99,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.6.0 üretim çıktısı dört dosyada **644.320 bayt (644,3 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **175.324 bayt (175,3 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.7.0 üretim çıktısı dört dosyada **654.865 bayt (654,9 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **178.231 bayt (178,2 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

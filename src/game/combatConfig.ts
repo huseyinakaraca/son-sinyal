@@ -2,7 +2,7 @@ import { RELAYS } from '../world/obstacles';
 import { trailCenter } from '../world/terrain';
 import { ENERGY_CONFIG } from './energyConfig';
 
-export type EnemyKind = 'scout' | 'guardian';
+export type EnemyKind = 'scout' | 'guardian' | 'boss';
 
 export const SAFE_ZONE = { x: 0, z: 0, radius: 36 } as const;
 export const ACTIVE_ENEMY_RANGE = 135;
@@ -92,6 +92,27 @@ export const ENEMY_CONFIG: Record<EnemyKind, EnemySpec> = {
     loot: [0, 1, 2],
     lootCount: 2,
   },
+  boss: {
+    maxHp: 380,
+    speed: 6.0,
+    patrolSpeed: 3.0,
+    detectRange: 58,
+    loseRange: 88,
+    attackRange: 40,
+    preferredRange: 25,
+    fireCooldown: 1.55,
+    alertDuration: 0.9,
+    attackWarmup: 0.85,
+    damage: 16,
+    projectileSpeed: 42,
+    projectileLife: 1.35,
+    hoverHeight: 3.4,
+    radius: 2.35,
+    turnRate: 3.2,
+    leash: 110,
+    loot: [0, 1, 2],
+    lootCount: 3,
+  },
 };
 
 export const DEFENSE_MISSION = {
@@ -115,4 +136,5 @@ export const ENEMY_SPAWNS: readonly EnemySpawn[] = [
   { id: 'scout-4', kind: 'scout', homeX: trailCenter(115) - 14, homeZ: 115, patrolRadius: 14 },
   { id: 'guardian-1', kind: 'guardian', homeX: RELAYS[1].x + 18, homeZ: RELAYS[1].z + 18, patrolRadius: 12 },
   { id: 'guardian-2', kind: 'guardian', homeX: RELAYS[2].x - 18, homeZ: RELAYS[2].z - 16, patrolRadius: 12 },
+  { id: 'boss-1', kind: 'boss', homeX: 285, homeZ: -362, patrolRadius: 16 },
 ];

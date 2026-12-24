@@ -53,6 +53,7 @@
         <button id="wait-dawn" type="button" hidden>Sabaha kadar bekle · 06:00</button>
         <button id="maintenance-open" type="button" aria-haspopup="dialog">Bakım <kbd>B</kbd></button>
         <button id="upgrades-open" type="button" aria-haspopup="dialog">Geliştir <kbd>U</kbd></button>
+        <button id="missions-open" type="button" aria-haspopup="dialog">Görevler <kbd>J</kbd></button>
         <button id="map-open" type="button" aria-haspopup="dialog">Harita <kbd>M</kbd></button>
         <button id="menu-open" type="button">Menü <kbd>Esc</kbd></button>
         <button id="make-room" type="button" hidden>Yer aç</button>
@@ -104,6 +105,24 @@
           </div>
         </div>
       </div>
+
+      <dialog id="missions-dialog" class="menu-dialog missions-dialog" aria-labelledby="missions-title">
+        <div class="service-heading">
+          <h2 id="missions-title">Görevler ve Başarımlar</h2>
+          <button type="button" id="missions-close" class="close-btn" aria-label="Görevleri kapat">×</button>
+        </div>
+        <div id="missions-body"></div>
+        <p id="missions-message" role="status"></p>
+      </dialog>
+
+      <dialog id="finale-dialog" class="menu-dialog finale-dialog" aria-labelledby="finale-title">
+        <h2 id="finale-title">SON SİNYAL GÖNDERİLDİ</h2>
+        <p>Sinyal Merkezi yeniden çevrimiçi. Kızıl Düzlük, Kristal Havzası, Kara Vadi ve Donmuş Kuzey boyunca çökmüş ağ yeniden nefes alıyor. Uzak istasyonlardan ilk yanıt dalgası ulaştı.</p>
+        <p>Artık dünyayı serbestçe keşfetmeye, geliştirmelerini tamamlamaya ve kalan yan görevleri bitirmeye devam edebilirsin.</p>
+        <div class="dialog-actions">
+          <button id="finale-continue" class="primary" type="button">Keşfe Devam Et</button>
+        </div>
+      </dialog>
 
       <dialog id="upgrades-dialog" class="menu-dialog upgrades-dialog" aria-labelledby="upgrades-title">
         <div class="service-heading">

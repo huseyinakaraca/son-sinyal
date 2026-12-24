@@ -1,0 +1,91 @@
+import { claimSideQuestReward, evaluateAchievements, sideQuests, storySteps } from './game/story';
+import type { SupplyState } from './game/supplies';
+
+export function setupMissionsUi(
+  state: SupplyState,
+  clearInput: () => void,
+  canOpen: () => boolean,
+  onChanged: () => void,
+): HTMLDialogElement {
+  const dialog = document.querySelector<HTMLDialogElement>('#missions-dialog')!;
+  const body = document.querySelector<HTMLElement>('#missions-body')!;
+  const msg = document.querySelector<HTMLElement>('#missions-message')!;
+
+  function render(): void {
+    body.innerHTML = '';
+
+    const storyHeading = document.createElement('h3');
+    storyHeading.textContent = 'Ana Hikâye';
+    body.append(storyHeading);
+    const storyList = document.createElement('ul');
+    storyList.className = 'mission-list';
+    for (const step of storySteps(state)) {
+      const li = document.createElement('li');
+      li.className = step.done ? 'done' : '';
+      li.textContent = `${step.done ? '✓' : '○'} ${step.id}. ${step.title}`;
+      storyList.append(li);
+    }
+    body.append(storyList);
+
+    const sideHeading = document.createElement('h3');
+    sideHeading.textContent = 'Yan Görevler';
+    body.append(sideHeading);
+    for (const quest of sideQuests(state)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.disabled = !quest.ready || quest.claimed;
+      btn.className = 'side-quest-btn';
+      const left = document.createElement('span');
+      left.textContent = quest.title;
+      const small = document.createElement('small');
+      small.textContent = `${quest.description} · Ödül: ${quest.reward[0]}M ${quest.reward[1]}K ${quest.reward[2]}E`;
+      left.append(small);
+      const right = document.createElement('strong');
+      right.textContent = quest.claimed ? 'ALINDI' : quest.ready ? 'ÖDÜL AL' : 'SÜRÜYOR';
+      btn.append(left, right);
+      btn.addEventListener('click', () => {
+        const reward = claimSideQuestReward(state, quest.id);
+        msg.textContent = reward ? `${quest.title} ödülü alındı.` : '';
+        if (reward) {
+          onChanged();
+          render();
+        }
+      });
+      body.append(btn);
+    }
+
+    const achHeading = document.createElement('h3');
+    achHeading.textContent = 'Başarımlar';
+    body.append(achHeading);
+    const achWrap = document.createElement('div');
+    achWrap.className = 'ach-grid';
+    for (const ach of evaluateAchievements(state)) {
+      const badge = document.createElement('span');
+      badge.className = ach.unlocked ? 'ach unlocked' : 'ach';
+      badge.textContent = `${ach.unlocked ? '★' : '☆'} ${ach.title}`;
+      achWrap.append(badge);
+    }
+    body.append(achWrap);
+  }
+
+  function toggle(): void {
+    if (dialog.open) {
+      dialog.close();
+      return;
+    }
+    if (!canOpen()) return;
+    clearInput();
+    msg.textContent = '';
+    render();
+    dialog.showModal();
+  }
+
+  document.querySelector('#missions-open')!.addEventListener('click', toggle);
+  document.querySelector('#missions-close')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', clearInput);
+  window.addEventListener('keydown', event => {
+    if (event.code === 'KeyJ' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) toggle();
+  });
+
+  return dialog;
+}

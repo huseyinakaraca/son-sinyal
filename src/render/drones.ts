@@ -3,7 +3,7 @@ import type { Enemy } from '../game/combat';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
 
-export type DroneKind = 'scout' | 'guardian';
+export type DroneKind = 'scout' | 'guardian' | 'boss';
 
 interface RotorSpec {
   at: Point;
@@ -157,6 +157,7 @@ function buildGuardian(): DroneBuild {
 const SPECS = {
   scout: { build: buildScout, spin: 46, bob: 0.07, rate: 1.7, sway: 0.05, pulse: 4.2, hover: 1.9 },
   guardian: { build: buildGuardian, spin: 27, bob: 0.045, rate: 1.1, sway: 0.022, pulse: 2.3, hover: 2.15 },
+  boss: { build: buildGuardian, spin: 34, bob: 0.06, rate: 1.3, sway: 0.028, pulse: 3.4, hover: 3.2 },
 } as const;
 
 const BAR_BG_GEO = new PlaneGeometry(1.65, 0.2);
@@ -229,6 +230,7 @@ export class DroneModel {
     this.nightGlow.visible = false;
 
     this.group.add(this.body, this.nightGlow, this.reticle, this.healthGroup);
+    if (kind === 'boss') this.body.scale.setScalar(1.42);
   }
 
   place(x: number, z: number, yaw: number, seed: number): void {

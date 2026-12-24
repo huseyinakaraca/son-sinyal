@@ -9,6 +9,7 @@ import { NearbyObstacles, RELAYS } from './world/obstacles';
 import { biomeAt, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTraction, isBeyondFrontier } from './world/biomes';
 import { setupWorldMap, type Waypoint } from './worldMap';
 import { setupUpgradesUi } from './upgradesUi';
+import { setupMissionsUi } from './missionsUi';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
@@ -82,6 +83,8 @@ function start(): void {
   const status = document.querySelector('#supply-status')!;
   const unload = document.querySelector<HTMLButtonElement>('#make-room')!;
   const recovery = document.querySelector<HTMLDialogElement>('#recovery-dialog')!;
+  const finaleDialog = document.querySelector<HTMLDialogElement>('#finale-dialog')!;
+  document.querySelector('#finale-continue')!.addEventListener('click', () => finaleDialog.close());
   const recoveryTitle = document.querySelector<HTMLElement>('#recovery-title')!;
   const recoveryDesc = recovery.querySelector<HTMLElement>('p')!;
   const recoveryConfirm = document.querySelector<HTMLButtonElement>('#recovery-confirm')!;
@@ -178,11 +181,20 @@ function start(): void {
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
-  }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open);
+  }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open);
   const upgradesUi = setupUpgradesUi(
     supplies,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open,
+    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !missionsUi.open && !finaleDialog.open,
+    () => {
+      checkpoint();
+      updateTelemetry(performance.now());
+    },
+  );
+  const missionsUi = setupMissionsUi(
+    supplies,
+    () => controls.clear(),
+    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !upgradesUi.open && !finaleDialog.open,
     () => {
       checkpoint();
       updateTelemetry(performance.now());
@@ -191,7 +203,7 @@ function start(): void {
   const worldMap = setupWorldMap(
     seed,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !recovery.open && !upgradesUi.open,
+    () => !menu.open && !maintenance.open && !recovery.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open,
     () => ({ pose: rover, supplies, waypoint }),
     wp => {
       waypoint = wp;
@@ -290,6 +302,10 @@ function start(): void {
     if (result.openMaintenance && !maintenance.open) {
       document.querySelector<HTMLButtonElement>('#maintenance-open')!.click();
     }
+    if (result.finaleTriggered && !finaleDialog.open) {
+      controls.clear();
+      finaleDialog.showModal();
+    }
     return true;
   };
   radar.button.addEventListener('click', repair);
@@ -321,7 +337,7 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    if (maintenance.open || worldMap.open || upgradesUi.open || recovery.open || document.hidden) {
+    if (maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || document.hidden) {
       requestAnimationFrame(frame);
       return;
     }

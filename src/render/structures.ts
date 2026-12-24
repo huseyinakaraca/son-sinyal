@@ -300,6 +300,35 @@ function buildNorthStation(): Group {
   return group;
 }
 
+function buildSignalCenter(): Group {
+  const hull = new Parts();
+  const lights = new Parts();
+  hull.armor(0, [p.graphite, p.steel, p.joint], [
+    [-1.8, 5.8, -4.8, 4.8, 0.9],
+    [0.5, 5.5, -4.5, 4.5, 0.85],
+    [1.0, 5.0, -4.0, 4.0, 0.8],
+  ]);
+  hull.armor(0, [p.joint, p.shell, p.white], [
+    [1.0, 3.6, -3.0, 3.0, 0.7],
+    [3.8, 3.4, -2.8, 2.8, 0.65],
+    [5.0, 2.6, -2.0, 2.0, 0.55],
+  ]);
+  for (const s of [-1, 1]) {
+    for (const d of [-1, 1]) {
+      hull.tube(p.graphite, [s * 3.8, 0.9, d * 2.8], [s * 2.1, 12.6, d * 1.4], 0.48, 0.24, 6);
+      hull.tube(p.orange, [s * 2.9, 6.8, d * 2.1], [s * 2.7, 7.6, d * 1.9], 0.42, 0.42, 6);
+      lights.tube(p.cyan, [s * 2.1, 12.6, d * 1.4], [s * 2.1, 13.4, d * 1.4], 0.22, 0.14, 6);
+    }
+  }
+  hull.tube(p.steel, [0, 5.0, 0], [0, 14.2, 0], 1.15, 0.72, 10);
+  hull.tube(p.orange, [0, 14.2, 0], [0, 15.1, 0], 1.45, 1.1, 12);
+  lights.tube(0x88fff2, [0, 15.1, 0], [0, 17.8, 0], 0.52, 0.12, 8);
+  lights.box(p.cyan, [0, 2.8, 2.92], [3.4, 0.45, 0.08]);
+  const group = new Group();
+  group.add(hull.mesh(), lights.mesh(false));
+  return group;
+}
+
 export function createStructureModel(structure: Structure): Group {
   let group: Group;
   if (structure.kind === 'station') group = buildServiceStation();
@@ -308,7 +337,8 @@ export function createStructureModel(structure: Structure): Group {
   else if (structure.kind === 'mine') group = buildMiningFacility();
   else if (structure.kind === 'crystalLab') group = buildCrystalLab();
   else if (structure.kind === 'lavaCore') group = buildLavaCore();
-  else group = buildNorthStation();
+  else if (structure.kind === 'northStation') group = buildNorthStation();
+  else group = buildSignalCenter();
   group.name = `structure-${structure.id}`;
   group.position.set(structure.x, structure.y, structure.z);
   group.rotation.y = structure.yaw;

@@ -31,12 +31,14 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
       version, seed, x, z, yaw, energy, durability, collected, discovered, repaired, spent, upgraded,
       earned, defeated, defenseRewarded, discoveredSites, terminalRead, wreckSalvaged, mineHarvested, explorationRewarded,
       upgrades: savedUpgrades, modules: savedModules,
+      kristalSolved, karaCoreFound, kuzeySynced, signalSent, sideRewards, achievements,
     } = saved as Partial<Pose & {
       version: number; seed: number; energy: unknown; durability: unknown;
       collected: unknown; discovered: unknown; repaired: unknown; spent: unknown; upgraded: unknown;
       earned: unknown; defeated: unknown; defenseRewarded: unknown;
       discoveredSites: unknown; terminalRead: unknown; wreckSalvaged: unknown; mineHarvested: unknown; explorationRewarded: unknown;
       upgrades: unknown; modules: unknown;
+      kristalSolved: unknown; karaCoreFound: unknown; kuzeySynced: unknown; signalSent: unknown; sideRewards: unknown; achievements: unknown;
     }>;
     if ((version !== 1 && version !== 2 && version !== 3 && version !== 4) || typeof seed !== 'number' || !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) return start;
     if (typeof x !== 'number' || !Number.isFinite(x) || Math.abs(x) > WORLD_LIMIT) return start;
@@ -110,6 +112,16 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     supplies.wreckSalvaged = version === 4 && wreckSalvaged === true;
     supplies.mineHarvested = version === 4 && mineHarvested === true;
     supplies.explorationRewarded = version === 4 && explorationRewarded === true;
+    supplies.kristalSolved = version === 4 && kristalSolved === true;
+    supplies.karaCoreFound = version === 4 && karaCoreFound === true;
+    supplies.kuzeySynced = version === 4 && kuzeySynced === true;
+    supplies.signalSent = version === 4 && signalSent === true;
+    if (version === 4 && Array.isArray(sideRewards)) {
+      for (const id of sideRewards) if (typeof id === 'string') supplies.sideRewards.add(id);
+    }
+    if (version === 4 && Array.isArray(achievements)) {
+      for (const id of achievements) if (typeof id === 'string') supplies.achievements.add(id);
+    }
     const { tick } = saved as Partial<SaveData>;
     const time = version === 4 && typeof tick === 'number' && Number.isInteger(tick) && tick >= 0 && tick < DAY_TICKS ? tick : START_TICK;
     return { version: 4, tick: time, seed, x, z, yaw: wrapAngle(yaw), supplies };
@@ -156,6 +168,12 @@ export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, 
       explorationRewarded: supplies.explorationRewarded,
       upgrades: supplies.upgrades,
       modules: supplies.modules,
+      kristalSolved: supplies.kristalSolved,
+      karaCoreFound: supplies.karaCoreFound,
+      kuzeySynced: supplies.kuzeySynced,
+      signalSent: supplies.signalSent,
+      sideRewards: [...supplies.sideRewards],
+      achievements: [...supplies.achievements],
     }));
   } catch {
     // Private browsing and quota limits must not interrupt driving.

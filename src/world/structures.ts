@@ -20,7 +20,7 @@ export interface Structure {
 
 export const STRUCTURE_IDS = [
   'servis-1', 'arastirma-1', 'enkaz-1', 'maden-1',
-  'kristal-1', 'kara-1', 'kuzey-1',
+  'kristal-1', 'kara-1', 'kuzey-1', 'sinyal-merkezi',
 ] as const;
 
 export const LORE_LOGS: readonly string[] = [
@@ -61,6 +61,9 @@ export function structuresForSeed(seed: number): readonly Structure[] {
 
   const kuzeyX = -40 + jitter(seed, 71, 8);
   const kuzeyZ = -415 + jitter(seed, 72, 8);
+
+  const signalX = 285 + jitter(seed, 81, 6);
+  const signalZ = -385 + jitter(seed, 82, 6);
 
   cachedSeed = seed;
   cachedStructures = [
@@ -168,6 +171,21 @@ export function structuresForSeed(seed: number): readonly Structure[] {
       clearanceRadius: 13,
       discoverRange: 30,
       interactRange: 11.5,
+    },
+    {
+      id: 'sinyal-merkezi',
+      kind: 'signalCenter',
+      name: 'Sinyal Merkezi',
+      x: signalX,
+      y: groundHeight(signalX, signalZ, seed),
+      z: signalZ,
+      yaw: 0,
+      halfWidth: 6.0,
+      halfDepth: 5.0,
+      height: 18.0,
+      clearanceRadius: 16,
+      discoverRange: 42,
+      interactRange: 13.5,
     },
   ];
   return cachedStructures;

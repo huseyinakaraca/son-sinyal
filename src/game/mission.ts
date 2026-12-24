@@ -154,6 +154,7 @@ export function interactWithStructure(
   nextLogIndex?: number;
   openMaintenance?: boolean;
   completedExploration?: boolean;
+  finaleTriggered?: boolean;
 } | undefined {
   const { structure, distance } = nearestStructure(pose, seed);
   if (distance > structure.interactRange) return;
@@ -189,6 +190,33 @@ export function interactWithStructure(
       ? `Kaynak çıkarıldı · +${addedMetal} metal, +${addedCrystal} kristal`
       : 'Maden kaydı tamam · Envanter dolu';
     return { kind: 'mine', structure, message: msg };
+  }
+  if (structure.kind === 'crystalLab') {
+    if (state.kristalSolved) return { kind: 'crystalLab', structure, message: 'Kristal enerjisi zaten dengelendi' };
+    state.kristalSolved = true;
+    const g = grantResource(state, 1, 3);
+    return { kind: 'crystalLab', structure, message: g > 0 ? `Enerji dengelendi · +${g} kristal` : 'Enerji dengelendi' };
+  }
+  if (structure.kind === 'lavaCore') {
+    if (state.karaCoreFound) return { kind: 'lavaCore', structure, message: 'Güç çekirdeği zaten alındı' };
+    state.karaCoreFound = true;
+    const gm = grantResource(state, 0, 3);
+    const ge = grantResource(state, 2, 2);
+    return { kind: 'lavaCore', structure, message: gm + ge > 0 ? `Güç çekirdeği bulundu · +${gm} metal, +${ge} elektronik` : 'Güç çekirdeği bulundu' };
+  }
+  if (structure.kind === 'northStation') {
+    if (state.kuzeySynced) return { kind: 'northStation', structure, message: 'Kuzey verisi zaten senkronlandı' };
+    state.kuzeySynced = true;
+    const ge = grantResource(state, 2, 3);
+    return { kind: 'northStation', structure, message: ge > 0 ? `Sinyal Merkezi konumu açıldı · +${ge} elektronik` : 'Sinyal Merkezi konumu açıldı' };
+  }
+  if (structure.kind === 'signalCenter') {
+    if (state.signalSent) return { kind: 'signalCenter', structure, message: 'Son sinyal zaten gönderildi' };
+    if (!state.defeated.has('boss-1')) {
+      return { kind: 'signalCenter', structure, message: 'Önce Final Muhafızını etkisiz hale getir!' };
+    }
+    state.signalSent = true;
+    return { kind: 'signalCenter', structure, message: 'Son iletişim sinyali gönderildi!', finaleTriggered: true };
   }
   const reward = completeExplorationMission(pose, state, seed);
   return {

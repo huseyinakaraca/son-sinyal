@@ -99,6 +99,10 @@ export class Radar {
       const label = k === 'research' ? 'Terminal oku'
         : k === 'wreck' ? (state.wreckSalvaged ? 'Enkaz incelendi' : 'Modülü al')
         : k === 'mine' ? (state.mineHarvested ? 'Maden incelendi' : 'Kaynak çıkar')
+        : k === 'crystalLab' ? (state.kristalSolved ? 'Dengelendi' : 'Enerjiyi dengele')
+        : k === 'lavaCore' ? (state.karaCoreFound ? 'Alındı' : 'Çekirdeği al')
+        : k === 'northStation' ? (state.kuzeySynced ? 'Senkronlandı' : 'Veriyi senkronla')
+        : k === 'signalCenter' ? (state.signalSent ? 'Sinyal aktif' : 'Son sinyali gönder')
         : 'Servis aç';
       this.siteButton.innerHTML = `${label} <kbd>E</kbd>`;
     }
