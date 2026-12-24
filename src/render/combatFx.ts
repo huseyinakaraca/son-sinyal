@@ -1,0 +1,266 @@
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  Color,
+  DynamicDrawUsage,
+  Group,
+  InstancedMesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from 'three';
+import type { CombatEvent, Projectile } from '../game/combat';
+import { MAX_PROJECTILES } from '../game/combatConfig';
+import { groundHeight } from '../world/terrain';
+
+const MAX_DEBRIS = 64;
+const MAX_FLASHES = 24;
+
+interface DebrisParticle {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  vrx: number;
+  vry: number;
+  scale: number;
+  life: number;
+  maxLife: number;
+}
+
+interface FlashParticle {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  scaleStart: number;
+  scaleEnd: number;
+  life: number;
+  maxLife: number;
+  color: Color;
+}
+
+const PLAYER_BOLT = new Color(0x73faff);
+const ENEMY_BOLT = new Color(0xff5a2c);
+const PLAYER_FLASH = new Color(0x88ffff);
+const HIT_FLASH = new Color(0xffb454);
+const BLAST_FLASH = new Color(0xff6b28);
+const DEBRIS_COLORS = [new Color(0x343d42), new Color(0x505f65), new Color(0xff6616), new Color(0x778384)];
+const FORWARD = new Vector3(0, 0, 1);
+
+export class CombatFx {
+  readonly group = new Group();
+  private readonly bolts: InstancedMesh;
+  private readonly debrisMesh: InstancedMesh;
+  private readonly flashMesh: InstancedMesh;
+  private readonly debris: DebrisParticle[];
+  private readonly flashes: FlashParticle[];
+  private readonly dummy = new Object3D();
+  private readonly dir = new Vector3();
+  private readonly quat = new Quaternion();
+  private debrisCursor = 0;
+  private flashCursor = 0;
+  private debrisSeed = 1337;
+
+  constructor() {
+    const boltGeo = new BoxGeometry(0.14, 0.14, 1.15);
+    const boltMat = new MeshBasicMaterial({
+      color: 0xffffff,
+      toneMapped: false,
+      blending: AdditiveBlending,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+    });
+    this.bolts = new InstancedMesh(boltGeo, boltMat, MAX_PROJECTILES);
+    this.bolts.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.bolts.frustumCulled = false;
+    this.bolts.count = 0;
+
+    const shardGeo = new BoxGeometry(0.24, 0.12, 0.34);
+    const shardMat = new MeshStandardMaterial({ roughness: 0.72, metalness: 0.3, flatShading: true });
+    this.debrisMesh = new InstancedMesh(shardGeo, shardMat, MAX_DEBRIS);
+    this.debrisMesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.debrisMesh.frustumCulled = false;
+    this.debrisMesh.count = 0;
+
+    const flashGeo = new SphereGeometry(0.5, 8, 6);
+    const flashMat = new MeshBasicMaterial({
+      color: 0xffffff,
+      toneMapped: false,
+      blending: AdditiveBlending,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    });
+    this.flashMesh = new InstancedMesh(flashGeo, flashMat, MAX_FLASHES);
+    this.flashMesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.flashMesh.frustumCulled = false;
+    this.flashMesh.count = 0;
+
+    this.debris = Array.from({ length: MAX_DEBRIS }, () => ({
+      active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+      rx: 0, ry: 0, rz: 0, vrx: 0, vry: 0, scale: 1, life: 0, maxLife: 1,
+    }));
+    this.flashes = Array.from({ length: MAX_FLASHES }, () => ({
+      active: false, x: 0, y: 0, z: 0, scaleStart: 0.3, scaleEnd: 1, life: 0, maxLife: 0.2, color: new Color(),
+    }));
+
+    this.group.add(this.bolts, this.debrisMesh, this.flashMesh);
+  }
+
+  private rand(): number {
+    let x = this.debrisSeed;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    this.debrisSeed = x >>> 0;
+    return this.debrisSeed / 4_294_967_296;
+  }
+
+  private spawnFlash(x: number, y: number, z: number, start: number, end: number, duration: number, color: Color): void {
+    const f = this.flashes[this.flashCursor];
+    this.flashCursor = (this.flashCursor + 1) % MAX_FLASHES;
+    f.active = true;
+    f.x = x;
+    f.y = y;
+    f.z = z;
+    f.scaleStart = start;
+    f.scaleEnd = end;
+    f.life = duration;
+    f.maxLife = duration;
+    f.color.copy(color);
+  }
+
+  private spawnDebris(x: number, y: number, z: number, count: number, power: number): void {
+    for (let i = 0; i < count; i++) {
+      const idx = this.debrisCursor;
+      this.debrisCursor = (this.debrisCursor + 1) % MAX_DEBRIS;
+      const d = this.debris[idx];
+      const angle = this.rand() * Math.PI * 2;
+      const speed = (2 + this.rand() * 7) * power;
+      d.active = true;
+      d.x = x + (this.rand() - 0.5) * 0.4;
+      d.y = y + (this.rand() - 0.5) * 0.4;
+      d.z = z + (this.rand() - 0.5) * 0.4;
+      d.vx = Math.cos(angle) * speed;
+      d.vy = (2.5 + this.rand() * 6.5) * power;
+      d.vz = Math.sin(angle) * speed;
+      d.rx = this.rand() * Math.PI;
+      d.ry = this.rand() * Math.PI;
+      d.rz = this.rand() * Math.PI;
+      d.vrx = (this.rand() - 0.5) * 14;
+      d.vry = (this.rand() - 0.5) * 14;
+      d.scale = (0.55 + this.rand() * 1.1) * (power > 1.1 ? 1.25 : 0.75);
+      d.life = 0.75 + this.rand() * 0.9;
+      d.maxLife = d.life;
+      this.debrisMesh.setColorAt(idx, DEBRIS_COLORS[i % DEBRIS_COLORS.length]);
+    }
+    if (this.debrisMesh.instanceColor) this.debrisMesh.instanceColor.needsUpdate = true;
+  }
+
+  emit(events: readonly CombatEvent[]): void {
+    for (const ev of events) {
+      if (ev.type === 'shot') {
+        this.spawnFlash(
+          ev.x, ev.y, ev.z,
+          ev.fromPlayer ? 0.45 : 0.35,
+          ev.fromPlayer ? 0.08 : 0.06,
+          0.09,
+          ev.fromPlayer ? PLAYER_FLASH : ENEMY_BOLT,
+        );
+      } else if (ev.type === 'hit') {
+        this.spawnFlash(ev.x, ev.y, ev.z, 0.35, 1.1, 0.16, ev.isPlayer ? ENEMY_BOLT : HIT_FLASH);
+        this.spawnDebris(ev.x, ev.y, ev.z, ev.isPlayer ? 4 : 3, 0.65);
+      } else if (ev.type === 'destroyed') {
+        const big = ev.kind === 'guardian';
+        this.spawnFlash(ev.x, ev.y, ev.z, 0.9, big ? 5.2 : 3.2, big ? 0.42 : 0.3, BLAST_FLASH);
+        this.spawnFlash(ev.x, ev.y, ev.z, 0.6, big ? 3.0 : 1.9, 0.2, HIT_FLASH);
+        this.spawnDebris(ev.x, ev.y, ev.z, big ? 16 : 10, big ? 1.3 : 1.0);
+      }
+    }
+  }
+
+  update(projectiles: readonly Projectile[], dt: number, seed: number): void {
+    let boltCount = 0;
+    for (const p of projectiles) {
+      if (!p.active) continue;
+      this.dir.set(p.vx, p.vy, p.vz).normalize();
+      this.quat.setFromUnitVectors(FORWARD, this.dir);
+      this.dummy.position.set(p.x, p.y, p.z);
+      this.dummy.quaternion.copy(this.quat);
+      this.dummy.scale.set(p.fromPlayer ? 1 : 1.35, p.fromPlayer ? 1 : 1.35, p.fromPlayer ? 1.1 : 0.95);
+      this.dummy.updateMatrix();
+      this.bolts.setMatrixAt(boltCount, this.dummy.matrix);
+      this.bolts.setColorAt(boltCount, p.fromPlayer ? PLAYER_BOLT : ENEMY_BOLT);
+      boltCount++;
+    }
+    this.bolts.count = boltCount;
+    this.bolts.instanceMatrix.needsUpdate = true;
+    if (this.bolts.instanceColor) this.bolts.instanceColor.needsUpdate = true;
+
+    let debrisCount = 0;
+    for (let i = 0; i < MAX_DEBRIS; i++) {
+      const d = this.debris[i];
+      if (!d.active) continue;
+      d.life -= dt;
+      if (d.life <= 0) {
+        d.active = false;
+        continue;
+      }
+      d.vy -= 14.5 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.z += d.vz * dt;
+      const floor = groundHeight(d.x, d.z, seed) + 0.08;
+      if (d.y < floor) {
+        d.y = floor;
+        d.vy = Math.abs(d.vy) * 0.35;
+        d.vx *= 0.65;
+        d.vz *= 0.65;
+      }
+      d.rx += d.vrx * dt;
+      d.ry += d.vry * dt;
+      const shrink = Math.min(1, d.life / 0.35) * d.scale;
+      this.dummy.position.set(d.x, d.y, d.z);
+      this.dummy.rotation.set(d.rx, d.ry, d.rz);
+      this.dummy.scale.setScalar(shrink);
+      this.dummy.updateMatrix();
+      this.debrisMesh.setMatrixAt(debrisCount++, this.dummy.matrix);
+    }
+    this.debrisMesh.count = debrisCount;
+    this.debrisMesh.instanceMatrix.needsUpdate = true;
+
+    let flashCount = 0;
+    for (let i = 0; i < MAX_FLASHES; i++) {
+      const f = this.flashes[i];
+      if (!f.active) continue;
+      f.life -= dt;
+      if (f.life <= 0) {
+        f.active = false;
+        continue;
+      }
+      const t = 1 - f.life / f.maxLife;
+      const s = f.scaleStart + (f.scaleEnd - f.scaleStart) * t;
+      this.dummy.position.set(f.x, f.y, f.z);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.setScalar(s);
+      this.dummy.updateMatrix();
+      this.flashMesh.setMatrixAt(flashCount, this.dummy.matrix);
+      this.flashMesh.setColorAt(flashCount, f.color);
+      flashCount++;
+    }
+    this.flashMesh.count = flashCount;
+    this.flashMesh.instanceMatrix.needsUpdate = true;
+    if (this.flashMesh.instanceColor) this.flashMesh.instanceColor.needsUpdate = true;
+  }
+}

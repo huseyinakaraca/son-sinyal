@@ -2,6 +2,7 @@ import { wrapAngle, type Pose } from './drive';
 import { DEFAULT_SEED, WORLD_LIMIT } from '../world/terrain';
 import { CARGO_CAPACITY, EXPANDED_CAPACITY, FULL, RESOURCE_ID_LIMIT, cargoSize, createSupplies, type SupplyState } from './supplies';
 import { RELAYS } from '../world/obstacles';
+import { ENEMY_SPAWNS } from './combatConfig';
 import { DAY_TICKS, START_TICK } from './clock';
 
 const SLOT = 'son-sinyal:checkpoint';
@@ -24,9 +25,10 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     const saved: unknown = JSON.parse(raw);
     if (typeof saved !== 'object' || saved === null) return start;
 
-    const { version, seed, x, z, yaw, energy, durability, collected, discovered, repaired, spent, upgraded } = saved as
+    const { version, seed, x, z, yaw, energy, durability, collected, discovered, repaired, spent, upgraded, earned, defeated, defenseRewarded } = saved as
       Partial<Pose & { version: number; seed: number; energy: unknown; durability: unknown;
-        collected: unknown; discovered: unknown; repaired: unknown; spent: unknown; upgraded: unknown }>;
+        collected: unknown; discovered: unknown; repaired: unknown; spent: unknown; upgraded: unknown;
+        earned: unknown; defeated: unknown; defenseRewarded: unknown }>;
     if ((version !== 1 && version !== 2 && version !== 3 && version !== 4) || typeof seed !== 'number' || !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) return start;
     if (typeof x !== 'number' || !Number.isFinite(x) || Math.abs(x) > WORLD_LIMIT) return start;
     if (typeof z !== 'number' || !Number.isFinite(z) || Math.abs(z) > WORLD_LIMIT) return start;
@@ -39,6 +41,8 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     const capacity = expanded ? EXPANDED_CAPACITY : CARGO_CAPACITY;
     const costs = version === 4 ? spent : [0, 0, 0];
     if (!Array.isArray(costs) || costs.length !== 3 || !costs.every(n => Number.isSafeInteger(n) && n >= 0 && n <= RESOURCE_ID_LIMIT)) return start;
+    const gains = version === 4 && earned !== undefined ? earned : [0, 0, 0];
+    if (!Array.isArray(gains) || gains.length !== 3 || !gains.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 100)) return start;
     const maxIds = capacity + validRelays.length * 2 + costs[0] + costs[1] + costs[2];
     if (version >= 2 && Array.isArray(collected)) {
       for (const id of collected) {
@@ -50,12 +54,23 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
       : createSupplies(readLevel(energy), readLevel(durability), ids, validRelays, version >= 3 && discovered === true);
     if (costs[2] !== (expanded ? 2 : 0) || costs[0] < costs[2] * 2 || costs[0] % 2) return start;
     supplies.upgraded = expanded;
+    for (const [kind, gain] of gains.entries()) {
+      supplies.earned[kind] = gain;
+      supplies.cargo[kind] += gain;
+    }
     for (const [kind, cost] of costs.entries()) {
       if (cost > supplies.cargo[kind]) return start;
       supplies.spent[kind] = cost;
       supplies.cargo[kind] -= cost;
     }
     if (cargoSize(supplies) > capacity) return start;
+    if (version === 4 && Array.isArray(defeated)) {
+      const defeatedSet = new Set<unknown>(defeated);
+      for (const spawn of ENEMY_SPAWNS) {
+        if (defeatedSet.has(spawn.id)) supplies.defeated.add(spawn.id);
+      }
+    }
+    supplies.defenseRewarded = version === 4 && defenseRewarded === true;
     const { tick } = saved as Partial<SaveData>;
     const time = version === 4 && typeof tick === 'number' && Number.isInteger(tick) && tick >= 0 && tick < DAY_TICKS ? tick : START_TICK;
     return { version: 4, tick: time, seed, x, z, yaw: wrapAngle(yaw), supplies };
@@ -94,6 +109,7 @@ export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, 
     storage?.setItem(SLOT, JSON.stringify({
       version: 4, seed, x, z, yaw, energy, durability, collected: [...collected], discovered, repaired: [...repaired],
       spent: supplies.spent, upgraded: supplies.upgraded, tick,
+      earned: supplies.earned, defeated: [...supplies.defeated], defenseRewarded: supplies.defenseRewarded,
     }));
   } catch {
     // Private browsing and quota limits must not interrupt driving.

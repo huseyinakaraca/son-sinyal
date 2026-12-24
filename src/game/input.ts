@@ -5,6 +5,7 @@ const KEY_ACTIONS = new Map<string, string>([
   ['KeyS', 'reverse'], ['ArrowDown', 'reverse'],
   ['KeyA', 'left'], ['ArrowLeft', 'left'],
   ['KeyD', 'right'], ['ArrowRight', 'right'],
+  ['Space', 'fire'],
 ]);
 
 export function readDriveInput(held: Iterable<string>, input: DriveInput): void {
@@ -33,6 +34,10 @@ export class Controls {
     window.addEventListener('keydown', (event) => {
       const action = KEY_ACTIONS.get(event.code);
       if (!action || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (action === 'fire') {
+        const target = event.target as HTMLElement | null;
+        if (document.querySelector('dialog[open]') || target?.closest('#menu') || target?.tagName === 'BUTTON' || target?.tagName === 'INPUT') return;
+      }
       event.preventDefault();
       this.held.set(event.code, action);
     });
@@ -42,8 +47,8 @@ export class Controls {
       if (document.hidden) this.clear();
     });
 
-    for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-drive]')) {
-      const action = button.dataset.drive!;
+    for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-drive], button[data-action="fire"]')) {
+      const action = button.dataset.drive ?? button.dataset.action!;
       button.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
         event.preventDefault();
@@ -86,6 +91,10 @@ export class Controls {
 
   sample(input: DriveInput): void {
     readDriveInput(this.held.values(), input);
+  }
+
+  firing(): boolean {
+    return this.heldHas('fire');
   }
 
   private heldHas(action: string): boolean {

@@ -9,7 +9,10 @@ import { RELAYS, type Rock } from '../world/obstacles';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
-import { createSampleDrones, type DroneModel } from './drones';
+import { DroneModel } from './drones';
+import { CombatFx } from './combatFx';
+import type { CombatEvent, CombatState } from '../game/combat';
+import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
 import { RoverModel } from './rover';
 import { ResourceModels } from './resources';
@@ -33,7 +36,8 @@ export class GameScene {
   private readonly dust: DustTrail;
   private readonly relayBounds: Box3[] = [];
   private readonly relays: Group[];
-  private readonly drones: DroneModel[];
+  private readonly drones = new Map<string, DroneModel>();
+  private readonly combatFx = new CombatFx();
   private activeCount = -1;
   private readonly rover: RoverModel;
   private readonly resources: ResourceModels;
@@ -105,8 +109,13 @@ export class GameScene {
       return relay;
     });
     this.dust = new DustTrail(compact ? 32 : 48, seed);
-    this.drones = createSampleDrones(seed);
-    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...this.drones.map(drone => drone.group), this.dust.points);
+    const droneGroups: Group[] = [];
+    ENEMY_SPAWNS.forEach((spawn, index) => {
+      const model = new DroneModel(spawn.kind, index * 1.15);
+      this.drones.set(spawn.id, model);
+      droneGroups.push(model.group);
+    });
+    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...droneGroups, this.combatFx.group, this.dust.points);
     this.chunks = new TerrainChunks(terrain, seed, compact ? 2 : 3);
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1);
@@ -178,7 +187,11 @@ export class GameScene {
     this.sun.position.copy(this.shadowCenter).addScaledVector(this.sunDirection, 30);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number): void {
+  emitCombatEvents(events: readonly CombatEvent[]): void {
+    this.combatFx.emit(events);
+  }
+
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -193,11 +206,21 @@ export class GameScene {
       const dz = relay.position.z - rover.z;
       relay.visible = dx * dx + dz * dz < (this.scene.fog instanceof Fog ? this.scene.fog.far + 16 : this.camera.far) ** 2;
     }
-    for (const drone of this.drones) {
-      const dx = drone.group.position.x - rover.x;
-      const dz = drone.group.position.z - rover.z;
-      drone.group.visible = dx * dx + dz * dz < 150 ** 2;
-      if (drone.group.visible) drone.update(dt);
+    if (combat) {
+      const drawSq = DRAW_ENEMY_RANGE * DRAW_ENEMY_RANGE;
+      for (const enemy of combat.enemies) {
+        const model = this.drones.get(enemy.id);
+        if (!model) continue;
+        const dx = enemy.x - rover.x;
+        const dz = enemy.z - rover.z;
+        if (!enemy.alive || dx * dx + dz * dz > drawSq) {
+          model.group.visible = false;
+          continue;
+        }
+        model.sync(enemy, dt, this.camera.position);
+      }
+      this.rover.turret.sync(combat.turret.yaw, combat.turret.pitch, combat.turret.recoil);
+      this.combatFx.update(combat.projectiles, dt, this.seed);
     }
     this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);

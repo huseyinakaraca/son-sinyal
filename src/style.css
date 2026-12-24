@@ -146,6 +146,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 
 .touch-controls { display: none; position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); justify-content: space-between; align-items: end; pointer-events: none; }
 .touch-bank { display: flex; gap: 9px; }
+.right-controls { align-items: end; }
 .pedals { flex-direction: column; }
 .touch-controls button {
   display: grid;
@@ -158,6 +159,18 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
 }
+.touch-controls .fire-button {
+  width: 62px;
+  height: 62px;
+  border-color: #7de0d0cc;
+  background: #1a3736d9;
+  color: #dffcf7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.touch-controls .fire-button.held { color: #162422; background: var(--teal); border-color: var(--teal); }
 
 .touch-controls button.held { color: #262621; background: var(--accent); }
 .arrow { width: 12px; height: 12px; margin-top: 5px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg); }
@@ -341,6 +354,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .dialog-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #fde6c455; background: #31403a; }
 .dialog-actions .danger { color: #1b261f; background: #ff8a4c; border-color: #ff8a4c; font-weight: 700; }
+.dialog-actions button { cursor: pointer; touch-action: manipulation; }
 .quality-options { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .quality-options legend { padding: 0; margin-bottom: 10px; color: var(--teal); font: 700 11px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.2em; text-transform: uppercase; }
 .quality-options label { position: relative; display: block; cursor: pointer; }

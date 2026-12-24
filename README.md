@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.5** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap ve üç iletişim kulesini yeniden devreye al.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.4.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -26,13 +26,15 @@ Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menü
 - **Ayarlar** grafik kalitesini seçtirir. *Düşük* gölgeleri kapatır ve çözünürlüğü 1× ile sınırlar, *Yüksek* mevcut görünümü korur. Seçim ayrı bir `son-sinyal:settings` kaydında tutulur.
 - Oyun içinde **Esc** tuşu veya envanter panelindeki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
 
-## Düşman drone modelleri
+## Çatışma ve savunma tareti
 
-v0.3.4, iki düşman drone modelini görsel örnek olarak ekler. **Gözcü** küçük ve çevik, **Muhafız** büyük, zırhlı ve çift silah modüllüdür. Başlangıç yolunun kuzeyinde ikisi de havada süzülür. Rotorlar döner ve kırmızı ışıklar nabız gibi atar. Örnekler zararsızdır: çarpışma, radar işareti, yapay zekâ, saldırı veya hasar yoktur. Modeller `src/render/drones.ts` içinde `Parts` ile üretilir.
+v0.4.0, Gözcü ve Muhafız dronları ile aracın çift namlulu savunma taretini işlevsel hale getirir (`src/game/combat.ts`, `src/game/combatConfig.ts`, `src/render/combatFx.ts`):
 
-## Savunma taret modeli
-
-v0.3.5, araçın çatısındaki `defense-mount` noktasına kompakt bir çift namlulu taret takar (`src/render/turret.ts`). Beyaz ve turuncu zırh, koyu metal gövde, döner taban ve turkuaz hedefleme sensörü içerir. Yatay dönüş (`yaw`) ve dikey dönüş (`pitch`) ayrı hareketli parçalardır. Tarama çapı radar ve antenin dışında kalır. Bu sürüm yalnızca görsel modeldir: ateş etme, hedefleme, hasar ve satın alma yoktur.
+- **Yapay zekâ:** Dronlar devriye, algılama, takip, saldırı ve devriyeye dönüş durumları arasında geçiş yapar. Başlangıç çevresindeki 36 m yarıçaplı güvenli alana girmezler. Arazi, kayalar ve kulelerle görüş hattı kontrolü uygulanır.
+- **Gözcü ve Muhafız:** 4 Gözcü (hızlı, 55 HP, 6 hasar) ve 2 Muhafız (zırhlı, 165 HP, 13 hasar, çift silah podu) güvenli alan dışında devriye gezer. Yok edildiklerinde kargo kapasitesine uygun kaynak düşürürler.
+- **Savunma tareti:** Menzil (46 m) içindeki en yakın görünür düşmana otomatik yönelir. **Space** (mobil: **Ateş**) ile iki namludan dönüşümlü enerji atışı yapılır; her atış 2,5 enerji tüketir ve hafif geri tepme ile namlu parlaması üretir.
+- **Savunma görevi:** Üç iletişim kulesi aktif olduğunda **3 Gözcü ve 1 Muhafız** görevi açılır. Tamamlandığında tek seferlik **3 metal, 2 enerji kristali ve 2 elektronik parça** ödülü verilir. Önceki v4 kayıtlarında üç kuleyi tamamlamış oyuncular göreve doğrudan erişir.
+- **Kurtarma:** Araç dayanıklılığı sıfırlanırsa ilerleme, kaynaklar ve kuleler korunarak **Güvenli Alana Çek ve Onar** seçeneği sunulur.
 
 ## Oynanış
 
@@ -52,6 +54,7 @@ v0.3.5, araçın çatısındaki `defense-mount` noktasına kompakt bir çift nam
 | Direksiyon | `A` ve `D` veya sol ve sağ oklar | Soldaki yön düğmelerini gazla birlikte kullan |
 | Kamerayı döndür | Sahneyi fareyle sürükle | Sahneyi parmağınla sürükle |
 | Kamerayı ortala | Sağ üstteki kamera düğmesi | Sağ üstteki hedef simgesi |
+| Ateş | `Space` | Sağ alttaki **Ateş** düğmesi |
 | Kule onarımı | 9 m içinde `E` | Kuleye yaklaşınca görünen **Onar** düğmesi |
 | Araç bakımı | `B` ile aç, `Tab` ve `Enter` ile seç, `Esc` ile kapat | Envanterde **Bakım** düğmesine ve istediğin işleme dokun |
 
@@ -74,7 +77,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.3.5 üretim çıktısı dört dosyada **572.470 bayt (572,5 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam yaklaşık **152 kB**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.4.0 üretim çıktısı dört dosyada **592.698 bayt (592,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **159.318 bayt (159,3 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

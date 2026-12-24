@@ -1,4 +1,5 @@
-import { Group, Mesh, MeshBasicMaterial } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Vector3 } from 'three';
+import type { Enemy } from '../game/combat';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
 
@@ -158,12 +159,21 @@ const SPECS = {
   guardian: { build: buildGuardian, spin: 27, bob: 0.045, rate: 1.1, sway: 0.022, pulse: 2.3, hover: 2.15 },
 } as const;
 
+const BAR_BG_GEO = new PlaneGeometry(1.4, 0.14);
+const BAR_FILL_GEO = new PlaneGeometry(1.32, 0.08);
+const BAR_BG_MAT = new MeshBasicMaterial({ color: 0x101819, transparent: true, opacity: 0.78, depthTest: true });
+const BAR_GREEN = new Color(0x7de0d0);
+const BAR_RED = new Color(0xff5240);
+
 export class DroneModel {
   readonly group = new Group();
   readonly rotors: Mesh[] = [];
   readonly weapons: Mesh[] = [];
   readonly body = new Group();
   private readonly lamps = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  private readonly healthGroup = new Group();
+  private readonly healthFill: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private readonly barColor = new Color();
   private readonly directions: number[] = [];
   private time = 0;
 
@@ -179,7 +189,17 @@ export class DroneModel {
       this.rotors.push(rotor);
       this.directions.push(spec.direction);
     }
-    this.group.add(this.body);
+    const bg = new Mesh(BAR_BG_GEO, BAR_BG_MAT);
+    this.healthFill = new Mesh(
+      BAR_FILL_GEO,
+      new MeshBasicMaterial({ color: 0xff5240, toneMapped: false }),
+    );
+    this.healthFill.position.z = 0.01;
+    this.healthGroup.add(bg, this.healthFill);
+    this.healthGroup.position.y = kind === 'guardian' ? 1.85 : 1.05;
+    this.healthGroup.scale.setScalar(kind === 'guardian' ? 1.45 : 0.9);
+    this.healthGroup.visible = false;
+    this.group.add(this.body, this.healthGroup);
   }
 
   place(x: number, z: number, yaw: number, seed: number): void {
@@ -199,6 +219,28 @@ export class DroneModel {
       rotor.rotation.y = (rotor.rotation.y + this.directions[i] * spec.spin * dt) % TURN;
     });
     this.lamps.color.setScalar(0.78 + 0.32 * (0.5 + 0.5 * Math.sin(t * spec.pulse)));
+  }
+
+  sync(enemy: Enemy, dt: number, cameraPos: Vector3): void {
+    this.group.visible = enemy.alive;
+    if (!enemy.alive) return;
+    this.group.position.set(enemy.x, enemy.y, enemy.z);
+    this.group.rotation.y = enemy.yaw;
+    this.update(dt);
+    if (enemy.hitFlash > 0) {
+      this.lamps.color.setRGB(1.8 + enemy.hitFlash * 2, 1.0 * enemy.hitFlash, 1.0 * enemy.hitFlash);
+    }
+    const ratio = enemy.hp / enemy.maxHp;
+    const showBar = ratio < 0.999;
+    this.healthGroup.visible = showBar;
+    if (showBar) {
+      const clamped = Math.max(0.02, ratio);
+      this.healthFill.scale.x = clamped;
+      this.healthFill.position.x = (clamped - 1) * 0.66;
+      this.barColor.copy(BAR_RED).lerp(BAR_GREEN, Math.max(0, (ratio - 0.35) / 0.65));
+      this.healthFill.material.color.copy(this.barColor);
+      this.healthGroup.lookAt(cameraPos);
+    }
   }
 }
 

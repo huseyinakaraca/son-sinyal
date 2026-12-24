@@ -78,6 +78,7 @@
 
       <div class="keyboard-guide">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Sürüş</span></div>
+        <div><kbd>Space</kbd><span>Ateş</span></div>
         <div><span class="guide-icon" aria-hidden="true"></span><span>Sürükle · Kamera</span></div>
       </div>
 
@@ -86,11 +87,22 @@
           <button type="button" data-drive="left" aria-label="Sola dön"><span class="arrow left" aria-hidden="true"></span></button>
           <button type="button" data-drive="right" aria-label="Sağa dön"><span class="arrow right" aria-hidden="true"></span></button>
         </div>
-        <div class="touch-bank pedals">
-          <button type="button" data-drive="forward" aria-label="İleri"><span class="arrow" aria-hidden="true"></span></button>
-          <button type="button" data-drive="reverse" aria-label="Geri"><span class="arrow down" aria-hidden="true"></span></button>
+        <div class="touch-bank right-controls">
+          <button type="button" class="fire-button" data-action="fire" aria-label="Ateş et">Ateş</button>
+          <div class="touch-bank pedals">
+            <button type="button" data-drive="forward" aria-label="İleri"><span class="arrow" aria-hidden="true"></span></button>
+            <button type="button" data-drive="reverse" aria-label="Geri"><span class="arrow down" aria-hidden="true"></span></button>
+          </div>
         </div>
       </div>
+
+      <dialog id="recovery-dialog" class="menu-dialog" aria-labelledby="recovery-title">
+        <h2 id="recovery-title">Araç devre dışı</h2>
+        <p>Araç ağır hasar aldı ve hareket edemiyor. İlerlemen, kaynakların ve aktif kulelerin korunarak güvenli başlangıç alanına çekilecek.</p>
+        <div class="dialog-actions">
+          <button id="recovery-confirm" class="danger" type="button">Güvenli Alana Çek ve Onar</button>
+        </div>
+      </dialog>
 
       <section id="menu" class="menu" aria-labelledby="menu-title" hidden>
         <div class="menu-panel">

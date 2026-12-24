@@ -1,4 +1,4 @@
-import { Group, MathUtils, type Mesh } from 'three';
+import { Group, MathUtils, Vector3, type Mesh } from 'three';
 import { Parts, paint as p } from './parts';
 
 // Elevation limits keep the cradle clear of the yaw housing and the roof radar while it sweeps.
@@ -47,7 +47,7 @@ function buildHousing(): { hull: Mesh; lights: Mesh } {
   return { hull: body, lights: lights.mesh(false) };
 }
 
-function buildCradle(): { parts: Mesh[]; lights: Mesh } {
+function buildCradle(): { parts: Mesh[]; barrels: Mesh[]; lights: Mesh } {
   const hull = new Parts();
   const lights = new Parts();
   hull.armor(0, [p.graphite, p.shell, p.white], [
@@ -79,19 +79,22 @@ function buildCradle(): { parts: Mesh[]; lights: Mesh } {
     mesh.name = 'turret-barrel';
     return mesh;
   });
-  return { parts: [cradle, ...barrels], lights: lights.mesh(false) };
+  return { parts: [cradle, ...barrels], barrels, lights: lights.mesh(false) };
 }
 
-// A compact roof turret for the rover's defense-mount. It is a model only: `aim` poses the two axes.
+// A compact roof turret for the rover's defense-mount.
 export class TurretModel {
   readonly group = new Group();
   // The yaw group turns on the fixed base; the pitch group is its child and tilts the twin barrels.
   readonly yaw = new Group();
   readonly pitch = new Group();
+  readonly barrels: Mesh[];
+  private readonly muzzleOffset = new Vector3(0, 0, -0.52);
 
   constructor() {
     const housing = buildHousing();
     const cradle = buildCradle();
+    this.barrels = cradle.barrels;
     this.group.name = 'turret';
     this.yaw.name = 'turret-yaw';
     this.pitch.name = 'turret-pitch';
@@ -104,5 +107,16 @@ export class TurretModel {
   aim(yaw: number, pitch: number): void {
     this.yaw.rotation.y = yaw;
     this.pitch.rotation.x = MathUtils.clamp(pitch, TURRET_PITCH.min, TURRET_PITCH.max);
+  }
+
+  sync(yaw: number, pitch: number, recoil: readonly [number, number]): void {
+    this.aim(yaw, pitch);
+    this.barrels[0].position.z = recoil[0] * 0.11;
+    this.barrels[1].position.z = recoil[1] * 0.11;
+  }
+
+  muzzleWorldPosition(barrel: 0 | 1, out: Vector3): Vector3 {
+    this.muzzleOffset.set((barrel === 0 ? -1 : 1) * BARREL_X, 0, -0.52);
+    return out.copy(this.muzzleOffset).applyMatrix4(this.barrels[barrel].matrixWorld);
   }
 }

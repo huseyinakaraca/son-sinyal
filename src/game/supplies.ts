@@ -19,6 +19,9 @@ export interface SupplyState {
   discovered: boolean;
   upgraded: boolean;
   spent: number[];
+  earned: number[];
+  defeated: Set<string>;
+  defenseRewarded: boolean;
 }
 
 export interface Resource {
@@ -40,7 +43,23 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
     cargo[2]--;
   }
   return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0,
-    upgraded: false, spent: [0, 0, 0] };
+    upgraded: false, spent: [0, 0, 0], earned: [0, 0, 0], defeated: new Set(), defenseRewarded: false };
+}
+
+export function grantResource(state: SupplyState, kind: number, amount = 1): number {
+  if (kind < 0 || kind >= RESOURCE_NAMES.length || amount <= 0) return 0;
+  const free = Math.max(0, cargoCapacity(state) - cargoSize(state));
+  const added = Math.min(free, Math.floor(amount));
+  if (added > 0) {
+    state.cargo[kind] += added;
+    state.earned[kind] += added;
+  }
+  return added;
+}
+
+export function recoverRoverSupplies(state: SupplyState): void {
+  state.durability = Math.max(state.durability, 45);
+  state.energy = Math.max(state.energy, 40);
 }
 
 export function cargoCapacity(state: SupplyState): number {
