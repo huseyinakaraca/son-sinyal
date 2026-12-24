@@ -2,6 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, Object3D, ShaderMaterial, SpotLight, Ve
 import { HALF_TRACK, WHEEL_RADIUS, wrapAngle, type RoverState } from '../game/drive';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
+import { TurretModel } from './turret';
 
 const AXLE_SPACING = 1.26;
 const up = new Vector3(0, 1, 0);
@@ -301,6 +302,7 @@ function buildStrut(): Mesh {
 
 export class RoverModel {
   readonly group = new Group();
+  readonly turret = new TurretModel();
   private readonly body: Group;
   // Both lamps share a single unshadowed beam, aligned with chassis pitch and yaw.
   private readonly beam = new SpotLight(0xffebc4, 0, 36, 0.43, 0.65, 1.45);
@@ -323,6 +325,7 @@ export class RoverModel {
   constructor(compact = false) {
     const headlights = new Parts();
     this.body = buildChassis(headlights);
+    this.body.getObjectByName('defense-mount')!.add(this.turret.group);
     const frontLights = new Mesh(headlights.geometry(), this.lenses);
     this.beam.position.set(0, 1.308, -2.09);
     this.beam.target.position.set(0, -0.42, -13);
