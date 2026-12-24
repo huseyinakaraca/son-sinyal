@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.4.1** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.5.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, dört keşif yapısını incele, aracına bakım yap, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -25,6 +25,17 @@ Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menü
 - **Yeni Oyun** kayıt varsa önce onay ister. Onaylarsan kayıt silinir ve oyun baştan başlar.
 - **Ayarlar** grafik kalitesini seçtirir. *Düşük* gölgeleri kapatır ve çözünürlüğü 1× ile sınırlar, *Yüksek* mevcut görünümü korur. Seçim ayrı bir `son-sinyal:settings` kaydında tutulur.
 - Oyun içinde **Esc** tuşu veya envanter panelindeki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
+
+## Dünya ve keşif yapıları
+
+v0.5.0, mevcut Kızıl Düzlük çölünü dört özgün low-poly yapı ve yol çevresi detaylarıyla zenginleştirir (`src/world/structures.ts`, `src/render/structures.ts`, `src/render/props.ts`):
+
+- **Güvenli Servis İstasyonu:** Başlangıç bölgesine yakın araç giriş platformu, tamir köprüsü, güneş panelleri ve bakım etkileşimi (`E` veya düğme).
+- **Terk Edilmiş Araştırma Üssü:** Laboratuvar modülü, iletişim antenleri ve kısa hikâye kayıtları sunan veri terminali.
+- **Uzay Gemisi Enkazı:** Kuma gömülü hasarlı gövde, kırık kanat, itici motor ve tek seferlik değerli parça/veri modülü (**+1 metal, +2 elektronik parça**).
+- **Maden Tesisi:** Çıkarım kulesi, konveyör hattı, silolar ve tek seferlik kristal rezervleri (**+2 metal, +2 enerji kristali**).
+- **Çevre çeşitliliği ve teknik bütünlük:** Yol işaret levhaları, terk edilmiş kasalar ve küçük enkaz parçaları GPU instancing ile yerleştirilir. Tüm yapılar seed tabanlı, kayalar/kaynaklar/kulelerle çakışmayacak şekilde üretilir; araç çarpışması, kamera engeli ve savaş görüş hattı kurallarına dahildir.
+- **Keşif görev zinciri:** Savunma görevi tamamlandıktan sonra 4 aşamalı **Keşif görevi** açılır (Araştırma üssü terminali → Enkaz veri modülü → Maden kaynakları → Servis istasyonu). Tamamlandığında tek seferlik **3 metal, 3 enerji kristali ve 2 elektronik parça** ödülü verilir. Önceki v0.4.1 kayıtları doğrudan uyumludur.
 
 ## Çatışma ve savunma tareti
 
@@ -55,7 +66,7 @@ v0.4.0 ve v0.4.1, Gözcü ve Muhafız dronları ile aracın çift namlulu savunm
 | Kamerayı döndür | Sahneyi fareyle sürükle | Sahneyi parmağınla sürükle |
 | Kamerayı ortala | Sağ üstteki kamera düğmesi | Sağ üstteki hedef simgesi |
 | Ateş | `Space` | Sağ alttaki **Ateş** düğmesi |
-| Kule onarımı | 9 m içinde `E` | Kuleye yaklaşınca görünen **Onar** düğmesi |
+| Kule onarımı / Yapı etkileşimi | 9–11,5 m içinde `E` | Yaklaşınca görünen **Onar** veya etkileşim düğmesi |
 | Araç bakımı | `B` ile aç, `Tab` ve `Enter` ile seç, `Esc` ile kapat | Envanterde **Bakım** düğmesine ve istediğin işleme dokun |
 
 Bakım menüsü açıkken simülasyon durur. 2 metal dayanıklılığı 25 puan, 1 enerji kristali enerjiyi 20 puan artırır. Her iki gösterge de %100 ile sınırlıdır. Kargo kapasitesi 4 metal ve 2 elektronik parçayla bir kez 18'den 24'e çıkar. Her işlemden sonra harcanan malzemeler ve araç durumu otomatik kaydedilir.
@@ -77,7 +88,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.4.1 üretim çıktısı dört dosyada **596.960 bayt (597,0 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **160.648 bayt (160,6 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.5.0 üretim çıktısı dört dosyada **613.731 bayt (613,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **165.743 bayt (165,7 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

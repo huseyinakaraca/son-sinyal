@@ -1,11 +1,22 @@
 import type { Pose } from './game/drive';
 import type { Enemy } from './game/combat';
-import { bearingTo, defenseProgress, distanceTo, isDefenseUnlocked, nearestRelay, DISCOVERY_RANGE, REPAIR_RANGE } from './game/mission';
+import {
+  bearingTo, defenseProgress, distanceTo, explorationProgress,
+  isDefenseUnlocked, isExplorationUnlocked, nearestRelay, nearestStructure,
+  DISCOVERY_RANGE, REPAIR_RANGE,
+} from './game/mission';
 import type { Resource, SupplyState } from './game/supplies';
 import { RELAYS } from './world/obstacles';
+import { structuresForSeed, type StructureKind } from './world/structures';
 
 const RANGE = 60;
 const COLORS = ['#e3ded3', '#7de0d0', '#d2a1ff'];
+const SITE_COLORS: Record<StructureKind, string> = {
+  station: '#66ffda',
+  research: '#6ecbff',
+  wreck: '#ffb84d',
+  mine: '#c892ff',
+};
 const cardinal = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 
 export class Radar {
@@ -15,17 +26,38 @@ export class Radar {
   private readonly target = document.querySelector('#relay-name')!;
   private readonly progress = document.querySelector('#relay-progress')!;
   readonly button = document.querySelector<HTMLButtonElement>('#repair')!;
+  readonly siteButton = document.querySelector<HTMLButtonElement>('#site-action')!;
+  private readonly proximity = document.querySelector<HTMLElement>('#landmark-proximity')!;
   private readonly hint = document.querySelector<HTMLElement>('#repair-hint')!;
 
-  update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = []): void {
+  update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038): void {
     const relay = nearestRelay(pose, state);
     const distance = relay ? distanceTo(pose, relay) : Infinity;
     const ready = state.cargo[0] > 0 && state.cargo[2] > 0;
     const near = distance <= REPAIR_RANGE;
     const count = state.repaired.size;
     const defenseUnlocked = isDefenseUnlocked(state);
+    const explorationUnlocked = isExplorationUnlocked(state);
     const defense = defenseProgress(state);
-    if (defenseUnlocked) {
+    const worldSites = structuresForSeed(seed);
+    const closestSite = nearestStructure(pose, seed);
+
+    if (explorationUnlocked) {
+      const exp = explorationProgress(state);
+      const goal = worldSites.find(s => s.id === exp.targetId);
+      this.objective.textContent = exp.complete ? 'Keşif görevi ✓' : 'Keşif görevi';
+      this.progress.textContent = `${exp.completedSteps}/4`;
+      this.target.textContent = exp.complete ? 'Bölge keşfi tamamlandı' : exp.label;
+      this.location.hidden = exp.complete || !goal;
+      if (!exp.complete && goal) {
+        const d = Math.hypot(goal.x - pose.x, goal.z - pose.z);
+        const degrees = (Math.round(Math.atan2(goal.x - pose.x, pose.z - goal.z) * 180 / Math.PI) + 360) % 360;
+        const direction = cardinal[Math.round(degrees / 45) % 8];
+        this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}°`;
+      }
+      this.hint.hidden = exp.complete;
+      this.hint.textContent = 'Ödül: 3 metal, 3 kristal, 2 elektronik';
+    } else if (defenseUnlocked) {
       this.objective.textContent = state.defenseRewarded ? 'Savunma görevi ✓' : 'Savunma görevi';
       this.progress.textContent = `${defense.scouts}/${defense.scoutsTarget} · ${defense.guardians}/${defense.guardiansTarget}`;
       this.target.textContent = state.defenseRewarded ? 'Bölge güvende' : 'Dronları etkisiz hale getir';
@@ -49,6 +81,23 @@ export class Radar {
       this.hint.textContent = !ready || near ? '1 metal + 1 elektronik parça'
         : !state.discovered ? `${DISCOVERY_RANGE} m içinde keşfet` : `${REPAIR_RANGE} m içinde onar`;
     }
+
+    const nearSite = closestSite.distance <= closestSite.structure.discoverRange;
+    this.proximity.hidden = !nearSite;
+    if (nearSite) {
+      this.proximity.textContent = `${closestSite.structure.name} · ${Math.round(closestSite.distance)} m`;
+    }
+    const canInteractSite = !near && closestSite.distance <= closestSite.structure.interactRange;
+    this.siteButton.hidden = !canInteractSite;
+    if (canInteractSite) {
+      const k = closestSite.structure.kind;
+      const label = k === 'research' ? 'Terminal oku'
+        : k === 'wreck' ? (state.wreckSalvaged ? 'Enkaz incelendi' : 'Modülü al')
+        : k === 'mine' ? (state.mineHarvested ? 'Maden incelendi' : 'Kaynak çıkar')
+        : 'Servis aç';
+      this.siteButton.innerHTML = `${label} <kbd>E</kbd>`;
+    }
+
     this.button.hidden = !near;
     this.button.disabled = !ready;
 
@@ -96,6 +145,55 @@ export class Radar {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+    }
+    for (const site of worldSites) {
+      const dx = site.x - pose.x;
+      const dz = site.z - pose.z;
+      const d = Math.hypot(dx, dz);
+      const isExpGoal = explorationUnlocked && !state.explorationRewarded && explorationProgress(state).targetId === site.id;
+      if (d > RANGE && !isExpGoal) continue;
+      if (!state.discoveredSites.has(site.id) && !isExpGoal) continue;
+      const color = SITE_COLORS[site.kind];
+      if (d > RANGE && isExpGoal) {
+        const angle = Math.atan2(dx, -dz) + pose.yaw;
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.translate(0, -44);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -5);
+        ctx.lineTo(4, 3);
+        ctx.lineTo(0, 1);
+        ctx.lineTo(-4, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      const x = (dx * cos - dz * sin) * 45 / RANGE;
+      const y = (dz * cos + dx * sin) * 45 / RANGE;
+      ctx.fillStyle = color;
+      if (site.kind === 'station') {
+        ctx.fillRect(x - 1.4, y - 4, 2.8, 8);
+        ctx.fillRect(x - 4, y - 1.4, 8, 2.8);
+      } else if (site.kind === 'research') {
+        ctx.fillRect(x - 3.2, y - 3.2, 6.4, 6.4);
+      } else if (site.kind === 'wreck') {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 4.2);
+        ctx.lineTo(x + 4.2, y);
+        ctx.lineTo(x, y + 4.2);
+        ctx.lineTo(x - 4.2, y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 4.2);
+        ctx.lineTo(x + 4, y + 3.4);
+        ctx.lineTo(x - 4, y + 3.4);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
     let nearestEnemy: Enemy | undefined;
     let nearestEnemyDist = Infinity;

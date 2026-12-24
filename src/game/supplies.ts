@@ -1,5 +1,6 @@
 import { CHUNK_SIZE, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../world/terrain';
 import { RELAYS, rocksInChunk } from '../world/obstacles';
+import { isNearStructure } from '../world/structures';
 import type { DriveInput, Pose } from './drive';
 
 export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
@@ -22,6 +23,11 @@ export interface SupplyState {
   earned: number[];
   defeated: Set<string>;
   defenseRewarded: boolean;
+  discoveredSites: Set<string>;
+  terminalRead: boolean;
+  wreckSalvaged: boolean;
+  mineHarvested: boolean;
+  explorationRewarded: boolean;
 }
 
 export interface Resource {
@@ -43,7 +49,8 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
     cargo[2]--;
   }
   return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0,
-    upgraded: false, spent: [0, 0, 0], earned: [0, 0, 0], defeated: new Set(), defenseRewarded: false };
+    upgraded: false, spent: [0, 0, 0], earned: [0, 0, 0], defeated: new Set(), defenseRewarded: false,
+    discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false };
 }
 
 export function grantResource(state: SupplyState, kind: number, amount = 1): number {
@@ -174,6 +181,7 @@ export class ResourceField {
         if (rocks.some(rock => Math.hypot(x - rock.x, z - rock.z) < rock.radius + 0.9)) continue;
         if (RELAYS.some(base => Math.abs(x - base.x) < base.halfWidth + 1 &&
             Math.abs(z - base.z) < base.halfDepth + 1)) continue;
+        if (isNearStructure(x, z, this.seed, 0.5)) continue;
         sites.push({ x, z, id: firstId + kind, kind });
         break;
       }

@@ -1,4 +1,5 @@
 import { RELAYS, type Rock } from '../world/obstacles';
+import { structuresForSeed } from '../world/structures';
 import { groundHeight } from '../world/terrain';
 import {
   ACTIVE_ENEMY_RANGE,
@@ -193,6 +194,18 @@ export function hasLineOfSight(
     }
   }
 
+  for (const structure of structuresForSeed(seed)) {
+    if (segmentIntersectsBox(
+      from.x, from.y, from.z,
+      to.x, to.y, to.z,
+      structure.x, structure.z,
+      structure.halfWidth, structure.halfDepth,
+      structure.y - 1, structure.y + structure.height,
+    )) {
+      return false;
+    }
+  }
+
   for (const rock of rocks) {
     if (segmentIntersectsRock(from.x, from.y, from.z, to.x, to.y, to.z, rock)) {
       return false;
@@ -340,6 +353,20 @@ function keepEnemyClear(enemy: Enemy, enemies: readonly Enemy[], rocks: readonly
     const dz = enemy.z - relay.z;
     const padX = relay.halfWidth + enemy.radius + 1.2;
     const padZ = relay.halfDepth + enemy.radius + 1.2;
+    if (Math.abs(dx) < padX && Math.abs(dz) < padZ) {
+      const pushX = padX - Math.abs(dx);
+      const pushZ = padZ - Math.abs(dz);
+      if (pushX < pushZ) enemy.x += (dx >= 0 ? 1 : -1) * pushX;
+      else enemy.z += (dz >= 0 ? 1 : -1) * pushZ;
+    }
+  }
+
+  // Avoid world exploration structures.
+  for (const structure of structuresForSeed(seed)) {
+    const dx = enemy.x - structure.x;
+    const dz = enemy.z - structure.z;
+    const padX = structure.halfWidth + enemy.radius + 1.2;
+    const padZ = structure.halfDepth + enemy.radius + 1.2;
     if (Math.abs(dx) < padX && Math.abs(dz) < padZ) {
       const pushX = padX - Math.abs(dx);
       const pushZ = padZ - Math.abs(dz);

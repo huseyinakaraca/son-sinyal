@@ -8,7 +8,7 @@ import { GameScene } from './render/scene';
 import { NearbyObstacles, RELAYS } from './world/obstacles';
 import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
-import { claimDefenseReward, discoverRelay, repairRelay } from './game/mission';
+import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
 import { Radar } from './radar';
 import { clockText, nextTick, solarPower } from './game/clock';
@@ -69,6 +69,7 @@ function start(): void {
   const recoveryConfirm = document.querySelector<HTMLButtonElement>('#recovery-confirm')!;
   let pickupMessage = '';
   let pickupUntil = 0;
+  let loreLogIndex = 0;
 
   document.querySelector('#center-camera')!.addEventListener('click', () => scene.centerCamera());
   const speed = document.querySelector<HTMLElement>('#speed')!;
@@ -80,7 +81,7 @@ function start(): void {
 
   const updateTelemetry = (now: number) => {
     clock.textContent = clockText(tick);
-    radar.update(rover, supplies, resources.sites, combat.enemies);
+    radar.update(rover, supplies, resources.sites, combat.enemies, seed);
     energy.value = supplies.energy;
     durability.value = supplies.durability;
     energyText.textContent = `%${Math.ceil(supplies.energy)}`;
@@ -184,9 +185,34 @@ function start(): void {
     lastTime = performance.now();
     updateTelemetry(lastTime);
   });
+  const interactSite = () => {
+    const result = interactWithStructure(rover, supplies, seed, loreLogIndex);
+    if (!result) return false;
+    if (result.nextLogIndex !== undefined) loreLogIndex = result.nextLogIndex;
+    checkpoint();
+    pickupMessage = result.message;
+    pickupUntil = performance.now() + (result.kind === 'research' ? 5200 : 3200);
+    updateTelemetry(performance.now());
+    if (result.openMaintenance && !maintenance.open) {
+      document.querySelector<HTMLButtonElement>('#maintenance-open')!.click();
+    }
+    return true;
+  };
   radar.button.addEventListener('click', repair);
+  radar.siteButton.addEventListener('click', interactSite);
   window.addEventListener('keydown', event => {
-    if (!maintenance.open && !menu.open && !recovery.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
+    if (!maintenance.open && !menu.open && !recovery.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (!repairRelay(rover, supplies)) {
+        interactSite();
+      } else {
+        checkpoint();
+        pickupMessage = supplies.repaired.size === RELAYS.length
+          ? 'Tüm kuleler aktif · Savunma görevi açıldı'
+          : 'Kule aktif · Sinyal alındı';
+        pickupUntil = performance.now() + 2800;
+        updateTelemetry(performance.now());
+      }
+    }
   });
   let lastTime = performance.now();
   window.addEventListener('pagehide', checkpoint);
@@ -244,7 +270,17 @@ function start(): void {
       resources.update(rover.x, rover.z);
       const pickup = collectNearby(supplies, resources.sites, rover);
       const discovered = discoverRelay(rover, supplies);
-      if (pickup) {
+      const discoveredSite = discoverNearbyStructure(rover, supplies, seed);
+      const expReward = completeExplorationMission(rover, supplies, seed);
+      if (expReward) {
+        pickupMessage = 'Keşif görevi tamamlandı · Ödül alındı';
+        pickupUntil = now + 4200;
+        checkpoint();
+      } else if (discoveredSite) {
+        pickupMessage = `Keşfedildi: ${discoveredSite.name}`;
+        pickupUntil = now + 3000;
+        checkpoint();
+      } else if (pickup) {
         pickupMessage = `+1 ${RESOURCE_NAMES[pickup.kind]}`;
         pickupUntil = now + 2000;
         checkpoint();

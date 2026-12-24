@@ -41,5 +41,6 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.2 | Enerji ve güneş şarjı, çarpışma hasarı, üç kaynak türü, kapasiteli envanter ve otomatik kayıt |
 | v0.3 | Kaynak radarı, üç iletişim kulesi, metal ve elektronik parçayla onarım, İlk sinyal görevi ve ilerleme kaydı |
 | v0.4 | Drone devriyeleri, savunma modülleri ve oynanış dengesi |
+| v0.5 | Dört keşfedilebilir yapı, yol çevresi detayları, veri terminali hikâye kayıtları, keşif görev zinciri ve kayıt uyumluluğu |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

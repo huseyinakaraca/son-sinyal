@@ -1,4 +1,5 @@
 import { RELAYS, type Relay } from '../world/obstacles';
+import { LORE_LOGS, structuresForSeed, type Structure, type StructureKind } from '../world/structures';
 import { DEFENSE_MISSION, ENEMY_SPAWNS } from './combatConfig';
 import type { Pose } from './drive';
 import { grantResource, type SupplyState } from './supplies';
@@ -77,4 +78,124 @@ export function claimDefenseReward(state: SupplyState): number[] | undefined {
   if (!isDefenseUnlocked(state) || state.defenseRewarded || !defenseProgress(state).complete) return;
   state.defenseRewarded = true;
   return DEFENSE_MISSION.reward.map((amount, kind) => grantResource(state, kind, amount));
+}
+
+export const EXPLORATION_REWARD = [3, 3, 2] as const;
+
+export function discoverNearbyStructure(pose: Pose, state: SupplyState, seed: number): Structure | undefined {
+  for (const s of structuresForSeed(seed)) {
+    if (state.discoveredSites.has(s.id)) continue;
+    if (Math.hypot(s.x - pose.x, s.z - pose.z) <= s.discoverRange) {
+      state.discoveredSites.add(s.id);
+      return s;
+    }
+  }
+}
+
+export function nearestStructure(pose: Pose, seed: number): { structure: Structure; distance: number } {
+  const sites = structuresForSeed(seed);
+  let best = sites[0];
+  let bestDist = Infinity;
+  for (const s of sites) {
+    const d = Math.hypot(s.x - pose.x, s.z - pose.z);
+    if (d < bestDist) {
+      bestDist = d;
+      best = s;
+    }
+  }
+  return { structure: best, distance: bestDist };
+}
+
+export function isExplorationUnlocked(state: SupplyState): boolean {
+  return state.defenseRewarded === true;
+}
+
+export function explorationProgress(state: SupplyState): {
+  step: number;
+  completedSteps: number;
+  targetId: string;
+  label: string;
+  complete: boolean;
+} {
+  if (!state.terminalRead) {
+    return { step: 1, completedSteps: 0, targetId: 'arastirma-1', label: 'Araştırma üssünü keşfet', complete: false };
+  }
+  if (!state.wreckSalvaged) {
+    return { step: 2, completedSteps: 1, targetId: 'enkaz-1', label: 'Enkazdan veri modülünü al', complete: false };
+  }
+  if (!state.mineHarvested) {
+    return { step: 3, completedSteps: 2, targetId: 'maden-1', label: 'Madenden kaynak topla', complete: false };
+  }
+  if (!state.explorationRewarded) {
+    return { step: 4, completedSteps: 3, targetId: 'servis-1', label: 'Servis istasyonuna ulaş', complete: false };
+  }
+  return { step: 4, completedSteps: 4, targetId: 'servis-1', label: 'Görev tamamlandı', complete: true };
+}
+
+export function completeExplorationMission(pose: Pose, state: SupplyState, seed: number): number[] | undefined {
+  if (!isExplorationUnlocked(state) || state.explorationRewarded) return;
+  if (!state.terminalRead || !state.wreckSalvaged || !state.mineHarvested) return;
+  const station = structuresForSeed(seed).find(s => s.id === 'servis-1');
+  if (!station || Math.hypot(station.x - pose.x, station.z - pose.z) > station.interactRange) return;
+  state.discoveredSites.add(station.id);
+  state.explorationRewarded = true;
+  return EXPLORATION_REWARD.map((amount, kind) => grantResource(state, kind, amount));
+}
+
+export function interactWithStructure(
+  pose: Pose,
+  state: SupplyState,
+  seed: number,
+  logIndex: number,
+): {
+  kind: StructureKind;
+  structure: Structure;
+  message: string;
+  nextLogIndex?: number;
+  openMaintenance?: boolean;
+  completedExploration?: boolean;
+} | undefined {
+  const { structure, distance } = nearestStructure(pose, seed);
+  if (distance > structure.interactRange) return;
+  state.discoveredSites.add(structure.id);
+
+  if (structure.kind === 'research') {
+    state.terminalRead = true;
+    const msg = LORE_LOGS[logIndex % LORE_LOGS.length];
+    return { kind: 'research', structure, message: msg, nextLogIndex: (logIndex + 1) % LORE_LOGS.length };
+  }
+  if (structure.kind === 'wreck') {
+    if (state.wreckSalvaged) {
+      return { kind: 'wreck', structure, message: 'Veri modülü zaten alındı' };
+    }
+    state.wreckSalvaged = true;
+    const addedMetal = grantResource(state, 0, 1);
+    const addedElec = grantResource(state, 2, 2);
+    const total = addedMetal + addedElec;
+    const msg = total > 0
+      ? `Veri modülü alındı · +${addedMetal} metal, +${addedElec} elektronik`
+      : 'Veri modülü alındı · Envanter dolu';
+    return { kind: 'wreck', structure, message: msg };
+  }
+  if (structure.kind === 'mine') {
+    if (state.mineHarvested) {
+      return { kind: 'mine', structure, message: 'Maden rezervi zaten toplandı' };
+    }
+    state.mineHarvested = true;
+    const addedMetal = grantResource(state, 0, 2);
+    const addedCrystal = grantResource(state, 1, 2);
+    const total = addedMetal + addedCrystal;
+    const msg = total > 0
+      ? `Kaynak çıkarıldı · +${addedMetal} metal, +${addedCrystal} kristal`
+      : 'Maden kaydı tamam · Envanter dolu';
+    return { kind: 'mine', structure, message: msg };
+  }
+  const reward = completeExplorationMission(pose, state, seed);
+  return {
+    kind: 'station',
+    structure,
+    message: reward ? 'Keşif görevi tamamlandı · Ödül alındı' : 'Servis istasyonu hazır',
+    openMaintenance: !reward,
+    completedExploration: Boolean(reward),
+  };
 }

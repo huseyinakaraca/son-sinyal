@@ -287,10 +287,12 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .objective-line { display: flex; justify-content: space-between; color: var(--accent); gap: 4px; }
 #relay-name { margin-top: 6px; font-size: 14px; font-weight: 650; }
 #relay-location { color: #8ae2d3; margin-top: 2px; }
+#landmark-proximity { color: #ffd48a; margin-top: 5px; font-size: 11px; }
 #repair-hint { margin-top: 6px; color: var(--muted); }
-#repair { pointer-events: auto; touch-action: manipulation; cursor: pointer; width: 100%; margin-top: 7px; min-height: 44px; color: #192923; background: var(--accent); border: 0; font-weight: 700; }
+#repair, #site-action { pointer-events: auto; touch-action: manipulation; cursor: pointer; width: 100%; margin-top: 7px; min-height: 44px; color: #192923; background: var(--accent); border: 0; font-weight: 700; }
+#site-action { background: #7de0d0; }
 #repair:disabled { background: #44554e; color: #e6ded0; cursor: default; }
-#repair kbd { margin-left: 5px; border-color: currentColor; background: transparent; }
+#repair kbd, #site-action kbd { margin-left: 5px; border-color: currentColor; background: transparent; }
 
 /* Main menu */
 .game.menu-open > :not(.viewport):not(.vignette):not(.menu) { opacity: 0; visibility: hidden; }
@@ -399,7 +401,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   .scan { width: 94px; }
   .objective-info { padding: 7px; }
   #relay-name { font-size: 12px; }
-  #repair kbd { display: none; }
+  #repair kbd, #site-action kbd { display: none; }
 }
 
 @media (max-width: 560px) {
