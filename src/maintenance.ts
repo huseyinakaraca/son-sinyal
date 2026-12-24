@@ -63,7 +63,7 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
       .join('');
     meters.innerHTML = `
       <div class="svc-meter"><span>Enerji</span><strong>%${ePct}</strong><div><i style="width:${ePct}%;background:#7de0d0"></i></div></div>
-      <div class="svc-meter"><span>Dayanıklılık</span><strong>%${dPct}</strong><div><i style="width:${dPct}%;background:#ffc77d"></i></div></div>
+      <div class="svc-meter"><span>Zırh</span><strong>%${dPct}</strong><div><i style="width:${dPct}%;background:#ffc77d"></i></div></div>
     `;
 
     const dFull = state.durability >= maxD;

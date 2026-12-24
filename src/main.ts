@@ -196,10 +196,10 @@ function start(): void {
     const eta = estimateChargeSeconds(supplies.energy, maxE, activeChargeSource, solarMult);
     const etaText = eta > 0 ? ` · ~${eta} sn` : '';
     const rateText = rate > 0 ? ` (+${rate.toFixed(1).replace('.', ',')}/sn${etaText})` : '';
-    if (activeChargeSource === 'station') powerMode.textContent = `Servis şarjı · %100${rateText}`;
-    else if (activeChargeSource === 'relay') powerMode.textContent = `Kule şarjı · maks %${ENERGY_CONFIG.relayChargeCap}${rateText}`;
-    else if (activeChargeSource === 'solar') powerMode.textContent = `Gündüz · Güneş${rateText}`;
-    else powerMode.textContent = isDay ? 'Gündüz · Güneş aktif' : 'Gece · Güneş kapalı';
+    if (activeChargeSource === 'station') powerMode.textContent = `Servis${rateText}`;
+    else if (activeChargeSource === 'relay') powerMode.textContent = `Kule${rateText}`;
+    else if (activeChargeSource === 'solar') powerMode.textContent = `Güneş${rateText}`;
+    else powerMode.textContent = isDay ? 'Güneş aktif' : 'Gece';
 
     const nearestCharge = nearestChargePoint(rover, supplies, seed);
     const chargeDir = DIRECTIONS[Math.round(nearestCharge.bearing / 45) % DIRECTIONS.length];
