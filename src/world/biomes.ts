@@ -1,5 +1,8 @@
 import { coordinateRandom } from './terrain';
 
+// Keep import used if other modules depend on biome seed logic.
+void coordinateRandom;
+
 export type BiomeId = 'kizil' | 'kristal' | 'kara' | 'kuzey';
 
 export interface BiomeInfo {
@@ -66,11 +69,14 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 export function biomeWeights(x: number, z: number, seed: number): BiomeWeights {
-  // Slight deterministic border ripple outside the central protected Kızıl Düzlük region.
-  const warp = (coordinateRandom(Math.floor(x / 96), Math.floor(z / 96), seed + 701) - 0.5) * 16;
-  const kristalRaw = smoothstep(235, 325, x + warp * 0.5);
-  const karaRaw = smoothstep(205, 295, z + warp * 0.5);
-  const kuzeyRaw = smoothstep(-275, -365, z - warp * 0.5);
+  // Smooth continuous trigonometric warp keeps central Kızıl Düzlük pure and creates organic curved borders.
+  const s = (seed % 997) * 0.013;
+  const warpX = Math.sin(z * 0.0085 + s) * 26 + Math.cos(z * 0.019 - x * 0.005 + s * 1.7) * 12;
+  const warpZ = Math.sin(x * 0.008 - s * 1.3) * 11 + Math.cos(x * 0.018 + z * 0.005 + s * 0.9) * 5;
+  const radialBend = Math.max(0, Math.abs(x) - 110) * 0.14;
+  const kristalRaw = smoothstep(235, 325, x + warpX);
+  const karaRaw = smoothstep(205, 295, z + warpZ + radialBend * 0.45);
+  const kuzeyRaw = smoothstep(-275, -365, z - warpZ - radialBend * 0.45);
 
   const nonKizilSum = kristalRaw + karaRaw + kuzeyRaw;
   if (nonKizilSum <= 0) {

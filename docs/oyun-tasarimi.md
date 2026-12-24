@@ -57,5 +57,6 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.9.6 | Sıfır harici varlıklı katmanlı Web Audio prosedürel ses sentezleyici ve biyom/hava ambiyansı |
 | v0.9.7 | Eğim sürüş fiziği, tekerlek/süspansiyon iyileştirmesi ve yapı kamera stres testleri |
 | v0.9.8 | Yayın adayı doğrulaması, belge güncellemesi, canlı Chrome testi ve 20 kategorilik eleştiri karşılaştırması |
+| v0.9.9 | Yumuşak organik harita biyom sınırları, kalıcı waypoint kaydı, bakım/geliştirme/ayarlar arayüz cilası, şafak far ayarı ve mobil `360×640` / `740×360` telemetri iyileştirmeleri |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

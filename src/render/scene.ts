@@ -233,12 +233,13 @@ export class GameScene {
     if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(uniforms.horizon.value);
     this.ambient.color.setHex(0x748edb).lerp(biomeSkyTarget, day);
     this.ambient.groundColor.setHex(0x524568).lerp(biomeGroundTarget, day);
-    this.ambient.intensity = 0.85 + 0.8 * day;
+    this.ambient.intensity = 0.85 + 0.8 * day + (this.cinematic ? 0.25 * (1 - day) : 0);
     this.fill.intensity = 0.19 + 0.74 * day;
     this.sun.intensity = 3.18 * light;
     this.sun.color.copy(morning).lerp(noon, light);
     this.sun.visible = light > 0;
-    this.rover.setHeadlights(1 - MathUtils.smoothstep(height, -0.08, 0.12));
+    const head = (1 - MathUtils.smoothstep(height, -0.14, 0.01)) * (this.cinematic ? 0.35 : 1);
+    this.rover.setHeadlights(head);
     this.sunDirection.set(-0.77 * east, Math.max(0.16, height * 0.87), -0.46 * east).normalize();
     if (this.shadowCenter.distanceToSquared(anchor) > 0.25) this.shadowCenter.copy(anchor);
     this.sun.target.position.copy(this.shadowCenter);

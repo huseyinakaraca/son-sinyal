@@ -1,4 +1,4 @@
-import { BIOMES, MAP_RADIUS, biomeAt } from './world/biomes';
+import { BIOMES, MAP_RADIUS, biomeAt, biomeWeights } from './world/biomes';
 import { RELAYS } from './world/obstacles';
 import { structuresForSeed, type StructureKind } from './world/structures';
 import type { Pose } from './game/drive';
@@ -47,23 +47,58 @@ export function setupWorldMap(
     ((cy - half) / (half - 16)) * MAP_RADIUS,
   ];
 
+  const BIOME_RGB: Record<keyof typeof BIOMES, [number, number, number]> = {
+    kizil: [201, 120, 82],
+    kristal: [126, 107, 196],
+    kara: [78, 55, 51],
+    kuzey: [153, 191, 214],
+  };
+
   function ensureBiomeCache(): HTMLCanvasElement {
     if (biomeCache) return biomeCache;
     const off = document.createElement('canvas');
     off.width = size;
     off.height = size;
     const octx = off.getContext('2d')!;
-    const step = 4;
+    octx.save();
+    octx.beginPath();
+    octx.arc(half, half, half - 16, 0, Math.PI * 2);
+    octx.clip();
+    const step = 2;
     for (let py = 0; py < size; py += step) {
       for (let px = 0; px < size; px += step) {
         const [wx, wz] = canvasToWorld(px + step / 2, py + step / 2);
-        const id = biomeAt(wx, wz, seed);
-        octx.fillStyle = BIOMES[id].mapColor;
-        octx.globalAlpha = Math.hypot(wx, wz) > MAP_RADIUS ? 0.22 : 0.78;
+        const w = biomeWeights(wx, wz, seed);
+        const r = Math.round(
+          BIOME_RGB.kizil[0] * w.kizil +
+          BIOME_RGB.kristal[0] * w.kristal +
+          BIOME_RGB.kara[0] * w.kara +
+          BIOME_RGB.kuzey[0] * w.kuzey,
+        );
+        const g = Math.round(
+          BIOME_RGB.kizil[1] * w.kizil +
+          BIOME_RGB.kristal[1] * w.kristal +
+          BIOME_RGB.kara[1] * w.kara +
+          BIOME_RGB.kuzey[1] * w.kuzey,
+        );
+        const b = Math.round(
+          BIOME_RGB.kizil[2] * w.kizil +
+          BIOME_RGB.kristal[2] * w.kristal +
+          BIOME_RGB.kara[2] * w.kara +
+          BIOME_RGB.kuzey[2] * w.kuzey,
+        );
+        octx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.84)`;
         octx.fillRect(px, py, step, step);
       }
     }
-    octx.globalAlpha = 1;
+    octx.strokeStyle = 'rgba(255, 240, 210, 0.14)';
+    octx.lineWidth = 1;
+    for (const frac of [0.33, 0.66]) {
+      octx.beginPath();
+      octx.arc(half, half, (half - 16) * frac, 0, Math.PI * 2);
+      octx.stroke();
+    }
+    octx.restore();
     biomeCache = off;
     return off;
   }
@@ -101,8 +136,14 @@ export function setupWorldMap(
       ctx.fillRect(x - 4, y - 4, 8, 8);
       if (known) {
         ctx.font = '10px system-ui, sans-serif';
+        const label = site.name.split(' ')[0];
+        const lx = site.kind === 'station' ? x + 8 : x + 7;
+        const ly = site.kind === 'station' ? y - 6 : y + 3;
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#121d1bcc';
+        ctx.strokeText(label, lx, ly);
         ctx.fillStyle = '#fcf4e5';
-        ctx.fillText(site.name.split(' ')[0], x + 7, y + 3);
+        ctx.fillText(label, lx, ly);
       }
     }
 
@@ -146,7 +187,13 @@ export function setupWorldMap(
     const rect = canvas.getBoundingClientRect();
     const cx = ((event.clientX - rect.left) / rect.width) * size;
     const cy = ((event.clientY - rect.top) / rect.height) * size;
-    const [wx, wz] = canvasToWorld(cx, cy);
+    let [wx, wz] = canvasToWorld(cx, cy);
+    const dist = Math.hypot(wx, wz);
+    if (dist > MAP_RADIUS) {
+      const scale = MAP_RADIUS / dist;
+      wx *= scale;
+      wz *= scale;
+    }
     setWaypoint({ x: wx, z: wz, label: 'İşaret' });
     draw();
   });

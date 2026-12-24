@@ -72,7 +72,7 @@
       <dialog id="maintenance" aria-labelledby="maintenance-title">
         <div class="service-heading">
           <h2 id="maintenance-title">Araç bakımı</h2>
-          <button type="button" id="maintenance-close" aria-label="Bakımı kapat">×</button>
+          <button type="button" id="maintenance-close" class="close-btn" aria-label="Bakımı kapat">×</button>
         </div>
         <div id="service-cargo"></div>
         <div id="service-actions"></div>
@@ -141,8 +141,8 @@
           <button type="button" id="upgrades-close" class="close-btn" aria-label="Geliştirmeyi kapat">×</button>
         </div>
         <div id="upgrades-cargo"></div>
-        <div id="upgrades-list"></div>
         <p id="upgrades-message" role="status"></p>
+        <div id="upgrades-list"></div>
       </dialog>
 
       <dialog id="map-dialog" class="menu-dialog map-dialog" aria-labelledby="map-title">
@@ -217,6 +217,9 @@
             <div class="audio-row"><span>Efektler</span><input id="audio-sfx" type="range" min="0" max="100" value="80"><strong id="audio-sfx-val">80%</strong></div>
             <div class="audio-row"><span>Ambiyans</span><input id="audio-ambience" type="range" min="0" max="100" value="55"><strong id="audio-ambience-val">55%</strong></div>
             <label class="audio-mute"><input id="audio-mute" type="checkbox"><span>Sessize al</span></label>
+          </fieldset>
+          <fieldset class="quality-options">
+            <legend>Kamera ve geri bildirim</legend>
             <label class="audio-mute"><input id="camera-shake" type="checkbox" checked><span>Kamera sarsıntısı</span></label>
           </fieldset>
           <div class="dialog-actions"><button id="settings-close" type="button">Kapat</button></div>

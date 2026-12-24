@@ -6,7 +6,9 @@ import { isAtServiceStation } from '../src/game/mission';
 import { currentStoryStep, sideQuests } from '../src/game/story';
 import { shelterStatus } from '../src/game/weather';
 import { capacityPercent, createSupplies } from '../src/game/supplies';
+import { readCheckpoint, writeCheckpoint } from '../src/game/save';
 import { TerrainChunks } from '../src/render/chunks';
+import { biomeWeights } from '../src/world/biomes';
 import { structuresForSeed } from '../src/world/structures';
 import { DEFAULT_SEED, groundHeight } from '../src/world/terrain';
 
@@ -108,5 +110,32 @@ describe('v0.9.1 critical regression fixes', () => {
     const salvager = sideQuests(state).find(q => q.id === 'salvager')!;
     expect(salvager.progress).toBe(3);
     expect(salvager.target).toBe(10);
+  });
+
+  it('transitions biome weights smoothly across old 96 m grid boundaries without jumps', () => {
+    for (const z of [95.5, 96.5, 191.5, 192.5, 287.5]) {
+      const a = biomeWeights(275, z - 0.5, DEFAULT_SEED);
+      const b = biomeWeights(275, z + 0.5, DEFAULT_SEED);
+      expect(Math.abs(a.kristal - b.kristal)).toBeLessThan(0.02);
+      expect(Math.abs(a.kizil - b.kizil)).toBeLessThan(0.02);
+    }
+  });
+
+  it('persists map waypoints across save/load and defaults older saves to null', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    };
+    const supplies = createSupplies();
+    writeCheckpoint(storage, DEFAULT_SEED, { x: 10, z: -20, yaw: 0 }, supplies, 1000, { x: 245.5, z: -310.25 });
+    const loaded = readCheckpoint(storage);
+    expect(loaded.waypoint).toEqual({ x: 245.5, z: -310.25 });
+
+    // Older v4 save without waypoint field stays backward compatible.
+    const raw = JSON.parse(store.get('son-sinyal:checkpoint')!);
+    delete raw.waypoint;
+    store.set('son-sinyal:checkpoint', JSON.stringify(raw));
+    expect(readCheckpoint(storage).waypoint).toBeNull();
   });
 });

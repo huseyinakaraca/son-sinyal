@@ -1,4 +1,5 @@
-import { RESOURCE_NAMES, SERVICES, cargoCapacity, cargoSize, maintain, type SupplyState } from './game/supplies';
+import { RESOURCE_NAMES, SERVICES, capacityPercent, cargoCapacity, cargoSize, maintain, type SupplyState } from './game/supplies';
+import { maxDurabilityFor, maxEnergyFor } from './game/upgrades';
 
 export function setupMaintenance(state: SupplyState, clearInput: () => void, save: () => void, allowed: () => boolean = () => true): HTMLDialogElement {
   const menu = document.querySelector<HTMLDialogElement>('#maintenance')!;
@@ -31,11 +32,15 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
   });
 
   function refresh(): void {
+    const maxD = maxDurabilityFor(state.upgrades);
+    const maxE = maxEnergyFor(state.upgrades, state.modules);
     cargo.textContent = state.cargo.map((amount, kind) => RESOURCE_NAMES[kind] + ' ' + amount).join(' · ');
-    rows[0].level.textContent = '%' + Math.ceil(state.durability);
-    rows[1].level.textContent = '%' + Math.ceil(state.energy);
+    rows[0].level.textContent = '%' + capacityPercent(state.durability, maxD);
+    rows[0].button.disabled = state.durability >= maxD || state.cargo[0] < SERVICES[0].cost[0];
+    rows[1].level.textContent = '%' + capacityPercent(state.energy, maxE);
+    rows[1].button.disabled = state.energy >= maxE || state.cargo[1] < SERVICES[1].cost[1];
     rows[2].level.textContent = state.upgraded ? 'Yükseltildi' : cargoSize(state) + '/' + cargoCapacity(state);
-    rows[2].button.disabled = state.upgraded;
+    rows[2].button.disabled = state.upgraded || state.cargo[0] < SERVICES[2].cost[0] || state.cargo[2] < SERVICES[2].cost[2];
   }
 
   function toggle(): void {

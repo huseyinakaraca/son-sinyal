@@ -108,7 +108,7 @@ export class Radar {
     const nearSite = closestSite.distance <= closestSite.structure.discoverRange;
     this.proximity.hidden = !nearSite;
     if (nearSite) {
-      this.proximity.textContent = `${closestSite.structure.name} · ${Math.round(closestSite.distance)} m`;
+      this.proximity.textContent = `${closestSite.structure.name}\u00A0·\u00A0${Math.round(closestSite.distance)}\u00A0m`;
     }
     const canInteractSite = !near && closestSite.distance <= closestSite.structure.interactRange;
     this.siteButton.hidden = !canInteractSite;

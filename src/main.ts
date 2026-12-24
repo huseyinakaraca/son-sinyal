@@ -114,7 +114,7 @@ function start(): void {
   let pickupUntil = 0;
   let loreLogIndex = 0;
   let activeChargeSource: ChargeSource = 'none';
-  let waypoint: Waypoint | null = null;
+  let waypoint: Waypoint | null = savedPose.waypoint ? { x: savedPose.waypoint.x, z: savedPose.waypoint.z, label: 'İşaret' } : null;
 
   document.querySelector('#center-camera')!.addEventListener('click', () => scene.centerCamera());
   const speed = document.querySelector<HTMLElement>('#speed')!;
@@ -217,7 +217,7 @@ function start(): void {
   };
 
   const checkpoint = () => {
-    if (persist && !resetting) writeCheckpoint(storage, seed, rover, supplies, tick);
+    if (persist && !resetting) writeCheckpoint(storage, seed, rover, supplies, tick, waypoint ? { x: waypoint.x, z: waypoint.z } : null);
   };
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
@@ -249,6 +249,7 @@ function start(): void {
     () => ({ pose: rover, supplies, waypoint }),
     wp => {
       waypoint = wp;
+      checkpoint();
       updateTelemetry(performance.now());
     },
   );

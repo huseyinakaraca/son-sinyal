@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.9.8 RC)
+# SON SİNYAL — Geliştirme Durumu (v0.9.9 RC)
 
-**v0.5.2 → v0.9.8** planındaki tüm aşamalar tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.9.9** planındaki tüm aşamalar ve canlı Chrome denetiminden çıkan P1/P2/P3 düzeltmeleri tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
 
 ## Tamamlanan Sürümler
 
@@ -20,6 +20,7 @@
 | v0.9.6 | Sıfır harici varlıklı katmanlı Web Audio prosedürel sentezleyici (motor, yüzey, fırtına, taret, drone, patlama, arayüz, final) | 89/89 | 678,9 kB |
 | v0.9.7 | Eğim sürüş fiziği (yokuş direnci/desteği), belirgin süspansiyon eğimi ve yapı kamera stres testleri | 92/92 | 679,3 kB |
 | v0.9.8 | Yayın adayı belge güncellemesi, canlı Chrome testi ve 20 kategorilik eleştiri karşılaştırması | 92/92 | 679,3 kB |
+| v0.9.9 | Yumuşak organik harita biyom sınırları, daire içi kırpma, kalıcı waypoint kaydı, bakım/geliştirme/ayarlar arayüz cilası, şafak far ayarı ve mobil `360×640` / `740×360` telemetri iyileştirmeleri | 94/94 | 682,3 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
 - **Otomatik ses doğrulaması:** Prosedürel Web Audio motoru kod ve birim testleriyle doğrulandı (`tests/audio.test.ts`). Gerçek hoparlör çıkışı ve ses kalitesi otomatik ortamda fiziksel olarak dinlenerek doğrulanmamıştır.

@@ -14,12 +14,13 @@ interface SaveData extends Pose {
   tick: number;
   seed: number;
   supplies: SupplyState;
+  waypoint: { x: number; z: number } | null;
 }
 
 type SaveStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
-  const start: SaveData = { version: 4, tick: START_TICK, seed: DEFAULT_SEED, x: 0, z: 0, yaw: 0, supplies: createSupplies() };
+  const start: SaveData = { version: 4, tick: START_TICK, seed: DEFAULT_SEED, x: 0, z: 0, yaw: 0, supplies: createSupplies(), waypoint: null };
   try {
     const raw = storage?.getItem(SLOT);
     if (!raw) return start;
@@ -122,9 +123,19 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     if (version === 4 && Array.isArray(achievements)) {
       for (const id of achievements) if (typeof id === 'string') supplies.achievements.add(id);
     }
-    const { tick } = saved as Partial<SaveData>;
+    const { tick, waypoint: savedWp } = saved as Partial<SaveData>;
     const time = version === 4 && typeof tick === 'number' && Number.isInteger(tick) && tick >= 0 && tick < DAY_TICKS ? tick : START_TICK;
-    return { version: 4, tick: time, seed, x, z, yaw: wrapAngle(yaw), supplies };
+    let waypoint: { x: number; z: number } | null = null;
+    if (
+      version === 4 &&
+      savedWp &&
+      typeof savedWp === 'object' &&
+      typeof savedWp.x === 'number' && Number.isFinite(savedWp.x) && Math.abs(savedWp.x) <= WORLD_LIMIT &&
+      typeof savedWp.z === 'number' && Number.isFinite(savedWp.z) && Math.abs(savedWp.z) <= WORLD_LIMIT
+    ) {
+      waypoint = { x: savedWp.x, z: savedWp.z };
+    }
+    return { version: 4, tick: time, seed, x, z, yaw: wrapAngle(yaw), supplies, waypoint };
   } catch {
     return start;
   }
@@ -153,13 +164,13 @@ function readLevel(value: unknown, cap = FULL): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(cap, Math.max(0, value)) : FULL;
 }
 
-export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, pose: Pose, supplies: SupplyState, tick = START_TICK): void {
+export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, pose: Pose, supplies: SupplyState, tick = START_TICK, waypoint: { x: number; z: number } | null = null): void {
   const { x, z, yaw } = pose;
   try {
     const { energy, durability, collected, discovered, repaired } = supplies;
     storage?.setItem(SLOT, JSON.stringify({
       version: 4, seed, x, z, yaw, energy, durability, collected: [...collected], discovered, repaired: [...repaired],
-      spent: supplies.spent, upgraded: supplies.upgraded, tick,
+      spent: supplies.spent, upgraded: supplies.upgraded, tick, waypoint,
       earned: supplies.earned, defeated: [...supplies.defeated], defenseRewarded: supplies.defenseRewarded,
       discoveredSites: [...supplies.discoveredSites],
       terminalRead: supplies.terminalRead,
