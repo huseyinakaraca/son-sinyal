@@ -1,4 +1,4 @@
-import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, Object3D, RingGeometry, ShaderMaterial, SpotLight, Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, DynamicDrawUsage, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, RingGeometry, ShaderMaterial, SpotLight, Vector3 } from 'three';
 import { HALF_TRACK, WHEEL_RADIUS, wrapAngle, type RoverState } from '../game/drive';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
@@ -309,6 +309,9 @@ export class RoverModel {
   private readonly beam = new SpotLight(0xffebc4, 0, 36, 0.43, 0.65, 1.45);
   private readonly lenses = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly chargeRing: Mesh<RingGeometry, MeshBasicMaterial>;
+  private readonly chargeInner: Mesh<RingGeometry, MeshBasicMaterial>;
+  private readonly chargeMotes: InstancedMesh;
+  private readonly moteDummy = new Object3D();
   private readonly moduleMeshes = new Map<keyof InstalledModules, Group>();
   private nightVisionOn = false;
   private readonly wheels: {
@@ -381,7 +384,7 @@ export class RoverModel {
     this.beam.visible = false;
     this.body.add(frontLights, this.beam, this.beam.target);
     this.chargeRing = new Mesh(
-      new RingGeometry(2.15, 2.38, 28),
+      new RingGeometry(2.15, 2.38, 32),
       new MeshBasicMaterial({
         color: 0x66ffda,
         toneMapped: false,
@@ -394,7 +397,36 @@ export class RoverModel {
     this.chargeRing.rotation.x = -Math.PI / 2;
     this.chargeRing.position.y = 0.14;
     this.chargeRing.visible = false;
-    this.group.add(this.body, this.chargeRing);
+    this.chargeInner = new Mesh(
+      new RingGeometry(1.78, 1.92, 6, 1),
+      new MeshBasicMaterial({
+        color: 0x8effeb,
+        toneMapped: false,
+        transparent: true,
+        opacity: 0,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        wireframe: true,
+      }),
+    );
+    this.chargeInner.rotation.x = -Math.PI / 2;
+    this.chargeInner.position.y = 0.2;
+    this.chargeInner.visible = false;
+    this.chargeMotes = new InstancedMesh(
+      new BoxGeometry(0.11, 0.28, 0.11),
+      new MeshBasicMaterial({
+        color: 0x7effe6,
+        toneMapped: false,
+        transparent: true,
+        opacity: 0.85,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+      12,
+    );
+    this.chargeMotes.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.chargeMotes.visible = false;
+    this.group.add(this.body, this.chargeRing, this.chargeInner, this.chargeMotes);
     const tire = buildWheel(compact);
     const piston = buildStrut();
     for (const side of [-1, 1]) {
@@ -432,10 +464,27 @@ export class RoverModel {
 
   setCharging(active: boolean, time: number): void {
     this.chargeRing.visible = active;
+    this.chargeInner.visible = active;
+    this.chargeMotes.visible = active;
     if (!active) return;
-    const pulse = 0.55 + 0.45 * Math.sin(time * 3.6);
-    this.chargeRing.material.opacity = 0.22 + pulse * 0.28;
-    this.chargeRing.scale.setScalar(0.96 + pulse * 0.08);
+    const pulse = 0.5 + 0.5 * Math.sin(time * 3.8);
+    this.chargeRing.material.opacity = 0.26 + pulse * 0.26;
+    this.chargeRing.scale.setScalar(0.95 + pulse * 0.09);
+    this.chargeInner.material.opacity = 0.24 + (1 - pulse) * 0.28;
+    this.chargeInner.rotation.z = time * 1.15;
+    this.chargeInner.scale.setScalar(0.98 + Math.sin(time * 2.4) * 0.06);
+    for (let i = 0; i < 12; i++) {
+      const phase = ((time * 0.65) + i / 12) % 1;
+      const angle = (i / 12) * Math.PI * 2 + time * 0.55;
+      const radius = 2.2 - phase * 1.35;
+      this.moteDummy.position.set(Math.cos(angle) * radius, 0.2 + phase * 1.95, Math.sin(angle) * radius);
+      this.moteDummy.rotation.set(0, angle, 0);
+      const s = Math.sin(phase * Math.PI) * 1.05;
+      this.moteDummy.scale.set(s, s * 1.4, s);
+      this.moteDummy.updateMatrix();
+      this.chargeMotes.setMatrixAt(i, this.moteDummy.matrix);
+    }
+    this.chargeMotes.instanceMatrix.needsUpdate = true;
   }
 
   update(rover: RoverState, seed: number, dt: number): void {

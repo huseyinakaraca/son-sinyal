@@ -1,4 +1,5 @@
-import { claimSideQuestReward, evaluateAchievements, sideQuests, storySteps } from './game/story';
+import { RESOURCE_ICONS } from './icons';
+import { claimSideQuestReward, currentStoryStep, evaluateAchievements, sideQuests, storySteps } from './game/story';
 import { LORE_LOGS } from './world/structures';
 import type { SupplyState } from './game/supplies';
 
@@ -18,12 +19,16 @@ export function setupMissionsUi(
     const storyHeading = document.createElement('h3');
     storyHeading.textContent = 'Ana Hikâye';
     body.append(storyHeading);
+
+    const activeStep = currentStoryStep(state);
     const storyList = document.createElement('ul');
     storyList.className = 'mission-list';
     for (const step of storySteps(state)) {
       const li = document.createElement('li');
-      li.className = step.done ? 'done' : '';
-      li.textContent = `${step.done ? '✓' : '○'} ${step.id}. ${step.title}`;
+      const isCurrent = !step.done && step.id === activeStep.id;
+      li.className = step.done ? 'done' : isCurrent ? 'active' : 'locked';
+      const badge = step.done ? 'TAMAMLANDI' : isCurrent ? 'AKTİF' : 'KİLİTLİ';
+      li.innerHTML = `<span class="step-label"><b>${step.id}.</b> ${step.title}</span><span class="step-badge">${badge}</span>`;
       storyList.append(li);
     }
     body.append(storyList);
@@ -35,19 +40,27 @@ export function setupMissionsUi(
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.disabled = !quest.ready || quest.claimed;
-      btn.className = 'side-quest-btn';
-      const left = document.createElement('span');
-      left.textContent = `${quest.title} (${quest.progress}/${quest.target})`;
-      const small = document.createElement('small');
-      small.textContent = `${quest.description} · Ödül: ${quest.reward[0]}M ${quest.reward[1]}K ${quest.reward[2]}E`;
-      left.append(small);
-      const right = document.createElement('strong');
-      right.textContent = quest.claimed ? 'ALINDI' : quest.ready ? 'ÖDÜL AL' : 'SÜRÜYOR';
-      btn.append(left, right);
+      btn.className = `side-quest-btn${quest.claimed ? ' claimed' : quest.ready ? ' ready' : ''}`;
+      const pct = Math.min(100, Math.round((quest.progress / quest.target) * 100));
+      const rewardHtml = quest.reward
+        .map((n, i) => (n ? `<span class="cost-chip">${RESOURCE_ICONS[i]}${n}</span>` : ''))
+        .join('');
+      btn.innerHTML = `
+        <span class="sq-left">
+          <span class="sq-title">${quest.title} <em>${quest.progress}/${quest.target}</em></span>
+          <small>${quest.description}</small>
+          <span class="sq-bar"><i style="width:${pct}%"></i></span>
+          <span class="cost-row">${rewardHtml}</span>
+        </span>
+        <strong>${quest.claimed ? 'ALINDI' : quest.ready ? 'ÖDÜL AL' : 'SÜRÜYOR'}</strong>
+      `;
       btn.addEventListener('click', () => {
         const reward = claimSideQuestReward(state, quest.id);
         msg.textContent = reward ? `${quest.title} ödülü alındı.` : '';
         if (reward) {
+          btn.classList.remove('flash-ok');
+          void btn.offsetWidth;
+          btn.classList.add('flash-ok');
           onChanged();
           render();
         }
@@ -82,14 +95,15 @@ export function setupMissionsUi(
     loreWrap.className = 'lore-list';
     if (unlockedCount === 0) {
       const li = document.createElement('li');
+      li.className = 'lore-empty';
       li.textContent = 'Henüz kayıt açılmadı. Araştırma üssü terminalini oku.';
       loreWrap.append(li);
     } else {
-      for (const entry of LORE_LOGS.slice(0, Math.min(LORE_LOGS.length, unlockedCount))) {
+      LORE_LOGS.slice(0, Math.min(LORE_LOGS.length, unlockedCount)).forEach((entry, idx) => {
         const li = document.createElement('li');
-        li.textContent = entry;
+        li.innerHTML = `<span class="lore-num">KAYIT ${String(idx + 1).padStart(2, '0')}</span><p>${entry}</p>`;
         loreWrap.append(li);
-      }
+      });
     }
     body.append(loreWrap);
   }

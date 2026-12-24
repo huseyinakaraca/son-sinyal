@@ -119,3 +119,24 @@ export function dawnTick(): number {
 export function isEnergyStranded(state: SupplyState, tick: number, chargeSource: ChargeSource): boolean {
   return state.energy <= 0 && !solarPower(tick) && chargeSource === 'none';
 }
+
+export function estimateChargeRate(source: ChargeSource, solarMultiplier = 1): number {
+  if (source === 'station') return ENERGY_CONFIG.stationChargeRate;
+  if (source === 'relay') return ENERGY_CONFIG.relayChargeRate;
+  if (source === 'solar') return ENERGY_CONFIG.solarChargeRate * solarMultiplier;
+  return 0;
+}
+
+export function estimateChargeSeconds(
+  current: number,
+  maxEnergy: number,
+  source: ChargeSource,
+  solarMultiplier = 1,
+): number {
+  const rate = estimateChargeRate(source, solarMultiplier);
+  if (rate <= 0) return 0;
+  const cap = source === 'relay' ? Math.min(maxEnergy, ENERGY_CONFIG.relayChargeCap) : maxEnergy;
+  const missing = cap - current;
+  if (missing <= 0) return 0;
+  return Math.ceil(missing / rate);
+}

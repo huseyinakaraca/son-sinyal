@@ -1,8 +1,20 @@
+import { RESOURCE_ICONS, UPGRADE_ICONS } from './icons';
 import { RESOURCE_NAMES, purchaseModule, purchaseUpgrade, type SupplyState } from './game/supplies';
 import { MAX_UPGRADE_LEVEL, MODULE_SPECS, UPGRADE_TRACKS } from './game/upgrades';
 
-function costText(cost: readonly [number, number, number]): string {
-  return cost.map((n, i) => (n ? `${n} ${RESOURCE_NAMES[i].toLowerCase()}` : '')).filter(Boolean).join(' + ');
+function costChips(state: SupplyState, cost: readonly [number, number, number]): string {
+  return cost
+    .map((n, i) => {
+      if (!n) return '';
+      const ok = state.cargo[i] >= n;
+      return `<span class="cost-chip ${ok ? 'ok' : 'low'}">${RESOURCE_ICONS[i]} ${n}</span>`;
+    })
+    .filter(Boolean)
+    .join('');
+}
+
+function canAfford(state: SupplyState, cost: readonly [number, number, number]): boolean {
+  return cost.every((n, i) => state.cargo[i] >= n);
 }
 
 export function setupUpgradesUi(
@@ -19,7 +31,9 @@ export function setupUpgradesUi(
 
   function render(): void {
     const atStation = canPurchase();
-    cargoEl.textContent = state.cargo.map((n, i) => `${RESOURCE_NAMES[i]} ${n}`).join(' · ');
+    cargoEl.innerHTML = state.cargo
+      .map((n, i) => `<span class="cargo-chip">${RESOURCE_ICONS[i]} <b>${n}</b> ${RESOURCE_NAMES[i]}</span>`)
+      .join('');
     if (!atStation) {
       msgEl.classList.add('warning');
       msgEl.textContent = 'Önizleme · Yükseltme için Güvenli Servis İstasyonu’na git.';
@@ -31,20 +45,26 @@ export function setupUpgradesUi(
     trackHeading.textContent = 'Sistem Yükseltmeleri';
     listEl.append(trackHeading);
 
+    const trackGrid = document.createElement('div');
+    trackGrid.className = 'upgrade-grid';
     for (const track of UPGRADE_TRACKS) {
       const lv = state.upgrades[track.key];
       const maxed = lv >= MAX_UPGRADE_LEVEL;
+      const affordable = !maxed && canAfford(state, track.costs[lv]);
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.className = 'upg-card';
       btn.disabled = maxed || !atStation;
-      const left = document.createElement('span');
-      left.textContent = `${track.name} (Sv ${lv}/${MAX_UPGRADE_LEVEL})`;
-      const small = document.createElement('small');
-      small.textContent = maxed ? 'Maksimum seviye' : `${track.effect} · ${costText(track.costs[lv])}`;
-      left.append(small);
-      const right = document.createElement('strong');
-      right.textContent = maxed ? 'MAKS' : atStation ? 'Geliştir' : 'İstasyon';
-      btn.append(left, right);
+      const pips = Array.from({ length: MAX_UPGRADE_LEVEL }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
+      btn.innerHTML = `
+        <span class="upg-ico">${UPGRADE_ICONS[track.key] ?? ''}</span>
+        <span class="upg-info">
+          <span class="upg-title">${track.name} <span class="lvl-pips" aria-label="Seviye ${lv}/${MAX_UPGRADE_LEVEL}">${pips}</span></span>
+          <small>${maxed ? 'Maksimum seviye' : track.effect}</small>
+          ${maxed ? '' : `<span class="cost-row">${costChips(state, track.costs[lv])}</span>`}
+        </span>
+        <strong class="upg-action">${maxed ? 'MAKS' : !atStation ? 'İSTASYON' : affordable ? 'GELİŞTİR' : 'EKSİK'}</strong>
+      `;
       btn.addEventListener('click', () => {
         if (!canPurchase()) return;
         const err = purchaseUpgrade(state, track.key);
@@ -55,27 +75,30 @@ export function setupUpgradesUi(
           render();
         }
       });
-      listEl.append(btn);
+      trackGrid.append(btn);
     }
+    listEl.append(trackGrid);
 
     const modHeading = document.createElement('h3');
     modHeading.className = 'upgrade-section-title';
     modHeading.textContent = 'Modüler Ekipmanlar';
     listEl.append(modHeading);
 
+    const modGrid = document.createElement('div');
+    modGrid.className = 'module-grid';
     for (const mod of MODULE_SPECS) {
       const installed = state.modules[mod.key];
+      const affordable = !installed && canAfford(state, mod.cost);
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.className = `mod-card${installed ? ' installed' : ''}`;
       btn.disabled = installed || !atStation;
-      const left = document.createElement('span');
-      left.textContent = mod.name;
-      const small = document.createElement('small');
-      small.textContent = installed ? 'Takılı modül' : `${mod.effect} · ${costText(mod.cost)}`;
-      left.append(small);
-      const right = document.createElement('strong');
-      right.textContent = installed ? 'TAKILI' : atStation ? 'Kur' : 'İstasyon';
-      btn.append(left, right);
+      btn.innerHTML = `
+        <div class="mod-top"><span class="upg-ico">${UPGRADE_ICONS[mod.key] ?? ''}</span><strong class="upg-action">${installed ? 'TAKILI' : !atStation ? 'İSTASYON' : affordable ? 'KUR' : 'EKSİK'}</strong></div>
+        <span class="mod-name">${mod.name}</span>
+        <small>${installed ? 'Araçta aktif' : mod.effect}</small>
+        ${installed ? '' : `<span class="cost-row">${costChips(state, mod.cost)}</span>`}
+      `;
       btn.addEventListener('click', () => {
         if (!canPurchase()) return;
         const err = purchaseModule(state, mod.key);
@@ -86,8 +109,9 @@ export function setupUpgradesUi(
           render();
         }
       });
-      listEl.append(btn);
+      modGrid.append(btn);
     }
+    listEl.append(modGrid);
   }
 
   function toggle(): void {

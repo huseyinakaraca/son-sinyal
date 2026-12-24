@@ -1,4 +1,5 @@
 import { RELAYS, type Relay } from '../world/obstacles';
+import { CRATE_INTERACT_RANGE, nearestUnopenedCrate } from '../world/crates';
 import { LORE_LOGS, structuresForSeed, type Structure, type StructureKind } from '../world/structures';
 import { DEFENSE_MISSION, ENEMY_SPAWNS } from './combatConfig';
 import type { Pose } from './drive';
@@ -236,4 +237,26 @@ export function interactWithStructure(
     openMaintenance: !reward,
     completedExploration: Boolean(reward),
   };
+}
+
+export function openNearbyCrate(
+  pose: Pose,
+  state: SupplyState,
+  seed: number,
+): { id: string; x: number; y: number; z: number; added: number[]; full: boolean } | undefined {
+  const hit = nearestUnopenedCrate(pose.x, pose.z, seed, state.openedCrates);
+  if (!hit || hit.distance > CRATE_INTERACT_RANGE) return;
+  const { crate } = hit;
+  const added = [0, 0, 0];
+  let total = 0;
+  for (const kind of crate.loot) {
+    const got = grantResource(state, kind, 1);
+    added[kind] += got;
+    total += got;
+  }
+  if (total === 0) {
+    return { id: crate.id, x: crate.x, y: crate.y, z: crate.z, added, full: true };
+  }
+  state.openedCrates.add(crate.id);
+  return { id: crate.id, x: crate.x, y: crate.y, z: crate.z, added, full: false };
 }

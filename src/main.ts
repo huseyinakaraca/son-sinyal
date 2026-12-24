@@ -11,13 +11,15 @@ import { biomeAt, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTracti
 import { setupWorldMap, type Waypoint } from './worldMap';
 import { setupUpgradesUi } from './upgradesUi';
 import { setupMissionsUi } from './missionsUi';
+import { setupTerminalUi } from './terminalUi';
 import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { capacityPercent, cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
-import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, repairRelay } from './game/mission';
+import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, openNearbyCrate, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
-import { canWaitForDawn, dawnTick, detectChargeSource, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
+import { canWaitForDawn, dawnTick, detectChargeSource, estimateChargeRate, estimateChargeSeconds, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
+import { LORE_LOGS } from './world/structures';
 import { ENERGY_CONFIG } from './game/energyConfig';
 import { createWeatherState, shelterStatus, stepWeather, weatherEffects } from './game/weather';
 import { WEATHER_SPECS, WEATHER_TIMING } from './game/weatherConfig';
@@ -83,6 +85,15 @@ function start(): void {
   const waypointEl = document.querySelector<HTMLElement>('#waypoint-readout')!;
   const weatherBanner = document.querySelector<HTMLElement>('#weather-banner')!;
   const hitFlashEl = document.querySelector<HTMLElement>('#hit-flash')!;
+  const eventToast = document.querySelector<HTMLElement>('#event-toast')!;
+  let toastTimer: number | undefined;
+  const showToast = (text: string, tone: 'info' | 'teal' | 'warn' = 'teal', ms = 2600) => {
+    eventToast.textContent = text;
+    eventToast.className = `toast-${tone}`;
+    eventToast.hidden = false;
+    if (toastTimer !== undefined) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { eventToast.hidden = true; }, ms);
+  };
   const bossBar = document.querySelector<HTMLElement>('#boss-bar')!;
   const bossPhase = document.querySelector<HTMLElement>('#boss-phase')!;
   const bossFill = document.querySelector<HTMLElement>('#boss-fill')!;
@@ -172,9 +183,14 @@ function start(): void {
 
     powerMode.classList.toggle('charging', isCharging);
     powerMode.classList.toggle('night', !isDay && !isCharging);
-    if (activeChargeSource === 'station') powerMode.textContent = 'Servis şarjı · %100';
-    else if (activeChargeSource === 'relay') powerMode.textContent = `Kule şarjı · maks %${ENERGY_CONFIG.relayChargeCap}`;
-    else if (activeChargeSource === 'solar') powerMode.textContent = 'Gündüz · Güneş şarjı';
+    const solarMult = solarRateMultiplier(supplies.upgrades);
+    const rate = estimateChargeRate(activeChargeSource, solarMult);
+    const eta = estimateChargeSeconds(supplies.energy, maxE, activeChargeSource, solarMult);
+    const etaText = eta > 0 ? ` · ~${eta} sn` : '';
+    const rateText = rate > 0 ? ` (+${rate.toFixed(1).replace('.', ',')}/sn${etaText})` : '';
+    if (activeChargeSource === 'station') powerMode.textContent = `Servis şarjı · %100${rateText}`;
+    else if (activeChargeSource === 'relay') powerMode.textContent = `Kule şarjı · maks %${ENERGY_CONFIG.relayChargeCap}${rateText}`;
+    else if (activeChargeSource === 'solar') powerMode.textContent = `Gündüz · Güneş${rateText}`;
     else powerMode.textContent = isDay ? 'Gündüz · Güneş aktif' : 'Gece · Güneş kapalı';
 
     const nearestCharge = nearestChargePoint(rover, supplies, seed);
@@ -219,14 +235,24 @@ function start(): void {
   const checkpoint = () => {
     if (persist && !resetting) writeCheckpoint(storage, seed, rover, supplies, tick, waypoint ? { x: waypoint.x, z: waypoint.z } : null);
   };
+  const terminalUi = setupTerminalUi(
+    () => {
+      controls.clear();
+      audio.setSuspended(true);
+    },
+    () => {
+      controls.clear();
+      lastTime = performance.now();
+    },
+  );
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
-  }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open);
+  }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open);
   const upgradesUi = setupUpgradesUi(
     supplies,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !missionsUi.open && !finaleDialog.open,
+    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
     () => {
       checkpoint();
       updateTelemetry(performance.now());
@@ -236,7 +262,7 @@ function start(): void {
   const missionsUi = setupMissionsUi(
     supplies,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !upgradesUi.open && !finaleDialog.open,
+    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !upgradesUi.open && !finaleDialog.open && !terminalUi.open,
     () => {
       checkpoint();
       updateTelemetry(performance.now());
@@ -245,7 +271,7 @@ function start(): void {
   const worldMap = setupWorldMap(
     seed,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !recovery.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open,
+    () => !menu.open && !maintenance.open && !recovery.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
     () => ({ pose: rover, supplies, waypoint }),
     wp => {
       waypoint = wp;
@@ -347,12 +373,42 @@ function start(): void {
     updateTelemetry(lastTime);
   });
   const interactSite = () => {
+    const crateRes = openNearbyCrate(rover, supplies, seed);
+    if (crateRes) {
+      if (crateRes.full) {
+        showToast('Envanter dolu · Kasa açılamadı', 'warn');
+        return true;
+      }
+      audio.play('pickup');
+      scene.emitPickupBurst(crateRes.x, crateRes.y, crateRes.z, 1);
+      const parts = crateRes.added
+        .map((n, k) => (n ? `+${n} ${RESOURCE_NAMES[k]}` : ''))
+        .filter(Boolean)
+        .join(', ');
+      showToast(`Erzak Kasası: ${parts}`, 'teal', 3200);
+      pickupMessage = `Kasa açıldı · ${parts}`;
+      pickupUntil = performance.now() + 2600;
+      checkpoint();
+      updateTelemetry(performance.now());
+      return true;
+    }
     const result = interactWithStructure(rover, supplies, seed, loreLogIndex);
     if (!result) return false;
+    if (result.kind === 'research') {
+      const shownNum = (loreLogIndex % LORE_LOGS.length) + 1;
+      if (result.nextLogIndex !== undefined) loreLogIndex = result.nextLogIndex;
+      checkpoint();
+      updateTelemetry(performance.now());
+      audio.play('quest');
+      showToast('Veri kaydı arşive eklendi', 'teal', 2200);
+      terminalUi.show(result.structure.name, shownNum, LORE_LOGS.length, result.message);
+      return true;
+    }
     if (result.nextLogIndex !== undefined) loreLogIndex = result.nextLogIndex;
     checkpoint();
     pickupMessage = result.message;
-    pickupUntil = performance.now() + (result.kind === 'research' ? 5200 : 3200);
+    pickupUntil = performance.now() + 3200;
+    showToast(result.message, result.kind === 'crystalLab' && !supplies.kristalSolved ? 'warn' : 'teal', 3200);
     updateTelemetry(performance.now());
     if (result.openMaintenance && !maintenance.open) {
       document.querySelector<HTMLButtonElement>('#maintenance-open')!.click();
@@ -372,7 +428,7 @@ function start(): void {
   radar.button.addEventListener('click', repair);
   radar.siteButton.addEventListener('click', interactSite);
   window.addEventListener('keydown', event => {
-    if (!maintenance.open && !menu.open && !recovery.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (!maintenance.open && !menu.open && !recovery.open && !terminalUi.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       if (!repairRelay(rover, supplies)) {
         interactSite();
       } else {
@@ -402,7 +458,7 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    if (maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || document.hidden) {
+    if (maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden) {
       tutorialTip.hidden = true;
       audio.setSuspended(true);
       requestAnimationFrame(frame);
@@ -500,16 +556,20 @@ function start(): void {
         audio.play('quest');
         pickupMessage = 'Keşif görevi tamamlandı · Ödül alındı';
         pickupUntil = now + 4200;
+        showToast(pickupMessage, 'teal', 3800);
         checkpoint();
       } else if (discoveredSite) {
         audio.play('quest');
         pickupMessage = `Keşfedildi: ${discoveredSite.name}`;
         pickupUntil = now + 3000;
+        showToast(pickupMessage, 'info', 2800);
         checkpoint();
       } else if (pickup) {
         audio.play('pickup');
+        scene.emitPickupBurst(pickup.x, groundHeight(pickup.x, pickup.z, seed), pickup.z, pickup.kind);
         pickupMessage = `+1 ${RESOURCE_NAMES[pickup.kind]}`;
         pickupUntil = now + 2000;
+        showToast(pickupMessage, 'teal', 1900);
         checkpoint();
       } else if (impact > 3 || discovered) {
         checkpoint();

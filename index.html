@@ -15,6 +15,7 @@
       <div class="vignette" aria-hidden="true"></div>
 
       <div id="hit-flash" aria-hidden="true"></div>
+      <div id="event-toast" role="status" hidden></div>
       <div id="boss-bar" aria-label="Final Muhafızı durumu" hidden>
         <div class="boss-header"><span id="boss-title">Final Muhafızı</span><span id="boss-phase">Faz 1</span></div>
         <div class="boss-track"><span id="boss-fill"></span></div>
@@ -75,6 +76,7 @@
           <button type="button" id="maintenance-close" class="close-btn" aria-label="Bakımı kapat">×</button>
         </div>
         <div id="service-cargo"></div>
+        <div id="service-meters"></div>
         <div id="service-actions"></div>
         <p id="service-message" role="status"></p>
       </dialog>
@@ -154,15 +156,31 @@
         <div class="map-legend" aria-label="Harita açıklamaları">
           <span><i style="background:#c97852"></i>Kızıl</span>
           <span><i style="background:#7e6bc4"></i>Kristal</span>
-          <span><i style="background:#4e3733"></i>Kara Vadi</span>
+          <span><i style="background:#4e3733"></i>Kara</span>
           <span><i style="background:#99bfd6"></i>Kuzey</span>
-          <span>▲ Kule</span>
-          <span>■ Yapı</span>
-          <span>◎ İşaret</span>
+          <span>▲Kule</span>
+          <span>■Yapı</span>
+          <span>◎İşaret</span>
         </div>
         <p id="map-info" role="status"></p>
         <div class="dialog-actions">
           <button id="map-clear-wp" type="button" hidden>İşareti kaldır</button>
+        </div>
+      </dialog>
+
+      <dialog id="terminal-dialog" class="menu-dialog terminal-dialog" aria-labelledby="terminal-title">
+        <div class="terminal-scan" aria-hidden="true"></div>
+        <div class="service-heading">
+          <div>
+            <h2 id="terminal-title">Veri Terminali</h2>
+            <div id="terminal-meta"></div>
+          </div>
+          <div class="terminal-signal" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <p id="terminal-body"></p>
+        <div class="terminal-timer" aria-hidden="true"><span id="terminal-timer-fill"></span></div>
+        <div class="dialog-actions">
+          <button id="terminal-close" type="button">Kapat <kbd>E</kbd></button>
         </div>
       </dialog>
 

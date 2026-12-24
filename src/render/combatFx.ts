@@ -16,8 +16,9 @@ import type { CombatEvent, Projectile } from '../game/combat';
 import { MAX_PROJECTILES } from '../game/combatConfig';
 import { groundHeight } from '../world/terrain';
 
-const MAX_DEBRIS = 64;
-const MAX_FLASHES = 24;
+const MAX_DEBRIS = 96;
+const MAX_FLASHES = 32;
+const MAX_SMOKE = 48;
 
 interface DebrisParticle {
   active: boolean;
@@ -56,6 +57,8 @@ const ENEMY_BOLT_TEMP = new Color();
 const PLAYER_FLASH = new Color(0x88ffff);
 const HIT_FLASH = new Color(0xffb454);
 const BLAST_FLASH = new Color(0xff6b28);
+const PICKUP_COLORS = [new Color(0xe3ded3), new Color(0x7de0d0), new Color(0xd2a1ff)];
+const SMOKE_COLOR = new Color(0x2a2d30);
 const DEBRIS_COLORS = [new Color(0x343d42), new Color(0x505f65), new Color(0xff6616), new Color(0x778384)];
 const FORWARD = new Vector3(0, 0, 1);
 
@@ -64,17 +67,21 @@ export class CombatFx {
   private readonly bolts: InstancedMesh;
   private readonly debrisMesh: InstancedMesh;
   private readonly flashMesh: InstancedMesh;
+  private readonly smokeMesh: InstancedMesh;
   private readonly debris: DebrisParticle[];
   private readonly flashes: FlashParticle[];
+  private readonly smoke: FlashParticle[];
   private readonly dummy = new Object3D();
   private readonly dir = new Vector3();
   private readonly quat = new Quaternion();
   private debrisCursor = 0;
   private flashCursor = 0;
+  private smokeCursor = 0;
+  private smokeTimer = 0;
   private debrisSeed = 1337;
 
   constructor() {
-    const boltGeo = new BoxGeometry(0.14, 0.14, 1.15);
+    const boltGeo = new BoxGeometry(0.10, 0.10, 1.85);
     const boltMat = new MeshBasicMaterial({
       color: 0xffffff,
       toneMapped: false,
@@ -116,8 +123,22 @@ export class CombatFx {
     this.flashes = Array.from({ length: MAX_FLASHES }, () => ({
       active: false, x: 0, y: 0, z: 0, scaleStart: 0.3, scaleEnd: 1, life: 0, maxLife: 0.2, color: new Color(),
     }));
+    const smokeGeo = new SphereGeometry(0.32, 6, 5);
+    const smokeMat = new MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    this.smokeMesh = new InstancedMesh(smokeGeo, smokeMat, MAX_SMOKE);
+    this.smokeMesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.smokeMesh.frustumCulled = false;
+    this.smokeMesh.count = 0;
+    this.smoke = Array.from({ length: MAX_SMOKE }, () => ({
+      active: false, x: 0, y: 0, z: 0, scaleStart: 0.4, scaleEnd: 1.8, life: 0, maxLife: 0.9, color: new Color(SMOKE_COLOR),
+    }));
 
-    this.group.add(this.bolts, this.debrisMesh, this.flashMesh);
+    this.group.add(this.bolts, this.debrisMesh, this.flashMesh, this.smokeMesh);
   }
 
   private rand(): number {
@@ -170,24 +191,67 @@ export class CombatFx {
     if (this.debrisMesh.instanceColor) this.debrisMesh.instanceColor.needsUpdate = true;
   }
 
+  spawnPickupBurst(x: number, y: number, z: number, kind: number): void {
+    const color = PICKUP_COLORS[kind % PICKUP_COLORS.length];
+    this.spawnFlash(x, y + 0.55, z, 0.25, 1.45, 0.32, color);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + this.rand() * 0.4;
+      const idx = this.smokeCursor;
+      this.smokeCursor = (this.smokeCursor + 1) % MAX_SMOKE;
+      const s = this.smoke[idx];
+      s.active = true;
+      s.x = x + Math.cos(a) * 0.35;
+      s.y = y + 0.45 + this.rand() * 0.25;
+      s.z = z + Math.sin(a) * 0.35;
+      s.scaleStart = 0.25;
+      s.scaleEnd = 0.04;
+      s.life = 0.48;
+      s.maxLife = 0.48;
+      s.color.copy(color);
+    }
+  }
+
+  emitDamagedSmoke(enemies: readonly { alive: boolean; x: number; y: number; z: number; hp: number; maxHp: number; kind: string }[], dt: number): void {
+    this.smokeTimer -= dt;
+    if (this.smokeTimer > 0) return;
+    this.smokeTimer = 0.14;
+    for (const e of enemies) {
+      if (!e.alive || e.hp / e.maxHp > 0.55) continue;
+      const idx = this.smokeCursor;
+      this.smokeCursor = (this.smokeCursor + 1) % MAX_SMOKE;
+      const s = this.smoke[idx];
+      s.active = true;
+      s.x = e.x + (this.rand() - 0.5) * 0.7;
+      s.y = e.y + 0.3 + this.rand() * 0.4;
+      s.z = e.z + (this.rand() - 0.5) * 0.7;
+      s.scaleStart = e.kind === 'boss' ? 0.85 : 0.42;
+      s.scaleEnd = e.kind === 'boss' ? 2.6 : 1.4;
+      s.life = 0.85;
+      s.maxLife = 0.85;
+      s.color.copy(this.rand() < 0.22 ? BLAST_FLASH : SMOKE_COLOR);
+    }
+  }
+
   emit(events: readonly CombatEvent[]): void {
     for (const ev of events) {
       if (ev.type === 'shot') {
         this.spawnFlash(
           ev.x, ev.y, ev.z,
-          ev.fromPlayer ? 0.45 : 0.35,
+          ev.fromPlayer ? 0.52 : 0.38,
           ev.fromPlayer ? 0.08 : 0.06,
-          0.09,
+          0.1,
           ev.fromPlayer ? PLAYER_FLASH : ENEMY_BOLT,
         );
       } else if (ev.type === 'hit') {
-        this.spawnFlash(ev.x, ev.y, ev.z, 0.35, 1.1, 0.16, ev.isPlayer ? ENEMY_BOLT : HIT_FLASH);
-        this.spawnDebris(ev.x, ev.y, ev.z, ev.isPlayer ? 4 : 3, 0.65);
+        this.spawnFlash(ev.x, ev.y, ev.z, 0.38, 1.25, 0.17, ev.isPlayer ? ENEMY_BOLT : HIT_FLASH);
+        this.spawnDebris(ev.x, ev.y, ev.z, ev.isPlayer ? 5 : 4, 0.75);
       } else if (ev.type === 'destroyed') {
-        const big = ev.kind === 'guardian';
-        this.spawnFlash(ev.x, ev.y, ev.z, 0.9, big ? 5.2 : 3.2, big ? 0.42 : 0.3, BLAST_FLASH);
-        this.spawnFlash(ev.x, ev.y, ev.z, 0.6, big ? 3.0 : 1.9, 0.2, HIT_FLASH);
-        this.spawnDebris(ev.x, ev.y, ev.z, big ? 16 : 10, big ? 1.3 : 1.0);
+        const isBoss = ev.kind === 'boss';
+        const big = ev.kind === 'guardian' || isBoss;
+        this.spawnFlash(ev.x, ev.y, ev.z, isBoss ? 1.4 : 0.9, isBoss ? 8.2 : big ? 5.2 : 3.2, isBoss ? 0.65 : big ? 0.42 : 0.3, BLAST_FLASH);
+        this.spawnFlash(ev.x, ev.y, ev.z, isBoss ? 1.0 : 0.6, isBoss ? 5.0 : big ? 3.0 : 1.9, isBoss ? 0.38 : 0.2, HIT_FLASH);
+        if (isBoss) this.spawnFlash(ev.x, ev.y, ev.z, 0.8, 9.5, 0.5, PLAYER_FLASH);
+        this.spawnDebris(ev.x, ev.y, ev.z, isBoss ? 28 : big ? 16 : 10, isBoss ? 1.65 : big ? 1.3 : 1.0);
       }
     }
   }
@@ -270,5 +334,29 @@ export class CombatFx {
     this.flashMesh.count = flashCount;
     this.flashMesh.instanceMatrix.needsUpdate = true;
     if (this.flashMesh.instanceColor) this.flashMesh.instanceColor.needsUpdate = true;
+
+    let smokeCount = 0;
+    for (let i = 0; i < MAX_SMOKE; i++) {
+      const s = this.smoke[i];
+      if (!s.active) continue;
+      s.life -= dt;
+      if (s.life <= 0) {
+        s.active = false;
+        continue;
+      }
+      s.y += dt * 1.45;
+      const t = 1 - s.life / s.maxLife;
+      const sc = s.scaleStart + (s.scaleEnd - s.scaleStart) * t;
+      this.dummy.position.set(s.x, s.y, s.z);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.setScalar(sc);
+      this.dummy.updateMatrix();
+      this.smokeMesh.setMatrixAt(smokeCount, this.dummy.matrix);
+      this.smokeMesh.setColorAt(smokeCount, s.color);
+      smokeCount++;
+    }
+    this.smokeMesh.count = smokeCount;
+    this.smokeMesh.instanceMatrix.needsUpdate = true;
+    if (this.smokeMesh.instanceColor) this.smokeMesh.instanceColor.needsUpdate = true;
   }
 }

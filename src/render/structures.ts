@@ -354,14 +354,21 @@ export function createStructureModel(structure: Structure): Group {
   return group;
 }
 
-export function setStructureNight(structures: readonly Group[], nightFactor: number): void {
+export function setStructureNight(structures: readonly Group[], nightFactor: number, time = 0, stationCharging = false): void {
   const boost = 1 + nightFactor * 0.65;
   for (const structure of structures) {
     const mat = structure.userData.beaconMat as MeshBasicMaterial | undefined;
     if (!mat) continue;
     const done = Boolean(structure.userData.completed);
-    if (done) mat.color.setRGB(0.45 * boost, 1.05 * boost, 0.9 * boost);
-    else mat.color.setScalar(boost);
+    const isStation = structure.userData.structureId === 'servis-1';
+    if (isStation && stationCharging) {
+      const pulse = 0.72 + Math.sin(time * 5.0) * 0.28;
+      mat.color.setRGB(0.5 * boost * pulse, 1.25 * boost * pulse, 1.08 * boost * pulse);
+    } else if (done) {
+      mat.color.setRGB(0.45 * boost, 1.05 * boost, 0.9 * boost);
+    } else {
+      mat.color.setScalar(boost);
+    }
   }
 }
 

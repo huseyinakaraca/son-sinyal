@@ -250,6 +250,10 @@ export class GameScene {
     this.combatFx.emit(events);
   }
 
+  emitPickupBurst(x: number, y: number, z: number, kind: number): void {
+    this.combatFx.spawnPickupBurst(x, y, z, kind);
+  }
+
   draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
@@ -272,6 +276,7 @@ export class GameScene {
       structure.visible = dx * dx + dz * dz < structureCullSq;
     }
     this.props.update(rover.x, rover.z);
+    if (supplies) this.props.syncCrates(supplies.openedCrates);
     if (combat) {
       const drawSq = DRAW_ENEMY_RANGE * DRAW_ENEMY_RANGE;
       for (const enemy of combat.enemies) {
@@ -286,13 +291,14 @@ export class GameScene {
         model.sync(enemy, dt, this.camera.position, enemy.id === combat.turret.targetId, this.nightFactor);
       }
       this.rover.turret.sync(combat.turret.yaw, combat.turret.pitch, combat.turret.recoil);
+      this.combatFx.emitDamagedSmoke(combat.enemies, dt);
       this.combatFx.update(combat.projectiles, dt, this.seed, this.nightFactor);
     }
-    this.resources.update(sites, collected);
+    this.chargeTime += dt;
+    this.resources.update(sites, collected, this.chargeTime);
     this.chunks.update(rover.x, rover.z, rover.yaw);
     this.rover.update(rover, this.seed, dt);
     if (modules) this.rover.syncModules(modules);
-    this.chargeTime += dt;
     this.rover.setCharging(charging, this.chargeTime);
     this.dust.update(rover, dt);
     const anchor = this.rover.group.position;
@@ -309,8 +315,9 @@ export class GameScene {
       this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality || this.compact);
     }
     this.resources.setNight(this.nightFactor);
+    this.props.setNight(this.nightFactor, this.chargeTime);
     if (supplies) syncStructureStates(this.structures, supplies);
-    setStructureNight(this.structures, this.nightFactor);
+    setStructureNight(this.structures, this.nightFactor, this.chargeTime, charging);
 
     if (this.cinematic) {
       this.menuTime += dt;

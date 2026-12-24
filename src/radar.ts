@@ -8,6 +8,7 @@ import {
 import { currentStoryStep, storySteps } from './game/story';
 import type { Resource, SupplyState } from './game/supplies';
 import { RELAYS } from './world/obstacles';
+import { CRATE_INTERACT_RANGE, cratesForSeed, nearestUnopenedCrate } from './world/crates';
 import { structuresForSeed, type StructureKind } from './world/structures';
 
 const RANGE = 60;
@@ -105,14 +106,20 @@ export class Radar {
         : !state.discovered ? `${DISCOVERY_RANGE} m içinde keşfet` : `${REPAIR_RANGE} m içinde onar`;
     }
 
+    const nearCrate = nearestUnopenedCrate(pose.x, pose.z, seed, state.openedCrates);
+    const canOpenCrate = !near && nearCrate !== undefined && nearCrate.distance <= CRATE_INTERACT_RANGE;
     const nearSite = closestSite.distance <= closestSite.structure.discoverRange;
-    this.proximity.hidden = !nearSite;
-    if (nearSite) {
+    this.proximity.hidden = !nearSite && !canOpenCrate;
+    if (canOpenCrate) {
+      this.proximity.textContent = `Erzak Kasası\u00A0·\u00A0${Math.round(nearCrate.distance)}\u00A0m`;
+    } else if (nearSite) {
       this.proximity.textContent = `${closestSite.structure.name}\u00A0·\u00A0${Math.round(closestSite.distance)}\u00A0m`;
     }
     const canInteractSite = !near && closestSite.distance <= closestSite.structure.interactRange;
-    this.siteButton.hidden = !canInteractSite;
-    if (canInteractSite) {
+    this.siteButton.hidden = !canInteractSite && !canOpenCrate;
+    if (canOpenCrate) {
+      this.siteButton.innerHTML = 'Kasayı aç <kbd>E</kbd>';
+    } else if (canInteractSite) {
       const k = closestSite.structure.kind;
       const label = k === 'research' ? 'Terminal oku'
         : k === 'wreck' ? (state.wreckSalvaged ? 'Enkaz incelendi' : 'Modülü al')
@@ -178,6 +185,16 @@ export class Radar {
       : explorationUnlocked && !state.explorationRewarded
         ? explorationProgress(state).targetId
         : undefined;
+    for (const crate of cratesForSeed(seed)) {
+      if (state.openedCrates.has(crate.id)) continue;
+      const dx = crate.x - pose.x;
+      const dz = crate.z - pose.z;
+      if (dx * dx + dz * dz > RANGE ** 2) continue;
+      const x = (dx * cos - dz * sin) * 45 / RANGE;
+      const y = (dz * cos + dx * sin) * 45 / RANGE;
+      ctx.fillStyle = '#66ffda';
+      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+    }
     for (const site of worldSites) {
       const dx = site.x - pose.x;
       const dz = site.z - pose.z;
