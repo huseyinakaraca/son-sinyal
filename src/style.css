@@ -408,6 +408,11 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .dialog-actions button { cursor: pointer; touch-action: manipulation; }
 .quality-options { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .quality-options + .quality-options { margin-top: 14px; }
+.audio-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.audio-row input[type="range"] { width: 150px; accent-color: var(--teal); }
+.audio-mute { display: flex !important; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.audio-mute input { position: static !important; opacity: 1 !important; width: 16px; height: 16px; }
+.audio-mute span { padding: 0 !important; border: 0 !important; background: transparent !important; font-weight: 500 !important; }
 .quality-options legend { padding: 0; margin-bottom: 10px; color: var(--teal); font: 700 11px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.2em; text-transform: uppercase; }
 .quality-options label { position: relative; display: block; cursor: pointer; }
 .quality-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }

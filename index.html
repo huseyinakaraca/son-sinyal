@@ -191,6 +191,13 @@
             <label><input type="radio" name="autoDefense" value="on"><span>Açık<small>Taret saldırgan dronlara otomatik ateş eder (Space yine çalışır)</small></span></label>
             <label><input type="radio" name="autoDefense" value="off"><span>Kapalı<small>Yalnızca Space veya Ateş düğmesiyle ateş edilir</small></span></label>
           </fieldset>
+          <fieldset class="quality-options audio-options">
+            <legend>Ses (altyapı hazır · varsayılan sessiz)</legend>
+            <div class="audio-row"><span>Ana ses</span><input id="audio-master" type="range" min="0" max="100" value="70"></div>
+            <div class="audio-row"><span>Efektler</span><input id="audio-sfx" type="range" min="0" max="100" value="80"></div>
+            <div class="audio-row"><span>Ambiyans</span><input id="audio-ambience" type="range" min="0" max="100" value="55"></div>
+            <label class="audio-mute"><input id="audio-mute" type="checkbox"><span>Sessize al</span></label>
+          </fieldset>
           <div class="dialog-actions"><button id="settings-close" type="button">Kapat</button></div>
         </dialog>
       </section>

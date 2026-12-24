@@ -10,6 +10,7 @@ import { biomeAt, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTracti
 import { setupWorldMap, type Waypoint } from './worldMap';
 import { setupUpgradesUi } from './upgradesUi';
 import { setupMissionsUi } from './missionsUi';
+import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
@@ -38,6 +39,9 @@ function start(): void {
     // Driving is also available when the browser blocks storage access.
   }
   const settings = readSettings(storage);
+  const audio = new AudioManager(settings.audio);
+  window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+  window.addEventListener('keydown', () => audio.unlock(), { once: true });
   let autostart = false;
   try {
     autostart = sessionStorage.getItem(AUTOSTART) === '1';
@@ -223,6 +227,12 @@ function start(): void {
       settings.autoDefense = enabled;
       writeSettings(storage, settings);
     },
+    audio: () => settings.audio,
+    onAudio: next => {
+      settings.audio = next;
+      audio.updateSettings(next);
+      writeSettings(storage, settings);
+    },
     onNewGame: () => {
       if (!persist) {
         menu.hide();
@@ -328,6 +338,7 @@ function start(): void {
   window.addEventListener('pagehide', checkpoint);
   document.addEventListener('visibilitychange', () => {
     lastTime = performance.now();
+    audio.setSuspended(document.hidden || menu.open);
     if (document.hidden) checkpoint();
   });
 
@@ -338,9 +349,11 @@ function start(): void {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
     if (maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || document.hidden) {
+      audio.setSuspended(true);
       requestAnimationFrame(frame);
       return;
     }
+    audio.setSuspended(menu.open);
     if (!menu.open) {
       accumulator += delta;
       controls.sample(drive);
@@ -390,7 +403,10 @@ function start(): void {
         scene.emitCombatEvents(combat.events);
         let saveNeeded = false;
         for (const ev of combat.events) {
-          if (ev.type === 'destroyed') {
+          if (ev.type === 'shot') audio.play(ev.fromPlayer ? 'turret' : 'drone');
+          else if (ev.type === 'hit' && ev.isPlayer) audio.play('damage');
+          else if (ev.type === 'destroyed') {
+            audio.play('drone');
             const label = ev.kind === 'guardian' ? 'Muhafız' : 'Gözcü';
             const lootText = ev.loot.length
               ? ' · +' + ev.loot.map(k => RESOURCE_NAMES[k]).join(', ')
@@ -415,14 +431,17 @@ function start(): void {
       const discoveredSite = discoverNearbyStructure(rover, supplies, seed);
       const expReward = completeExplorationMission(rover, supplies, seed);
       if (expReward) {
+        audio.play('quest');
         pickupMessage = 'Keşif görevi tamamlandı · Ödül alındı';
         pickupUntil = now + 4200;
         checkpoint();
       } else if (discoveredSite) {
+        audio.play('quest');
         pickupMessage = `Keşfedildi: ${discoveredSite.name}`;
         pickupUntil = now + 3000;
         checkpoint();
       } else if (pickup) {
+        audio.play('pickup');
         pickupMessage = `+1 ${RESOURCE_NAMES[pickup.kind]}`;
         pickupUntil = now + 2000;
         checkpoint();

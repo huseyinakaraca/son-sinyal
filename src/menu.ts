@@ -1,3 +1,4 @@
+import type { AudioSettings } from './game/audioConfig';
 import type { Quality } from './game/settings';
 
 const LABELS: Record<Quality, string> = { low: 'Düşük', high: 'Yüksek' };
@@ -8,6 +9,8 @@ export interface MenuHooks {
   onQuality(quality: Quality): void;
   autoDefense(): boolean;
   onAutoDefense(enabled: boolean): void;
+  audio(): AudioSettings;
+  onAudio(next: AudioSettings): void;
   onNewGame(): void;
   onOpen(): void;
   onClose(): void;
@@ -24,6 +27,10 @@ export function setupMenu(hooks: MenuHooks) {
   const settings = document.querySelector<HTMLDialogElement>('#settings-dialog')!;
   const radios = root.querySelectorAll<HTMLInputElement>('input[name="quality"]');
   const defenseRadios = root.querySelectorAll<HTMLInputElement>('input[name="autoDefense"]');
+  const masterInput = root.querySelector<HTMLInputElement>('#audio-master')!;
+  const sfxInput = root.querySelector<HTMLInputElement>('#audio-sfx')!;
+  const ambInput = root.querySelector<HTMLInputElement>('#audio-ambience')!;
+  const muteInput = root.querySelector<HTMLInputElement>('#audio-mute')!;
 
   const refresh = () => {
     const saved = hooks.hasSave();
@@ -33,6 +40,11 @@ export function setupMenu(hooks: MenuHooks) {
     qualityNote.textContent = `Grafik · ${LABELS[hooks.quality()]} · Oto savunma ${autoOn ? 'açık' : 'kapalı'}`;
     radios.forEach(radio => { radio.checked = radio.value === hooks.quality(); });
     defenseRadios.forEach(radio => { radio.checked = radio.value === (autoOn ? 'on' : 'off'); });
+    const a = hooks.audio();
+    masterInput.value = String(Math.round(a.master * 100));
+    sfxInput.value = String(Math.round(a.sfx * 100));
+    ambInput.value = String(Math.round(a.ambience * 100));
+    muteInput.checked = a.muted;
   };
 
   const setInert = (inert: boolean) => {
@@ -82,6 +94,16 @@ export function setupMenu(hooks: MenuHooks) {
     hooks.onAutoDefense(radio.value === 'on');
     refresh();
   }));
+  const pushAudio = () => hooks.onAudio({
+    master: Number(masterInput.value) / 100,
+    sfx: Number(sfxInput.value) / 100,
+    ambience: Number(ambInput.value) / 100,
+    muted: muteInput.checked,
+  });
+  for (const el of [masterInput, sfxInput, ambInput, muteInput]) {
+    el.addEventListener('input', pushAudio);
+    el.addEventListener('change', pushAudio);
+  }
   document.querySelector('#menu-open')!.addEventListener('click', api.show);
   window.addEventListener('keydown', event => {
     if (event.code !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
