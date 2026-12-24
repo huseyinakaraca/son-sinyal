@@ -9,6 +9,7 @@ import { RELAYS, type Rock } from '../world/obstacles';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
+import { createSampleDrones, type DroneModel } from './drones';
 import { createRelay } from './relay';
 import { RoverModel } from './rover';
 import { ResourceModels } from './resources';
@@ -32,6 +33,7 @@ export class GameScene {
   private readonly dust: DustTrail;
   private readonly relayBounds: Box3[] = [];
   private readonly relays: Group[];
+  private readonly drones: DroneModel[];
   private activeCount = -1;
   private readonly rover: RoverModel;
   private readonly resources: ResourceModels;
@@ -103,7 +105,8 @@ export class GameScene {
       return relay;
     });
     this.dust = new DustTrail(compact ? 32 : 48, seed);
-    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, this.dust.points);
+    this.drones = createSampleDrones(seed);
+    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...this.drones.map(drone => drone.group), this.dust.points);
     this.chunks = new TerrainChunks(terrain, seed, compact ? 2 : 3);
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1);
@@ -189,6 +192,12 @@ export class GameScene {
       const dx = relay.position.x - rover.x;
       const dz = relay.position.z - rover.z;
       relay.visible = dx * dx + dz * dz < (this.scene.fog instanceof Fog ? this.scene.fog.far + 16 : this.camera.far) ** 2;
+    }
+    for (const drone of this.drones) {
+      const dx = drone.group.position.x - rover.x;
+      const dz = drone.group.position.z - rover.z;
+      drone.group.visible = dx * dx + dz * dz < 150 ** 2;
+      if (drone.group.visible) drone.update(dt);
     }
     this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);

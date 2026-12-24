@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.3** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap ve üç iletişim kulesini yeniden devreye al.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.4** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap ve üç iletişim kulesini yeniden devreye al.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -25,6 +25,10 @@ Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menü
 - **Yeni Oyun** kayıt varsa önce onay ister. Onaylarsan kayıt silinir ve oyun baştan başlar.
 - **Ayarlar** grafik kalitesini seçtirir. *Düşük* gölgeleri kapatır ve çözünürlüğü 1× ile sınırlar, *Yüksek* mevcut görünümü korur. Seçim ayrı bir `son-sinyal:settings` kaydında tutulur.
 - Oyun içinde **Esc** tuşu veya envanter panelindeki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
+
+## Düşman drone modelleri
+
+v0.3.4, iki düşman drone modelini görsel örnek olarak ekler. **Gözcü** küçük ve çevik, **Muhafız** büyük, zırhlı ve çift silah modüllüdür. Başlangıç yolunun kuzeyinde ikisi de havada süzülür. Rotorlar döner ve kırmızı ışıklar nabız gibi atar. Örnekler zararsızdır: çarpışma, radar işareti, yapay zekâ, saldırı veya hasar yoktur. Modeller `src/render/drones.ts` içinde `Parts` ile üretilir.
 
 ## Oynanış
 
@@ -66,7 +70,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.3.2 üretim çıktısı dört dosyada **553.008 bayt (553,0 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **147.107 bayt (147,1 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.3.4 üretim çıktısı dört dosyada **570.050 bayt (570,1 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam yaklaşık **151 kB**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 
