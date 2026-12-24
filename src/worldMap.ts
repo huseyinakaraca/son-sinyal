@@ -35,6 +35,7 @@ export function setupWorldMap(
   const clearBtn = document.querySelector<HTMLButtonElement>('#map-clear-wp')!;
   const size = canvas.width;
   const half = size / 2;
+  let biomeCache: HTMLCanvasElement | null = null;
 
   const worldToCanvas = (x: number, z: number): [number, number] => [
     half + (x / MAP_RADIUS) * (half - 16),
@@ -46,22 +47,31 @@ export function setupWorldMap(
     ((cy - half) / (half - 16)) * MAP_RADIUS,
   ];
 
+  function ensureBiomeCache(): HTMLCanvasElement {
+    if (biomeCache) return biomeCache;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d')!;
+    const step = 4;
+    for (let py = 0; py < size; py += step) {
+      for (let px = 0; px < size; px += step) {
+        const [wx, wz] = canvasToWorld(px + step / 2, py + step / 2);
+        const id = biomeAt(wx, wz, seed);
+        octx.fillStyle = BIOMES[id].mapColor;
+        octx.globalAlpha = Math.hypot(wx, wz) > MAP_RADIUS ? 0.22 : 0.78;
+        octx.fillRect(px, py, step, step);
+      }
+    }
+    octx.globalAlpha = 1;
+    biomeCache = off;
+    return off;
+  }
+
   function draw(): void {
     const { pose, supplies, waypoint } = getSnapshot();
     ctx.clearRect(0, 0, size, size);
-
-    // Draw biome grid background.
-    const cell = 12;
-    for (let py = 0; py < size; py += cell) {
-      for (let px = 0; px < size; px += cell) {
-        const [wx, wz] = canvasToWorld(px + cell / 2, py + cell / 2);
-        const id = biomeAt(wx, wz, seed);
-        ctx.fillStyle = BIOMES[id].mapColor;
-        ctx.globalAlpha = Math.hypot(wx, wz) > MAP_RADIUS ? 0.25 : 0.72;
-        ctx.fillRect(px, py, cell, cell);
-      }
-    }
-    ctx.globalAlpha = 1;
+    ctx.drawImage(ensureBiomeCache(), 0, 0);
 
     // Frontier ring.
     ctx.strokeStyle = '#fde6c488';

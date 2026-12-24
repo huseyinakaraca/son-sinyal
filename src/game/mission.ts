@@ -198,21 +198,26 @@ export function interactWithStructure(
   }
   if (structure.kind === 'crystalLab') {
     if (state.kristalSolved) return { kind: 'crystalLab', structure, message: 'Kristal enerjisi zaten dengelendi' };
+    if (state.energy < 15) {
+      return { kind: 'crystalLab', structure, message: 'Reaktör için en az 15 enerji aktarımı gerekli!' };
+    }
+    state.energy = Math.max(0, state.energy - 15);
     state.kristalSolved = true;
-    const g = grantResource(state, 1, 3);
-    return { kind: 'crystalLab', structure, message: g > 0 ? `Enerji dengelendi · +${g} kristal` : 'Enerji dengelendi' };
+    const g = grantResource(state, 1, 4);
+    return { kind: 'crystalLab', structure, message: g > 0 ? `15 enerji aktarıldı · Reaktör dengeli (+${g} kristal)` : 'Reaktör dengelendi' };
   }
   if (structure.kind === 'lavaCore') {
     if (state.karaCoreFound) return { kind: 'lavaCore', structure, message: 'Güç çekirdeği zaten alındı' };
     state.karaCoreFound = true;
-    const gm = grantResource(state, 0, 3);
-    const ge = grantResource(state, 2, 2);
-    return { kind: 'lavaCore', structure, message: gm + ge > 0 ? `Güç çekirdeği bulundu · +${gm} metal, +${ge} elektronik` : 'Güç çekirdeği bulundu' };
+    const gm = grantResource(state, 0, 4);
+    const ge = grantResource(state, 2, 3);
+    return { kind: 'lavaCore', structure, message: gm + ge > 0 ? `Güç çekirdeği çıkarıldı · +${gm} metal, +${ge} elektronik` : 'Güç çekirdeği alındı' };
   }
   if (structure.kind === 'northStation') {
     if (state.kuzeySynced) return { kind: 'northStation', structure, message: 'Kuzey verisi zaten senkronlandı' };
     state.kuzeySynced = true;
-    const ge = grantResource(state, 2, 3);
+    state.discoveredSites.add('sinyal-merkezi');
+    const ge = grantResource(state, 2, 4);
     return { kind: 'northStation', structure, message: ge > 0 ? `Sinyal Merkezi konumu açıldı · +${ge} elektronik` : 'Sinyal Merkezi konumu açıldı' };
   }
   if (structure.kind === 'signalCenter') {

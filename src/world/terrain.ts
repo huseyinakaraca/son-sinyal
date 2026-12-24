@@ -1,3 +1,5 @@
+import { biomeWeights } from './biomes';
+
 export const CHUNK_SIZE = 64;
 export const CHUNK_SEGMENTS = 32;
 export const GRID_STEP = CHUNK_SIZE / CHUNK_SEGMENTS;
@@ -34,7 +36,34 @@ export function terrainVertex(x: number, z: number, seed: number): number {
   const dunes = noise(x / 60, z / 75, seed) * 12;
   const ridges = noise(x / 126, z / 110, seed + 29) ** 3 * 34;
   const ripples = noise(x / 14, z / 19, seed + 7) * 2.6;
-  return (dunes + ridges - 8) * (0.42 + offTrail * 0.58) + ripples * offTrail;
+  const base = (dunes + ridges - 8) * (0.42 + offTrail * 0.58) + ripples * offTrail;
+
+  const bw = biomeWeights(x, z, seed);
+  if (bw.kizil >= 0.9999) return base;
+
+  let height = base * bw.kizil;
+  if (bw.kristal > 0) {
+    // Stepped crystal basins framed by sharper ridge walls.
+    const crater = Math.sin(x / 38) * Math.cos(z / 42) * 5.2;
+    const terraced = Math.round((dunes * 0.9 + crater) / 2.4) * 2.4;
+    const walls = noise(x / 52, z / 52, seed + 113) ** 2 * 14;
+    height += (terraced + walls - 6.5) * bw.kristal;
+  }
+  if (bw.kara > 0) {
+    // Terraced basalt plateaus and sunken volcanic channels.
+    const plateau = Math.floor(noise(x / 46, z / 46, seed + 157) * 4) * 3.1;
+    const channel = Math.sin(x * 0.048 + z * 0.022 + (seed % 17)) * Math.cos(z * 0.036 - x * 0.015);
+    const fissureDip = channel > 0.72 ? -3.4 * ((channel - 0.72) / 0.28) : 0;
+    height += (plateau + fissureDip - 3.5) * bw.kara;
+  }
+  if (bw.kuzey > 0) {
+    // Broad flat frozen ice lakes broken by crisp snow ridges.
+    const lake = noise(x / 88, z / 88, seed + 211);
+    const snowRidge = lake > 0.58 ? (lake - 0.58) * 22 : -1.4;
+    const drift = noise(x / 24, z / 24, seed + 223) * 1.4;
+    height += (snowRidge + drift - 1.2) * bw.kuzey;
+  }
+  return height;
 }
 
 export function groundHeight(x: number, z: number, seed: number): number {

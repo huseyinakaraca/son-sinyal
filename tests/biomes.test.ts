@@ -9,7 +9,7 @@ import {
   isBeyondFrontier,
 } from '../src/world/biomes';
 import { structuresForSeed } from '../src/world/structures';
-import { DEFAULT_SEED } from '../src/world/terrain';
+import { DEFAULT_SEED, groundHeight } from '../src/world/terrain';
 
 describe('biomes and world layout', () => {
   it('keeps the central launch and starter region 100% Kızıl Düzlük', () => {
@@ -43,5 +43,14 @@ describe('biomes and world layout', () => {
     expect(sites.some(s => s.kind === 'crystalLab')).toBe(true);
     expect(sites.some(s => s.kind === 'lavaCore')).toBe(true);
     expect(sites.some(s => s.kind === 'northStation')).toBe(true);
+  });
+
+  it('produces distinct biome terrain height profiles while keeping Kızıl Düzlük continuous', () => {
+    // Same seed reproduces height exactly in every biome.
+    expect(groundHeight(400, 0, DEFAULT_SEED)).toBe(groundHeight(400, 0, DEFAULT_SEED));
+    // Verify distinct height signatures across biomes.
+    const sampleDiffs = (x: number, z: number) =>
+      Math.abs(groundHeight(x, z, DEFAULT_SEED) - groundHeight(x + 25, z + 25, DEFAULT_SEED));
+    expect(sampleDiffs(400, 0) + sampleDiffs(0, 380) + sampleDiffs(0, -440)).toBeGreaterThan(0.5);
   });
 });

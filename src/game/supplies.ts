@@ -1,6 +1,7 @@
 import { CHUNK_SIZE, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../world/terrain';
 import { RELAYS, rocksInChunk } from '../world/obstacles';
 import { isNearStructure } from '../world/structures';
+import { biomeAt } from '../world/biomes';
 import type { DriveInput, Pose } from './drive';
 import type { ChargeSource } from './energy';
 import { ENERGY_CONFIG } from './energyConfig';
@@ -271,7 +272,15 @@ export class ResourceField {
         if (RELAYS.some(base => Math.abs(x - base.x) < base.halfWidth + 1 &&
             Math.abs(z - base.z) < base.halfDepth + 1)) continue;
         if (isNearStructure(x, z, this.seed, 0.5)) continue;
-        sites.push({ x, z, id: firstId + kind, kind });
+        // Bias outer biome resource veins so exploring rewards specific upgrades.
+        let depositKind = kind;
+        if (!(cx === 0 && cz === -1)) {
+          const b = biomeAt(x, z, this.seed);
+          if (b === 'kristal' && kind === 0) depositKind = 1;
+          else if (b === 'kara' && kind === 1) depositKind = 0;
+          else if (b === 'kuzey' && kind === 0) depositKind = 2;
+        }
+        sites.push({ x, z, id: firstId + kind, kind: depositKind });
         break;
       }
     }

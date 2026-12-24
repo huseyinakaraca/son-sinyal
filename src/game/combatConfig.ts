@@ -136,5 +136,5 @@ export const ENEMY_SPAWNS: readonly EnemySpawn[] = [
   { id: 'scout-4', kind: 'scout', homeX: trailCenter(115) - 14, homeZ: 115, patrolRadius: 14 },
   { id: 'guardian-1', kind: 'guardian', homeX: RELAYS[1].x + 18, homeZ: RELAYS[1].z + 18, patrolRadius: 12 },
   { id: 'guardian-2', kind: 'guardian', homeX: RELAYS[2].x - 18, homeZ: RELAYS[2].z - 16, patrolRadius: 12 },
-  { id: 'boss-1', kind: 'boss', homeX: 285, homeZ: -362, patrolRadius: 16 },
+  { id: 'boss-1', kind: 'boss', homeX: 255, homeZ: -328, patrolRadius: 16 },
 ];

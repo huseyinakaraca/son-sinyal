@@ -24,11 +24,14 @@ export const STRUCTURE_IDS = [
 ] as const;
 
 export const LORE_LOGS: readonly string[] = [
-  'Kayıt 01: Kızıl Düzlük röle ağı bir kum fırtınasından sonra kilitlendi. Son sinyal kuzey sektörden geldi.',
-  'Kayıt 02: Gözcü ve Muhafız dronları savunma protokolüne takıldı. Tüm birimler kule çevresinde devriye geziyor.',
-  'Kayıt 03: Enkazdan veri modülünü ve madenden kristalleri çıkar; servis istasyonu ağ senkronunu tamamlayabilir.',
-  'Kayıt 04: Doğu Kristal Havzası yüksek frekanslı enerji taşması veriyor. Reaktör dengeleyicisi çevrimdışı.',
-  'Kayıt 05: Güney Kara Vadi çekirdeği hâlâ sıcak. Kuzey buz istasyonu ise son şifreli sinyali saklıyor.',
+  'Kayıt 01: Kızıl Düzlük röle ağı büyük fırtınadan sonra kilitlendi. Son zayıf yankı kuzey sektörden geldi.',
+  'Kayıt 02: Gözcü ve Muhafız dronları savunma protokolünde takılı kaldı. Her yaklaşanı tehdit sayıyorlar.',
+  'Kayıt 03: Enkazdan kurtarılan veri modülü, üç dış biyomdaki yedek istasyonların hâlâ açık olduğunu gösteriyor.',
+  'Kayıt 04: Kristal Havzası reaktörü aşırı yüklenmiş durumda. 15 birim enerji aktarımı fazı dengeleyebilir.',
+  'Kayıt 05: Kara Vadi çekirdek sahasında ısı dalgaları düzenli atımlar üretiyor. Çevre Kalkanı geçişi güvenli kılar.',
+  'Kayıt 06: Donmuş Kuzey veri istasyonu, Sinyal Merkezi’nin şifreli koordinat anahtarını saklıyor.',
+  'Kayıt 07: Son komuta sinyali bir muhafız birimini merkezin tepesinde aktif tutuyor. Kalkan fazını dikkatle takip et.',
+  'Kayıt 08: Tüm düğümler yeniden eşitlendi. Kızıl Düzlük’ten yıldızlararası hatta ilk yanıt bekleniyor.',
 ];
 
 let cachedSeed = NaN;
@@ -53,17 +56,17 @@ export function structuresForSeed(seed: number): readonly Structure[] {
   const mineZ = 138 + jitter(seed, 41, 4);
   const mineX = trailCenter(mineZ) + 36 + jitter(seed, 42, 4);
 
-  const kristalX = 365 + jitter(seed, 51, 8);
+  const kristalX = 325 + jitter(seed, 51, 8);
   const kristalZ = -20 + jitter(seed, 52, 8);
 
-  const karaX = 45 + jitter(seed, 61, 8);
-  const karaZ = 345 + jitter(seed, 62, 8);
+  const karaX = 38 + jitter(seed, 61, 8);
+  const karaZ = 305 + jitter(seed, 62, 8);
 
-  const kuzeyX = -40 + jitter(seed, 71, 8);
-  const kuzeyZ = -415 + jitter(seed, 72, 8);
+  const kuzeyX = -36 + jitter(seed, 71, 8);
+  const kuzeyZ = -365 + jitter(seed, 72, 8);
 
-  const signalX = 285 + jitter(seed, 81, 6);
-  const signalZ = -385 + jitter(seed, 82, 6);
+  const signalX = 255 + jitter(seed, 81, 6);
+  const signalZ = -350 + jitter(seed, 82, 6);
 
   cachedSeed = seed;
   cachedStructures = [

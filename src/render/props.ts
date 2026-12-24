@@ -1,6 +1,7 @@
-import { DynamicDrawUsage, Group, InstancedMesh, Object3D } from 'three';
+import { Color, DynamicDrawUsage, Group, InstancedMesh, Object3D } from 'three';
 import { CHUNK_SIZE, chunkCoordinate, coordinateRandom, groundHeight, trailCenter } from '../world/terrain';
 import { RELAYS, rocksInChunk } from '../world/obstacles';
+import { biomeAt } from '../world/biomes';
 import { isNearStructure } from '../world/structures';
 import { Parts, paint as p } from './parts';
 
@@ -39,6 +40,7 @@ export class RoadsideProps {
   private readonly crates: InstancedMesh;
   private readonly debris: InstancedMesh;
   private readonly proxy = new Object3D();
+  private readonly tint = new Color();
   private chunkX = Infinity;
   private chunkZ = Infinity;
 
@@ -94,15 +96,30 @@ export class RoadsideProps {
           this.signs.setMatrixAt(signCount++, this.proxy.matrix);
         }
 
-        // Abandoned equipment crates.
+        // Abandoned equipment crates / biome pillars (crystals, basalt columns, ice shards).
         for (let i = 0; i < CRATES_PER_CHUNK; i++) {
           const px = (chunkX + coordinateRandom(chunkX, chunkZ, this.seed + 1401 + i * 7)) * CHUNK_SIZE;
           const pz = (chunkZ + coordinateRandom(chunkX, chunkZ, this.seed + 1402 + i * 7)) * CHUNK_SIZE;
           if (Math.abs(px - trailCenter(pz)) < 6.8 || !this.isClear(px, pz, rocks)) continue;
+          const b = biomeAt(px, pz, this.seed);
+          const s = 0.9 + coordinateRandom(chunkX, chunkZ, this.seed + 1404 + i * 7) * 0.35;
           this.proxy.position.set(px, groundHeight(px, pz, this.seed), pz);
           this.proxy.rotation.set(0, coordinateRandom(chunkX, chunkZ, this.seed + 1403 + i * 7) * Math.PI * 2, 0);
-          this.proxy.scale.setScalar(0.9 + coordinateRandom(chunkX, chunkZ, this.seed + 1404 + i * 7) * 0.35);
+          if (b === 'kristal') {
+            this.proxy.scale.set(s * 0.9, s * 3.8, s * 0.9);
+            this.tint.setHex(i % 2 === 0 ? 0x9b66ff : 0x62f2e8);
+          } else if (b === 'kara') {
+            this.proxy.scale.set(s * 1.4, s * 4.6, s * 1.4);
+            this.tint.setHex(0x2d2424);
+          } else if (b === 'kuzey') {
+            this.proxy.scale.set(s * 1.15, s * 3.1, s * 1.15);
+            this.tint.setHex(0xbde7ff);
+          } else {
+            this.proxy.scale.setScalar(s);
+            this.tint.setHex(0xffffff);
+          }
           this.proxy.updateMatrix();
+          this.crates.setColorAt(crateCount, this.tint);
           this.crates.setMatrixAt(crateCount++, this.proxy.matrix);
         }
 
@@ -125,6 +142,7 @@ export class RoadsideProps {
     this.debris.count = debrisCount;
     for (const mesh of [this.signs, this.crates, this.debris]) {
       mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
   }

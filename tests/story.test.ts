@@ -22,8 +22,14 @@ describe('story arc, side quests, finale and achievements', () => {
     expect(currentStoryStep(state).id).toBe(4);
 
     const crystal = sites.find(s => s.kind === 'crystalLab')!;
+    state.energy = 10;
+    const denied = interactWithStructure({ x: crystal.x, z: crystal.z + 6, yaw: 0 }, state, DEFAULT_SEED, 0)!;
+    expect(denied.message).toContain('15 enerji');
+    expect(state.kristalSolved).toBe(false);
+    state.energy = 60;
     interactWithStructure({ x: crystal.x, z: crystal.z + 6, yaw: 0 }, state, DEFAULT_SEED, 0);
     expect(state.kristalSolved).toBe(true);
+    expect(state.energy).toBe(45);
 
     const lava = sites.find(s => s.kind === 'lavaCore')!;
     interactWithStructure({ x: lava.x, z: lava.z + 6, yaw: 0 }, state, DEFAULT_SEED, 0);
