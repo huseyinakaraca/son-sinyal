@@ -3,8 +3,10 @@ import { DRIVE_STEP, TOP_SPEED, createRoverState, recoverRoverPose, stepDrive, w
 import { Controls } from './game/input';
 import { readCheckpoint, writeCheckpoint } from './game/save';
 import { GameScene } from './render/scene';
-import { NearbyObstacles } from './world/obstacles';
-import { CARGO_CAPACITY, FULL, RESOURCE_NAMES, ResourceField, collectNearby, drivePower, stepSupplies } from './game/supplies';
+import { NearbyObstacles, RELAYS } from './world/obstacles';
+import { CARGO_CAPACITY, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, stepSupplies } from './game/supplies';
+import { discoverRelay, repairRelay } from './game/mission';
+import { Radar } from './radar';
 
 const DIRECTIONS = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 
@@ -32,6 +34,7 @@ function start(): void {
   const drawn = { ...rover };
   const scene = new GameScene(document.querySelector<HTMLElement>('#viewport')!, seed);
   const controls = new Controls(scene.canvas, (dx, dy) => scene.orbit(dx, dy));
+  const radar = new Radar();
   const drive: DriveInput = { throttle: 0, steer: 0 };
   const poweredDrive: DriveInput = { throttle: 0, steer: 0 };
   const energy = document.querySelector<HTMLMeterElement>('#energy')!;
@@ -41,6 +44,7 @@ function start(): void {
   const cargo = document.querySelector('#cargo-size')!;
   const counts = document.querySelectorAll('[data-cargo]');
   const status = document.querySelector('#supply-status')!;
+  const unload = document.querySelector<HTMLButtonElement>('#make-room')!;
   let pickupMessage = '';
   let pickupUntil = 0;
 
@@ -53,16 +57,19 @@ function start(): void {
   const coordinateZ = document.querySelector<HTMLElement>('#coordinate-z')!;
 
   const updateTelemetry = (now: number) => {
+    radar.update(rover, supplies, resources.sites);
     energy.value = supplies.energy;
     durability.value = supplies.durability;
     energyText.textContent = `%${Math.ceil(supplies.energy)}`;
     durabilityText.textContent = `%${Math.ceil(supplies.durability)}`;
-    cargo.textContent = `${supplies.collected.size}/${CARGO_CAPACITY}`;
+    cargo.textContent = `${cargoSize(supplies)}/${CARGO_CAPACITY}`;
+    unload.hidden = cargoSize(supplies) < CARGO_CAPACITY || Boolean(supplies.cargo[0] && supplies.cargo[2]) || supplies.repaired.size === RELAYS.length;
+    if (!unload.hidden) unload.textContent = RESOURCE_NAMES[supplies.cargo[1] ? 1 : supplies.cargo[0] ? 0 : 2] + ' bırak';
     counts.forEach((count, kind) => { count.textContent = String(supplies.cargo[kind]); });
     const message = now < pickupUntil ? pickupMessage
       : supplies.energy < 4 && drive.throttle !== 0 ? 'Şarj için gazı bırak'
       : supplies.energy < FULL && drive.throttle === 0 ? 'Güneş enerjisiyle şarj'
-      : supplies.collected.size === CARGO_CAPACITY ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
+      : cargoSize(supplies) === CARGO_CAPACITY ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
     if (status.textContent !== message) status.textContent = message;
     const degrees = (Math.round(-rover.yaw * 180 / Math.PI) + 360) % 360;
     speed.textContent = String(Math.round(Math.abs(rover.speed) * 3.6)).padStart(2, '0');
@@ -74,6 +81,22 @@ function start(): void {
   };
 
   const checkpoint = () => writeCheckpoint(storage, seed, rover, supplies);
+  unload.addEventListener('click', () => {
+    if (makeRoom(supplies, resources.sites, rover) === undefined) return;
+    checkpoint();
+    updateTelemetry(performance.now());
+  });
+  const repair = () => {
+    if (!repairRelay(rover, supplies)) return;
+    checkpoint();
+    pickupMessage = 'Kule aktif · Sinyal alındı';
+    pickupUntil = performance.now() + 2400;
+    updateTelemetry(performance.now());
+  };
+  radar.button.addEventListener('click', repair);
+  window.addEventListener('keydown', event => {
+    if (event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
+  });
   window.addEventListener('pagehide', checkpoint);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) checkpoint();
@@ -96,11 +119,12 @@ function start(): void {
       stepSupplies(supplies, drive.throttle, impact, DRIVE_STEP);
       resources.update(rover.x, rover.z);
       const pickup = collectNearby(supplies, resources.sites, rover);
+      const discovered = discoverRelay(rover, supplies);
       if (pickup) {
         pickupMessage = `+1 ${RESOURCE_NAMES[pickup.kind]}`;
         pickupUntil = now + 2000;
         checkpoint();
-      } else if (impact > 3) {
+      } else if (impact > 3 || discovered) {
         checkpoint();
       }
       accumulator -= DRIVE_STEP;
@@ -113,7 +137,7 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);

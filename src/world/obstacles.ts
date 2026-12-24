@@ -26,6 +26,12 @@ export interface Rock extends CircleFootprint {
 export type Footprint = CircleFootprint | BoxFootprint;
 
 export const RELAY_BASE: BoxFootprint = { x: RELAY_X, z: RELAY_Z, halfWidth: 3.4, halfDepth: 2.65 };
+export const RELAYS = [
+  { ...RELAY_BASE, id: 'kizil', name: 'Kızıl Röle' },
+  { ...RELAY_BASE, id: 'kuzey', name: 'Kuzey Rölesi', x: trailCenter(-255), z: -255 },
+  { ...RELAY_BASE, id: 'guney', name: 'Güney Rölesi', x: trailCenter(166), z: 166 },
+];
+export type Relay = typeof RELAYS[number];
 
 export function rocksInChunk(chunkX: number, chunkZ: number, seed: number): Rock[] {
   const rocks: Rock[] = [];
@@ -63,6 +69,6 @@ export class NearbyObstacles {
       }
     }
     this.footprints.length = 0;
-    this.footprints.push(RELAY_BASE, ...this.rocks);
+    this.footprints.push(...RELAYS, ...this.rocks);
   }
 }

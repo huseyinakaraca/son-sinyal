@@ -1,5 +1,5 @@
-import { Group, Vector3 } from 'three';
-import { RELAY_BASE } from '../world/obstacles';
+import { Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { RELAY_BASE, type Relay } from '../world/obstacles';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
 
@@ -109,10 +109,14 @@ function reflector(): Group {
   return group;
 }
 
-export function createRelay(seed: number): Group {
+export function createRelay(seed: number, site: Relay): Group {
   const tower = new Group();
-  const { x, z } = RELAY_BASE;
+  const { x, z } = site;
   tower.position.set(x, groundHeight(x, z, seed), z);
   tower.add(foundation(), mast(), reflector());
+  const signal = new MeshBasicMaterial({ color: p.orange, toneMapped: false });
+  tower.traverse(part => {
+    if (part instanceof Mesh && part.material instanceof MeshBasicMaterial) part.material = signal;
+  });
   return tower;
 }

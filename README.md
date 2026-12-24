@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.2.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'ü keşfet, enerjini yönet ve sınırlı kargo alanına metal, enerji kristali ve elektronik parça topla.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla ve üç iletişim kulesini yeniden devreye al.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -19,10 +19,12 @@ Vite'ın gösterdiği yerel adresi aç. Telefonda denemek için bilgisayar ve te
 
 ## Oynanış
 
-- Röleyi yön işareti olarak kullan. Yol üzerinde ilk üç kaynak türünü bulabilirsin. Bir kaynağa yaklaşık 2,4 metre yaklaşınca araç onu otomatik olarak toplar. Envanter toplam **18 birim** alır.
+- **İlk sinyal** görevinde bir kuleye 25 metre yaklaşarak onu keşfet. 9 metre içinde **E** tuşuna bas veya **Onar** düğmesine dokun. Her onarım **1 metal ve 1 elektronik parça** tüketir. Kule ışıkları turuncudan turkuaza döner.
+- Radarın üstü aracın ileri yönünü gösterir. 60 metre içindeki kareler envanter renkleriyle eşleşen kaynakları, turuncu ve turkuaz işaretler arızalı ve aktif kuleleri gösterir. Menzil dışındaki en yakın arızalı kuleyi çemberin kenarındaki okla takip et. Hedef panelindeki açı kuzeyden saat yönünde ölçülür.
+- İlk üç kaynak türü başlangıcın kuzeyindeki yol üzerindedir. Bir kaynağa yaklaşık 2,4 metre yaklaşınca araç onu otomatik olarak toplar. Envanter **18 birim** alır. Onarım malzemesi eksikken envanter dolarsa **Bırak** düğmesi fazla kaynağı ilk konumuna geri koyar.
 - Gaz veya geri komutu enerji tüketir. Pedalı bırakınca güneş panelleri aküyü şarj eder. Enerji azaldıkça araç yavaşlar.
 - Sert kaya ve röle çarpışmaları dayanıklılığı düşürür. Hasarlı araç daha yavaş hareket eder.
-- HUD enerji, dayanıklılık, kargo kapasitesi ve her kaynak türünün miktarını gösterir. Konum, yön, enerji, dayanıklılık ve toplanan kaynaklar tarayıcıda otomatik kaydedilir. Önceki sürümden kalan konum kayıtları v0.2 ile açılır.
+- HUD enerji, dayanıklılık, envanter ve görev ilerlemesini gösterir. Konum, yön, enerji, dayanıklılık, toplanan kaynaklar, keşif adımı ve onarılan kuleler aynı tarayıcıda otomatik kaydedilir. v0.1 ve v0.2 kayıtları ilk kayıtta v0.3 biçimine geçer.
 
 ## Kontroller
 
@@ -32,6 +34,7 @@ Vite'ın gösterdiği yerel adresi aç. Telefonda denemek için bilgisayar ve te
 | Direksiyon | `A` ve `D` veya sol ve sağ oklar | Soldaki yön düğmelerini gazla birlikte kullan |
 | Kamerayı döndür | Sahneyi fareyle sürükle | Sahneyi parmağınla sürükle |
 | Kamerayı ortala | Sağ üstteki kamera düğmesi | Sağ üstteki hedef simgesi |
+| Kule onarımı | 9 m içinde `E` | Kuleye yaklaşınca görünen **Onar** düğmesi |
 
 ## Teknik mimari
 
@@ -48,9 +51,9 @@ npm run build
 npm run preview
 ```
 
-`npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
+`npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.2.0 üretim çıktısı dört dosyada **537.770 bayt (537,8 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **141.949 bayt (141,9 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.3.0 üretim çıktısı dört dosyada **544.707 bayt (544,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **144.402 bayt (144,4 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { cameraLimit } from '../game/camera';
 import { wrapAngle, type RoverState } from '../game/drive';
-import type { Rock } from '../world/obstacles';
+import { RELAYS, type Rock } from '../world/obstacles';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
@@ -25,6 +25,8 @@ export class GameScene {
   private readonly chunks: TerrainChunks;
   private readonly dust: DustTrail;
   private readonly relayBounds: Box3[] = [];
+  private readonly relays: Group[];
+  private activeCount = -1;
   private readonly rover: RoverModel;
   private readonly resources: ResourceModels;
   private readonly sky: Mesh;
@@ -74,13 +76,16 @@ export class GameScene {
     this.sun.shadow.bias = -0.00018;
 
     const terrain = new Group();
-    const relay = createRelay(seed);
-    relay.updateMatrixWorld(true);
-    relay.traverse((part) => {
-      if (part instanceof Mesh) this.relayBounds.push(new Box3().setFromObject(part));
+    this.relays = RELAYS.map(site => {
+      const relay = createRelay(seed, site);
+      relay.updateMatrixWorld(true);
+      relay.traverse(part => {
+        if (part instanceof Mesh) this.relayBounds.push(new Box3().setFromObject(part));
+      });
+      return relay;
     });
     this.dust = new DustTrail(compact ? 32 : 48, seed);
-    this.scene.add(terrain, this.sky, this.rover.group, relay, this.dust.points);
+    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, this.dust.points);
     this.chunks = new TerrainChunks(terrain, seed, compact ? 2 : 3);
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1);
@@ -107,7 +112,21 @@ export class GameScene {
     this.orbitPitch = 0.39;
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>): void {
+    if (this.activeCount !== repaired.size) {
+      this.activeCount = repaired.size;
+      this.relays.forEach((relay, i) => {
+        const active = repaired.has(RELAYS[i].id);
+        relay.traverse(part => {
+          if (part instanceof Mesh && part.material.isMeshBasicMaterial) part.material.color.setHex(active ? 0x66ffda : 0xff691b);
+        });
+      });
+    }
+    for (const relay of this.relays) {
+      const dx = relay.position.x - rover.x;
+      const dz = relay.position.z - rover.z;
+      relay.visible = dx * dx + dz * dz < (this.scene.fog instanceof Fog ? this.scene.fog.far + 16 : this.camera.far) ** 2;
+    }
     this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);
     this.rover.update(rover, this.seed, dt);

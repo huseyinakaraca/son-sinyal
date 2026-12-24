@@ -27,7 +27,7 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 - **Arazi.** Seed ve dünya koordinatlarından yükseklik hesaplanır. Sürüş ve görsel yüzey aynı üçgen enterpolasyonunu kullanır. Araç çevresinde sabit boyutlu parça havuzu bulunur. Kaya örnekleri GPU instancing ile çizilir.
 - **Simülasyon.** Araç durumunu ve girdi örneklerini saf TypeScript yönetir. Simülasyon sabit adımlarla ilerler. Three.js araç, arazi ve takip kamerasını çizer.
 - **Girdiler.** Klavyedeki WASD veya yön tuşları ile mobil gaz, geri ve yön düğmeleri aynı komutları üretir. Sahneyi sürüklemek kamerayı aracın çevresinde döndürür.
-- **Kayıt.** Sürümlü LocalStorage verisi seed, konum ve yönü tutar. Daha sonraki sürümlerde envanter, araç modülleri ve kule durumları aynı kayıt modeline eklenir.
+- **Kayıt.** Sürümlü LocalStorage verisi seed, konum, yön, enerji, dayanıklılık, toplanan kaynak kimlikleri, ilk keşif adımı ve onarılan kule kimliklerini tutar. Envanter yüklenirken her onarımın bedeli bir kez düşülür.
 - **Dağıtım.** Vite çıktısı statik sunucuda çalışır. Özgün düşük poligonlu modeller ve yüzey renkleri kodla üretilir. Sıkıştırılmamış çıktı için üst sınır 2 MB'dir. Sıkıştırılmış aktarım boyutu ayrıca ölçülür.
 - **Doğrulama.** Vitest ile seed kararlılığı, parça sınırları, sürüş, girdi ve kayıt davranışı kontrol edilir. Derleme ve tarayıcı sürüşü her oynanabilir aşamada doğrulanır.
 
@@ -39,7 +39,7 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.1.1 | Kaya çarpışmaları, kamera engel çözümü, kademeli sürüş, araziye uyumlu tekerlekler ve toz izi |
 | v0.1.2 | Altı tekerlekli zırhlı araç, görünür bağımsız süspansiyon, modül yuvaları, çanak antenli röle ve katmanlı çöl manzarası |
 | v0.2 | Enerji ve güneş şarjı, çarpışma hasarı, üç kaynak türü, kapasiteli envanter ve otomatik kayıt |
-| v0.3 | Kule onarımı, bağlı dört biyom, gündüz-gece döngüsü ve kum fırtınaları |
+| v0.3 | Kaynak radarı, üç iletişim kulesi, metal ve elektronik parçayla onarım, İlk sinyal görevi ve ilerleme kaydı |
 | v0.4 | Drone devriyeleri, savunma modülleri ve oynanış dengesi |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

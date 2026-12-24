@@ -203,6 +203,31 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .cargo-counts dt:nth-of-type(3)::before { background: #d2a1ff; }
 #supply-status { margin: 8px 0 0; min-height: 1.25em; color: var(--accent); font-size: 11px; }
 
+.navigation {
+  position: absolute;
+  right: var(--right);
+  top: calc(var(--top) + 67px);
+  width: 204px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#make-room { pointer-events: auto; background: #415048; border: 1px solid #fde6c440; min-height: 40px; width: 100%; margin-top: 5px; touch-action: manipulation; cursor: pointer; }
+.scan { position: relative; width: 124px; background: #122622e8; border: 1px solid #ffedc774; border-radius: 50%; }
+#radar { width: 100%; display: block; }
+.scan span { position: absolute; bottom: 11%; width: 100%; text-align: center; color: #f7e2bc; font-size: 10px; }
+.objective-info { background: #202b28eb; width: 100%; padding: 11px; border: 1px solid #fde6c440; border-right: 2px solid var(--accent); }
+.objective-line { display: flex; justify-content: space-between; color: var(--accent); gap: 4px; }
+#relay-name { margin-top: 6px; font-size: 14px; font-weight: 650; }
+#relay-location { color: #8ae2d3; margin-top: 2px; }
+#repair-hint { margin-top: 6px; color: var(--muted); }
+#repair { pointer-events: auto; touch-action: manipulation; cursor: pointer; width: 100%; margin-top: 7px; min-height: 44px; color: #192923; background: var(--accent); border: 0; font-weight: 700; }
+#repair:disabled { background: #44554e; color: #e6ded0; cursor: default; }
+#repair kbd { margin-left: 5px; border-color: currentColor; background: transparent; }
+
 @media (any-pointer: coarse), (max-width: 720px) {
   .touch-controls { display: flex; }
   .keyboard-guide { display: none; }
@@ -210,6 +235,11 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   .camera-label { display: none; }
   .camera-button { justify-content: center; width: 44px; }
   .supplies { top: calc(var(--top) + 51px); width: 158px; padding: 8px; font-size: 11px; }
+  .navigation { top: calc(var(--top) + 51px); width: 154px; font-size: 11px; gap: 5px; }
+  .scan { width: 94px; }
+  .objective-info { padding: 7px; }
+  #relay-name { font-size: 12px; }
+  #repair kbd { display: none; }
 }
 
 @media (max-width: 560px) {
@@ -227,4 +257,13 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 @media (max-height: 420px) and (orientation: landscape) {
   :root { --inset: 13px; }
   .instrument { right: calc(var(--right) + 68px); bottom: var(--bottom); width: 136px; }
+  .navigation { width: 242px; grid-template-columns: 84px 1fr; align-items: start; }
+  .scan { width: 84px; }
+  .supplies { padding: 6px; }
+  .cargo-counts { row-gap: 1px; }
+}
+
+@media (max-width: 355px) {
+  .supplies, .navigation { width: calc(50% - 19px); }
+  .objective-line { flex-wrap: wrap; }
 }

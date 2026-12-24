@@ -21,6 +21,20 @@
         </div>
       </header>
 
+      <section class="navigation" aria-label="Radar ve görev takibi">
+        <div class="scan">
+          <canvas id="radar" width="200" height="200" aria-label="Araç yönüne göre kaynak ve kule radarı"></canvas>
+          <span>60 m</span>
+        </div>
+        <div class="objective-info">
+          <div class="objective-line"><strong id="objective">İlk sinyal · Keşfet</strong><span id="relay-progress" aria-label="Aktif kuleler"></span></div>
+          <div id="relay-name"></div>
+          <div id="relay-location"></div>
+          <div id="repair-hint"></div>
+          <button id="repair" type="button" hidden>Onar <kbd>E</kbd></button>
+        </div>
+      </section>
+
       <section class="supplies" aria-label="Araç sistemleri ve envanter">
         <label class="supply-level"><span>Enerji</span><span id="energy-value">%100</span><meter id="energy" min="0" max="100" low="20" optimum="100" value="100"></meter></label>
         <label class="supply-level"><span>Dayanıklılık</span><span id="durability-value">%100</span><meter id="durability" min="0" max="100" low="25" optimum="100" value="100"></meter></label>
@@ -31,6 +45,7 @@
           <dt>Elektronik parça</dt><dd data-cargo>0</dd>
         </dl>
         <p id="supply-status" role="status">Toplamak için kaynağa yaklaş</p>
+        <button id="make-room" type="button" hidden>Yer aç</button>
       </section>
 
       <div class="heading" aria-label="Araç yönü">

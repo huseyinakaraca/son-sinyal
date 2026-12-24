@@ -1,5 +1,5 @@
 import { CHUNK_SIZE, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../world/terrain';
-import { RELAY_BASE, rocksInChunk } from '../world/obstacles';
+import { RELAYS, rocksInChunk } from '../world/obstacles';
 import type { DriveInput, Pose } from './drive';
 
 export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
@@ -14,6 +14,8 @@ export interface SupplyState {
   durability: number;
   collected: Set<number>;
   cargo: number[];
+  repaired: Set<string>;
+  discovered: boolean;
 }
 
 export interface Resource {
@@ -23,11 +25,35 @@ export interface Resource {
   z: number;
 }
 
-export function createSupplies(energy = FULL, durability = FULL, collected: Iterable<number> = []): SupplyState {
+export function createSupplies(energy = FULL, durability = FULL, collected: Iterable<number> = [], repaired: Iterable<string> = [], discovered = false): SupplyState {
   const cargo = RESOURCE_NAMES.map(() => 0);
   const ids = new Set(collected);
   for (const id of ids) cargo[id % RESOURCE_NAMES.length]++;
-  return { energy, durability, collected: ids, cargo };
+  const restored = new Set<string>();
+  for (const id of repaired) {
+    if (!RELAYS.some(relay => relay.id === id) || restored.has(id) || !cargo[0] || !cargo[2]) continue;
+    restored.add(id);
+    cargo[0]--;
+    cargo[2]--;
+  }
+  return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0 };
+}
+
+export function cargoSize(state: SupplyState): number {
+  return state.cargo[0] + state.cargo[1] + state.cargo[2];
+}
+
+// A full v0.2 hold can contain only crystals. Return one surplus item to its site.
+export function makeRoom(state: SupplyState, sites: readonly Resource[], pose: Pose): number | undefined {
+  if (cargoSize(state) < CARGO_CAPACITY || (state.cargo[0] && state.cargo[2])) return;
+  const kind = state.cargo[1] ? 1 : state.cargo[0] ? 0 : 2;
+  for (const id of state.collected) {
+    if (id % RESOURCE_NAMES.length !== kind) continue;
+    if (sites.some(site => site.id === id && Math.hypot(site.x - pose.x, site.z - pose.z) <= 2.4)) continue;
+    state.collected.delete(id);
+    state.cargo[kind]--;
+    return kind;
+  }
 }
 
 export function drivePower(state: SupplyState, drive: DriveInput, output: DriveInput): void {
@@ -44,7 +70,7 @@ export function stepSupplies(state: SupplyState, throttle: number, impact: numbe
 }
 
 export function collectNearby(state: SupplyState, sites: readonly Resource[], pose: Pose): Resource | undefined {
-  if (state.collected.size >= CARGO_CAPACITY) return;
+  if (cargoSize(state) >= CARGO_CAPACITY) return;
   for (const site of sites) {
     const dx = site.x - pose.x;
     const dz = site.z - pose.z;
@@ -91,8 +117,8 @@ export class ResourceField {
         const x = starter ? 0.65 : cx * CHUNK_SIZE + 8 + 48 * coordinateRandom(cx, cz, key);
         const z = starter ? -12 - kind * 9 : cz * CHUNK_SIZE + 8 + 48 * coordinateRandom(cx, cz, key + 1);
         if (rocks.some(rock => Math.hypot(x - rock.x, z - rock.z) < rock.radius + 0.9)) continue;
-        if (Math.abs(x - RELAY_BASE.x) < RELAY_BASE.halfWidth + 1 &&
-            Math.abs(z - RELAY_BASE.z) < RELAY_BASE.halfDepth + 1) continue;
+        if (RELAYS.some(base => Math.abs(x - base.x) < base.halfWidth + 1 &&
+            Math.abs(z - base.z) < base.halfDepth + 1)) continue;
         sites.push({ x, z, id: firstId + kind, kind });
         break;
       }
