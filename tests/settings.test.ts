@@ -16,23 +16,23 @@ function memory() {
 describe('menu settings', () => {
   it('defaults to high quality, auto-defense enabled and persists valid choices including audio', () => {
     const storage = memory();
-    expect(readSettings(storage)).toEqual({ quality: 'high', autoDefense: true, audio: DEFAULT_AUDIO_SETTINGS });
+    expect(readSettings(storage)).toEqual({ quality: 'high', autoDefense: true, cameraShake: true, audio: DEFAULT_AUDIO_SETTINGS });
     const customAudio = { master: 0.4, sfx: 0.5, ambience: 0.2, muted: true };
-    writeSettings(storage, { quality: 'low', autoDefense: false, audio: customAudio });
-    expect(readSettings(storage)).toEqual({ quality: 'low', autoDefense: false, audio: customAudio });
+    writeSettings(storage, { quality: 'low', autoDefense: false, cameraShake: false, audio: customAudio });
+    expect(readSettings(storage)).toEqual({ quality: 'low', autoDefense: false, cameraShake: false, audio: customAudio });
     storage.setItem('son-sinyal:settings', '{"quality":"low"}');
-    expect(readSettings(storage)).toEqual({ quality: 'low', autoDefense: true, audio: DEFAULT_AUDIO_SETTINGS });
+    expect(readSettings(storage)).toEqual({ quality: 'low', autoDefense: true, cameraShake: true, audio: DEFAULT_AUDIO_SETTINGS });
   });
 
   it('ignores corrupt values and blocked storage', () => {
     for (const raw of ['bad json', 'null', '{"quality":"ultra"}']) {
       expect(readSettings({ getItem: () => raw, setItem: () => {} })).toEqual({
-        quality: 'high', autoDefense: true, audio: DEFAULT_AUDIO_SETTINGS,
+        quality: 'high', autoDefense: true, cameraShake: true, audio: DEFAULT_AUDIO_SETTINGS,
       });
     }
     const blocked = { getItem: () => { throw new Error('off'); }, setItem: () => { throw new Error('off'); } };
-    expect(readSettings(blocked)).toEqual({ quality: 'high', autoDefense: true, audio: DEFAULT_AUDIO_SETTINGS });
-    expect(() => writeSettings(blocked, { quality: 'low', autoDefense: false, audio: DEFAULT_AUDIO_SETTINGS })).not.toThrow();
+    expect(readSettings(blocked)).toEqual({ quality: 'high', autoDefense: true, cameraShake: true, audio: DEFAULT_AUDIO_SETTINGS });
+    expect(() => writeSettings(blocked, { quality: 'low', autoDefense: false, cameraShake: false, audio: DEFAULT_AUDIO_SETTINGS })).not.toThrow();
   });
 });
 

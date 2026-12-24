@@ -47,6 +47,10 @@ export interface Enemy {
   nextPod: 0 | 1;
   strafeDir: 1 | -1;
   hitFlash: number;
+  telegraphTimer: number;
+  phase: 1 | 2;
+  shieldActive: boolean;
+  shieldTimer: number;
 }
 
 export interface Projectile {
@@ -256,6 +260,10 @@ export function createCombatState(seed: number, defeatedIds: ReadonlySet<string>
       nextPod: 0,
       strafeDir: spawnIndex % 2 === 0 ? 1 : -1,
       hitFlash: 0,
+      telegraphTimer: 0,
+      phase: 1,
+      shieldActive: false,
+      shieldTimer: 4.5,
     };
   });
 
@@ -591,6 +599,19 @@ export function stepCombat(
   for (const enemy of combat.enemies) {
     if (!enemy.alive) continue;
     enemy.hitFlash = Math.max(0, enemy.hitFlash - dt * 5);
+    enemy.telegraphTimer = Math.max(0, enemy.telegraphTimer - dt);
+    if (enemy.kind === 'boss') {
+      enemy.phase = enemy.hp <= enemy.maxHp * 0.5 ? 2 : 1;
+      if (enemy.phase === 2) {
+        enemy.shieldTimer -= dt;
+        if (enemy.shieldTimer <= 0) {
+          enemy.shieldActive = !enemy.shieldActive;
+          enemy.shieldTimer = enemy.shieldActive ? 3.5 : 5.0;
+        }
+      } else {
+        enemy.shieldActive = false;
+      }
+    }
     const dRoverX = rover.x - enemy.x;
     const dRoverZ = rover.z - enemy.z;
     const distToRoverSq = dRoverX * dRoverX + dRoverZ * dRoverZ;
@@ -680,6 +701,9 @@ export function stepCombat(
       targetVz = (nz * radialBias + nx * enemy.strafeDir * strafeSpeed) * spec.speed;
       desiredFacing = Math.atan2(-dRoverX, -dRoverZ);
 
+      if (enemy.fireCooldown <= 0.45 && enemy.fireCooldown > 0 && canSeePlayer && (enemy.kind === 'guardian' || enemy.kind === 'boss')) {
+        enemy.telegraphTimer = Math.max(enemy.telegraphTimer, 0.25);
+      }
       if (enemy.fireCooldown <= 0 && canSeePlayer && supplies.durability > 0) {
         const rightX = Math.cos(enemy.yaw);
         const rightZ = -Math.sin(enemy.yaw);
@@ -696,25 +720,29 @@ export function stepCombat(
         const aimLen = Math.hypot(aimX, aimY, aimZ);
         if (aimLen > 0.1) {
           const speed = spec.projectileSpeed;
-          const spread = ((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035;
-          const cosS = Math.cos(spread);
-          const sinS = Math.sin(spread);
           const dirX = aimX / aimLen;
           const dirY = aimY / aimLen;
           const dirZ = aimZ / aimLen;
-          spawnProjectile(
-            combat,
-            false,
-            muzzleX,
-            muzzleY,
-            muzzleZ,
-            (dirX * cosS - dirZ * sinS) * speed,
-            dirY * speed,
-            (dirX * sinS + dirZ * cosS) * speed,
-            spec.damage,
-            spec.projectileLife,
-          );
-          enemy.fireCooldown = spec.fireCooldown;
+          const angles = enemy.kind === 'boss'
+            ? (enemy.phase === 2 ? [-0.12, 0, 0.12] : [((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035])
+            : [((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035];
+          for (const spread of angles) {
+            const cosS = Math.cos(spread);
+            const sinS = Math.sin(spread);
+            spawnProjectile(
+              combat,
+              false,
+              muzzleX,
+              muzzleY,
+              muzzleZ,
+              (dirX * cosS - dirZ * sinS) * speed,
+              dirY * speed,
+              (dirX * sinS + dirZ * cosS) * speed,
+              spec.damage,
+              spec.projectileLife,
+            );
+          }
+          enemy.fireCooldown = enemy.kind === 'boss' && enemy.phase === 2 ? spec.fireCooldown * 0.82 : spec.fireCooldown;
           enemy.nextPod = enemy.nextPod === 0 ? 1 : 0;
           combat.events.push({ type: 'shot', fromPlayer: false, x: muzzleX, y: muzzleY, z: muzzleZ });
         }
@@ -770,7 +798,8 @@ export function stepCombat(
         const hitR = enemy.radius + 0.55;
         if (segmentDistSqToPoint(prevX, prevY, prevZ, p.x, p.y, p.z, enemy.x, enemy.y, enemy.z) <= hitR * hitR) {
           p.active = false;
-          enemy.hp = Math.max(0, enemy.hp - p.damage);
+          const appliedDamage = enemy.shieldActive ? p.damage * 0.25 : p.damage;
+          enemy.hp = Math.max(0, enemy.hp - appliedDamage);
           enemy.hitFlash = 1;
           if (enemy.ai === 'patrol' || enemy.ai === 'return') {
             enemy.ai = 'alert';

@@ -350,4 +350,29 @@ describe('v0.4.1 auto-defense, lead targeting and reaction timing', () => {
     }
     expect(enemyShotAt).toBeGreaterThanOrEqual(ENEMY_CONFIG.scout.alertDuration + ENEMY_CONFIG.scout.attackWarmup - 0.05);
   });
+
+  it('populates biome drone patrols and drives Final Guardian 2-phase shield & 3-bolt salvo', () => {
+    expect(ENEMY_SPAWNS.some(s => s.id === 'scout-kristal')).toBe(true);
+    expect(ENEMY_SPAWNS.some(s => s.id === 'guardian-kara')).toBe(true);
+    expect(ENEMY_SPAWNS.some(s => s.id === 'scout-kuzey')).toBe(true);
+
+    const combat = createCombatState(DEFAULT_SEED);
+    const boss = combat.enemies.find(e => e.id === 'boss-1')!;
+    boss.x = 0;
+    boss.z = -62;
+    boss.y = groundHeight(0, -62, DEFAULT_SEED) + 3.4;
+    boss.homeX = 0;
+    boss.homeZ = -62;
+    boss.ai = 'attack';
+    boss.hp = boss.maxHp * 0.45;
+    boss.shieldTimer = 0.01;
+    boss.fireCooldown = 0;
+
+    const rover = { x: 0, z: -40, yaw: 0 };
+    const supplies = createSupplies(100, 100);
+    stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false);
+    expect(boss.phase).toBe(2);
+    expect(boss.shieldActive).toBe(true);
+    expect(combat.projectiles.filter(p => p.active && !p.fromPlayer).length).toBeGreaterThanOrEqual(3);
+  });
 });

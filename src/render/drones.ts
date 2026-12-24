@@ -154,10 +154,49 @@ function buildGuardian(): DroneBuild {
   return { hull, lights, pods, rotors };
 }
 
+function buildBoss(): DroneBuild {
+  const hull = new Parts();
+  const lights = new Parts();
+  const rotors: RotorSpec[] = [];
+  // Heavy angular command dreadnought hull.
+  hull.armor(0, [p.graphite, 0x262133, p.joint], [
+    [-0.6, 0.9, -1.6, 1.5, 0.35],
+    [-0.15, 1.45, -2.0, 1.8, 0.45],
+    [0.45, 1.55, -1.8, 1.65, 0.45],
+    [0.95, 1.0, -1.2, 1.25, 0.35],
+  ]);
+  // Dorsal shield emitter crown.
+  hull.tube(p.graphite, [0, 0.92, 0], [0, 1.38, 0], 0.92, 0.65, 8);
+  hull.tube(p.orange, [0, 1.38, 0], [0, 1.56, 0], 0.72, 0.56, 8);
+  lights.tube(0xff3a2e, [0, 1.56, 0], [0, 1.78, 0], 0.48, 0.24, 8);
+  // Swept command visor & violet-crimson core eyes.
+  hull.box(p.black, [0, 0.22, -2.02], [1.9, 0.48, 0.16]);
+  lights.box(0xff3524, [0, 0.22, -2.12], [1.55, 0.14, 0.04]);
+  lights.box(0xc968ff, [0, 0.44, -2.08], [0.72, 0.07, 0.04]);
+  // 6 heavy ducted rotors (front, mid, rear flanks).
+  const pods: Mesh[] = [];
+  for (const s of [-1, 1]) {
+    hull.box(p.steel, [s * 1.65, 0.2, -0.1], [0.75, 0.34, 2.5]);
+    hull.box(p.orange, [s * 1.98, 0.2, -0.1], [0.1, 0.2, 1.9]);
+    for (const d of [-1.4, 0, 1.4]) {
+      const pod: Point = [s * 2.25, 0.52, d];
+      hull.tube(p.steel, [s * 1.3, 0.3, d * 0.65], pod, 0.12, 0.09, 6);
+      duct(hull, pod, 0.62, 0.53, 0.14);
+      lights.box(0xff3524, [pod[0] + s * 0.64, 0.52, pod[2]], [0.04, 0.08, 0.16]);
+      rotors.push({ at: [pod[0], 0.56, pod[2]], radius: 0.5, blades: 4, direction: s * (d >= 0 ? 1 : -1) > 0 ? 1 : -1 });
+    }
+    const w = weaponModule(s, lights);
+    w.scale.setScalar(1.38);
+    w.position.set(s * 0.06, -0.08, -0.18);
+    pods.push(w);
+  }
+  return { hull, lights, pods, rotors };
+}
+
 const SPECS = {
   scout: { build: buildScout, spin: 46, bob: 0.07, rate: 1.7, sway: 0.05, pulse: 4.2, hover: 1.9 },
   guardian: { build: buildGuardian, spin: 27, bob: 0.045, rate: 1.1, sway: 0.022, pulse: 2.3, hover: 2.15 },
-  boss: { build: buildGuardian, spin: 34, bob: 0.06, rate: 1.3, sway: 0.028, pulse: 3.4, hover: 3.2 },
+  boss: { build: buildBoss, spin: 34, bob: 0.08, rate: 1.2, sway: 0.03, pulse: 3.8, hover: 3.4 },
 } as const;
 
 const BAR_BG_GEO = new PlaneGeometry(1.65, 0.2);
@@ -178,6 +217,7 @@ export class DroneModel {
   private readonly healthFill: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly reticle: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly nightGlow: Mesh<SphereGeometry, MeshBasicMaterial>;
+  private readonly shieldBubble?: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly barColor = new Color();
   private readonly directions: number[] = [];
   private time = 0;
@@ -230,7 +270,21 @@ export class DroneModel {
     this.nightGlow.visible = false;
 
     this.group.add(this.body, this.nightGlow, this.reticle, this.healthGroup);
-    if (kind === 'boss') this.body.scale.setScalar(1.42);
+    if (kind === 'boss') {
+      this.shieldBubble = new Mesh(
+        new SphereGeometry(3.2, 16, 12),
+        new MeshBasicMaterial({
+          color: 0x66e8ff,
+          toneMapped: false,
+          transparent: true,
+          opacity: 0.22,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      this.shieldBubble.visible = false;
+      this.group.add(this.shieldBubble);
+    }
   }
 
   place(x: number, z: number, yaw: number, seed: number): void {
@@ -261,8 +315,16 @@ export class DroneModel {
     const nightBoost = 1 + nightFactor * 1.15;
     if (enemy.hitFlash > 0) {
       this.lamps.color.setRGB(1.8 + enemy.hitFlash * 2.2, 1.0 * enemy.hitFlash, 1.0 * enemy.hitFlash);
+    } else if (enemy.telegraphTimer > 0) {
+      this.lamps.color.setRGB(2.6, 1.4, 0.35);
     } else {
       this.lamps.color.multiplyScalar(nightBoost);
+    }
+    if (this.shieldBubble) {
+      this.shieldBubble.visible = enemy.shieldActive;
+      if (enemy.shieldActive) {
+        this.shieldBubble.material.opacity = 0.16 + 0.1 * Math.sin(this.time * 9);
+      }
     }
     this.nightGlow.visible = nightFactor > 0.08;
     if (this.nightGlow.visible) {

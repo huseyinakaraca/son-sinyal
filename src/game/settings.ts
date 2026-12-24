@@ -5,6 +5,7 @@ export type Quality = 'low' | 'high';
 export interface Settings {
   quality: Quality;
   autoDefense: boolean;
+  cameraShake: boolean;
   audio: AudioSettings;
 }
 
@@ -28,17 +29,18 @@ export function readSettings(storage: SettingsStorage | undefined): Settings {
     const raw = storage?.getItem(SLOT);
     const saved: unknown = raw ? JSON.parse(raw) : undefined;
     if (saved && typeof saved === 'object') {
-      const { quality, autoDefense, audio } = saved as Partial<Settings>;
+      const { quality, autoDefense, cameraShake, audio } = saved as Partial<Settings>;
       return {
         quality: quality === 'low' || quality === 'high' ? quality : 'high',
         autoDefense: typeof autoDefense === 'boolean' ? autoDefense : true,
+        cameraShake: typeof cameraShake === 'boolean' ? cameraShake : true,
         audio: parseAudio(audio),
       };
     }
   } catch {
     // Unreadable settings fall back to the default look.
   }
-  return { quality: 'high', autoDefense: true, audio: { ...DEFAULT_AUDIO_SETTINGS } };
+  return { quality: 'high', autoDefense: true, cameraShake: true, audio: { ...DEFAULT_AUDIO_SETTINGS } };
 }
 
 export function writeSettings(storage: SettingsStorage | undefined, settings: Settings): void {
@@ -46,6 +48,7 @@ export function writeSettings(storage: SettingsStorage | undefined, settings: Se
     storage?.setItem(SLOT, JSON.stringify({
       quality: settings.quality,
       autoDefense: settings.autoDefense,
+      cameraShake: settings.cameraShake,
       audio: settings.audio,
     }));
   } catch {

@@ -14,6 +14,12 @@
       <div id="viewport" class="viewport"></div>
       <div class="vignette" aria-hidden="true"></div>
 
+      <div id="hit-flash" aria-hidden="true"></div>
+      <div id="boss-bar" aria-label="Final Muhafızı durumu" hidden>
+        <div class="boss-header"><span id="boss-title">Final Muhafızı</span><span id="boss-phase">Faz 1</span></div>
+        <div class="boss-track"><span id="boss-fill"></span></div>
+      </div>
+
       <header class="mission">
         <div class="mission-emblem" aria-hidden="true"><i></i><i></i><i></i></div>
         <div>
@@ -210,6 +216,7 @@
             <div class="audio-row"><span>Efektler</span><input id="audio-sfx" type="range" min="0" max="100" value="80"><strong id="audio-sfx-val">80%</strong></div>
             <div class="audio-row"><span>Ambiyans</span><input id="audio-ambience" type="range" min="0" max="100" value="55"><strong id="audio-ambience-val">55%</strong></div>
             <label class="audio-mute"><input id="audio-mute" type="checkbox"><span>Sessize al</span></label>
+            <label class="audio-mute"><input id="camera-shake" type="checkbox" checked><span>Kamera sarsıntısı</span></label>
           </fieldset>
           <div class="dialog-actions"><button id="settings-close" type="button">Kapat</button></div>
         </dialog>

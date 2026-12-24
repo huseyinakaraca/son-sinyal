@@ -81,6 +81,11 @@ function start(): void {
   const biomeLabel = document.querySelector<HTMLElement>('#biome-name')!;
   const waypointEl = document.querySelector<HTMLElement>('#waypoint-readout')!;
   const weatherBanner = document.querySelector<HTMLElement>('#weather-banner')!;
+  const hitFlashEl = document.querySelector<HTMLElement>('#hit-flash')!;
+  const bossBar = document.querySelector<HTMLElement>('#boss-bar')!;
+  const bossPhase = document.querySelector<HTMLElement>('#boss-phase')!;
+  const bossFill = document.querySelector<HTMLElement>('#boss-fill')!;
+  let hitFlashAlpha = 0;
   const powerMode = document.querySelector<HTMLElement>('#power-mode')!;
   const chargePointEl = document.querySelector<HTMLElement>('#charge-point')!;
   const waitDawnButton = document.querySelector<HTMLButtonElement>('#wait-dawn')!;
@@ -134,6 +139,18 @@ function start(): void {
         : shelter === 'safezone'
           ? `${spec.name} · Güvenli alan`
           : weather.phase === 'warning' ? spec.warningText : spec.activeText;
+    }
+    const boss = combat.enemies.find(e => e.id === 'boss-1');
+    const bossNear = boss !== undefined && boss.alive && Math.hypot(boss.x - rover.x, boss.z - rover.z) <= 85;
+    bossBar.hidden = !bossNear;
+    if (bossNear && boss) {
+      bossFill.style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
+      bossBar.classList.toggle('shielded', boss.shieldActive);
+      bossPhase.textContent = boss.shieldActive ? `Faz ${boss.phase} · Kalkan Aktif` : `Faz ${boss.phase}`;
+    }
+    if (hitFlashAlpha > 0.01) {
+      hitFlashAlpha = Math.max(0, hitFlashAlpha - 0.16);
+      hitFlashEl.style.opacity = hitFlashAlpha.toFixed(2);
     }
     const maxE = maxEnergyFor(supplies.upgrades, supplies.modules);
     const maxD = maxDurabilityFor(supplies.upgrades);
@@ -245,6 +262,11 @@ function start(): void {
     autoDefense: () => settings.autoDefense,
     onAutoDefense: enabled => {
       settings.autoDefense = enabled;
+      writeSettings(storage, settings);
+    },
+    cameraShake: () => settings.cameraShake,
+    onCameraShake: enabled => {
+      settings.cameraShake = enabled;
       writeSettings(storage, settings);
     },
     audio: () => settings.audio,
@@ -430,9 +452,14 @@ function start(): void {
         let saveNeeded = false;
         for (const ev of combat.events) {
           if (ev.type === 'shot') audio.play(ev.fromPlayer ? 'turret' : 'drone');
-          else if (ev.type === 'hit' && ev.isPlayer) audio.play('damage');
+          else if (ev.type === 'hit' && ev.isPlayer) {
+            audio.play('damage');
+            hitFlashAlpha = 0.85;
+            if (settings.cameraShake) scene.addShake(0.24);
+          }
           else if (ev.type === 'destroyed') {
             audio.play('drone');
+            if (settings.cameraShake) scene.addShake(ev.kind === 'boss' ? 0.42 : 0.18);
             const label = ev.kind === 'guardian' ? 'Muhafız' : 'Gözcü';
             const lootText = ev.loot.length
               ? ' · +' + ev.loot.map(k => RESOURCE_NAMES[k]).join(', ')

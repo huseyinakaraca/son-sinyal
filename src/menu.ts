@@ -9,6 +9,8 @@ export interface MenuHooks {
   onQuality(quality: Quality): void;
   autoDefense(): boolean;
   onAutoDefense(enabled: boolean): void;
+  cameraShake(): boolean;
+  onCameraShake(enabled: boolean): void;
   audio(): AudioSettings;
   onAudio(next: AudioSettings): void;
   onNewGame(): void;
@@ -27,6 +29,7 @@ export function setupMenu(hooks: MenuHooks) {
   const settings = document.querySelector<HTMLDialogElement>('#settings-dialog')!;
   const radios = root.querySelectorAll<HTMLInputElement>('input[name="quality"]');
   const defenseRadios = root.querySelectorAll<HTMLInputElement>('input[name="autoDefense"]');
+  const shakeInput = root.querySelector<HTMLInputElement>('#camera-shake');
   const masterInput = root.querySelector<HTMLInputElement>('#audio-master')!;
   const sfxInput = root.querySelector<HTMLInputElement>('#audio-sfx')!;
   const ambInput = root.querySelector<HTMLInputElement>('#audio-ambience')!;
@@ -49,6 +52,7 @@ export function setupMenu(hooks: MenuHooks) {
     qualityNote.textContent = `Grafik · ${LABELS[hooks.quality()]} · Oto savunma ${autoOn ? 'açık' : 'kapalı'}`;
     radios.forEach(radio => { radio.checked = radio.value === hooks.quality(); });
     defenseRadios.forEach(radio => { radio.checked = radio.value === (autoOn ? 'on' : 'off'); });
+    if (shakeInput) shakeInput.checked = hooks.cameraShake();
     const a = hooks.audio();
     masterInput.value = String(Math.round(a.master * 100));
     sfxInput.value = String(Math.round(a.sfx * 100));
@@ -104,6 +108,7 @@ export function setupMenu(hooks: MenuHooks) {
     hooks.onAutoDefense(radio.value === 'on');
     refresh();
   }));
+  shakeInput?.addEventListener('change', () => hooks.onCameraShake(shakeInput.checked));
   const pushAudio = () => {
     syncAudioLabels();
     hooks.onAudio({

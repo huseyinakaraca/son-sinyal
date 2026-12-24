@@ -72,6 +72,8 @@ export class GameScene {
   private orbitPitch = 0.39;
   private viewYaw = 0;
   private viewPitch = 0.39;
+  private shakeIntensity = 0;
+  private shakeTime = 0;
   private cameraDistance = 0;
   private cameraPadding = 0.34;
   private firstFrame = true;
@@ -199,6 +201,11 @@ export class GameScene {
   centerCamera(): void {
     this.orbitYaw = 0;
     this.orbitPitch = 0.39;
+  }
+
+  addShake(amount: number): void {
+    if (this.reduced) return;
+    this.shakeIntensity = Math.min(0.45, this.shakeIntensity + amount);
   }
 
   private updateLighting(tick: number, anchor: Vector3): void {
@@ -340,6 +347,12 @@ export class GameScene {
 
     this.firstFrame = false;
     this.cameraTarget.lerp(this.desiredTarget, damping);
+    if (this.shakeIntensity > 0.005) {
+      this.shakeTime += dt * 42;
+      this.camera.position.x += Math.sin(this.shakeTime * 1.1) * this.shakeIntensity;
+      this.camera.position.y += Math.cos(this.shakeTime * 1.4) * this.shakeIntensity * 0.7;
+      this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 1.9);
+    }
     this.camera.lookAt(this.cameraTarget);
     this.sky.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
