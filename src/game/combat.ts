@@ -12,6 +12,7 @@ import {
 } from './combatConfig';
 import { wrapAngle, type Pose } from './drive';
 import { ENERGY_CONFIG } from './energyConfig';
+import { damageTakenMultiplier, turretCostMultiplier, turretDamageBonus } from './upgrades';
 import { grantResource, type SupplyState } from './supplies';
 
 export type EnemyAIState = 'patrol' | 'alert' | 'chase' | 'attack' | 'return';
@@ -545,7 +546,9 @@ export function stepCombat(
   const wantsFire = fireHeld || (autoAllowed && targetHostile && aligned);
 
   // Fire alternating twin barrels if triggered (manually or via auto-defense) and powered.
-  if (wantsFire && turret.cooldown <= 0 && supplies.energy >= TURRET_CONFIG.energyCost && supplies.durability > 0) {
+  const shotCost = TURRET_CONFIG.energyCost * turretCostMultiplier(supplies.upgrades);
+  const shotDamage = TURRET_CONFIG.damage + turretDamageBonus(supplies.upgrades);
+  if (wantsFire && turret.cooldown <= 0 && supplies.energy >= shotCost && supplies.durability > 0) {
     const barrel = turret.nextBarrel;
     const worldYaw = rover.yaw + turret.yaw;
     const firePitch = aligned ? shotPitch : turret.pitch;
@@ -570,10 +573,10 @@ export function stepCombat(
       dirX * TURRET_CONFIG.projectileSpeed,
       dirY * TURRET_CONFIG.projectileSpeed,
       dirZ * TURRET_CONFIG.projectileSpeed,
-      TURRET_CONFIG.damage,
+      shotDamage,
       TURRET_CONFIG.projectileLife,
     )) {
-      supplies.energy = Math.max(0, supplies.energy - TURRET_CONFIG.energyCost);
+      supplies.energy = Math.max(0, supplies.energy - shotCost);
       turret.cooldown = TURRET_CONFIG.fireCooldown;
       turret.recoil[barrel] = 1;
       turret.muzzleFlash[barrel] = 1;
@@ -797,7 +800,8 @@ export function stepCombat(
       const inY = maxY >= roverGroundY - 0.1 && minY <= roverGroundY + 2.9;
       if (inY && segmentDistSqXZ(prevX, prevZ, p.x, p.z, rover.x, rover.z) <= 1.65 * 1.65) {
         p.active = false;
-        supplies.durability = Math.max(0, supplies.durability - p.damage);
+        const dmg = p.damage * damageTakenMultiplier(supplies.modules);
+        supplies.durability = Math.max(0, supplies.durability - dmg);
         combat.events.push({ type: 'hit', isPlayer: true, x: p.x, y: p.y, z: p.z });
       }
     }

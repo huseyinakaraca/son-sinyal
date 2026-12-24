@@ -4,7 +4,8 @@ import { DAY_TICKS, solarPower } from './clock';
 import type { CombatState } from './combat';
 import type { Pose } from './drive';
 import { ENERGY_CONFIG } from './energyConfig';
-import { FULL, type SupplyState } from './supplies';
+import { maxEnergyFor } from './upgrades';
+import { type SupplyState } from './supplies';
 
 export type ChargeSource = 'none' | 'solar' | 'relay' | 'station';
 
@@ -41,14 +42,15 @@ export function detectChargeSource(
 ): ChargeSource {
   if (throttle !== 0 || Math.abs(speed) >= 0.8) return 'none';
 
+  const maxE = maxEnergyFor(state.upgrades, state.modules);
   const station = structuresForSeed(seed).find(s => s.kind === 'station');
-  if (station && state.energy < ENERGY_CONFIG.stationChargeCap) {
+  if (station && state.energy < maxE) {
     if (Math.hypot(station.x - pose.x, station.z - pose.z) <= ENERGY_CONFIG.stationChargeRange) {
       return 'station';
     }
   }
 
-  if (sunlight && state.energy < FULL) {
+  if (sunlight && state.energy < maxE) {
     return 'solar';
   }
 

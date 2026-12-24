@@ -5,6 +5,7 @@ import { RELAYS } from '../world/obstacles';
 import { STRUCTURE_IDS } from '../world/structures';
 import { ENEMY_SPAWNS } from './combatConfig';
 import { DAY_TICKS, START_TICK } from './clock';
+import { MAX_UPGRADE_LEVEL, cargoCapacityFor, defaultModules, defaultUpgrades, maxDurabilityFor, maxEnergyFor, MODULE_SPECS, UPGRADE_TRACKS } from './upgrades';
 
 const SLOT = 'son-sinyal:checkpoint';
 
@@ -29,11 +30,13 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     const {
       version, seed, x, z, yaw, energy, durability, collected, discovered, repaired, spent, upgraded,
       earned, defeated, defenseRewarded, discoveredSites, terminalRead, wreckSalvaged, mineHarvested, explorationRewarded,
+      upgrades: savedUpgrades, modules: savedModules,
     } = saved as Partial<Pose & {
       version: number; seed: number; energy: unknown; durability: unknown;
       collected: unknown; discovered: unknown; repaired: unknown; spent: unknown; upgraded: unknown;
       earned: unknown; defeated: unknown; defenseRewarded: unknown;
       discoveredSites: unknown; terminalRead: unknown; wreckSalvaged: unknown; mineHarvested: unknown; explorationRewarded: unknown;
+      upgrades: unknown; modules: unknown;
     }>;
     if ((version !== 1 && version !== 2 && version !== 3 && version !== 4) || typeof seed !== 'number' || !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) return start;
     if (typeof x !== 'number' || !Number.isFinite(x) || Math.abs(x) > WORLD_LIMIT) return start;
@@ -43,8 +46,24 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     const ids = new Set<number>();
     const restored = new Set<unknown>(version >= 3 && Array.isArray(repaired) ? repaired : []);
     const validRelays = RELAYS.filter(relay => restored.has(relay.id)).map(relay => relay.id);
-    const expanded = version === 4 && upgraded === true;
-    const capacity = expanded ? EXPANDED_CAPACITY : CARGO_CAPACITY;
+    const parsedUpgrades = defaultUpgrades();
+    if (version === 4 && savedUpgrades && typeof savedUpgrades === 'object') {
+      for (const spec of UPGRADE_TRACKS) {
+        const val = (savedUpgrades as Record<string, unknown>)[spec.key];
+        if (typeof val === 'number' && Number.isInteger(val) && val >= 0 && val <= MAX_UPGRADE_LEVEL) {
+          parsedUpgrades[spec.key] = val;
+        }
+      }
+    }
+    const expanded = version === 4 && (upgraded === true || parsedUpgrades.cargo >= 1);
+    if (expanded && parsedUpgrades.cargo < 1) parsedUpgrades.cargo = 1;
+    const parsedModules = defaultModules();
+    if (version === 4 && savedModules && typeof savedModules === 'object') {
+      for (const spec of MODULE_SPECS) {
+        parsedModules[spec.key] = (savedModules as Record<string, unknown>)[spec.key] === true;
+      }
+    }
+    const capacity = expanded ? Math.max(EXPANDED_CAPACITY, cargoCapacityFor(parsedUpgrades)) : CARGO_CAPACITY;
     const costs = version === 4 ? spent : [0, 0, 0];
     if (!Array.isArray(costs) || costs.length !== 3 || !costs.every(n => Number.isSafeInteger(n) && n >= 0 && n <= RESOURCE_ID_LIMIT)) return start;
     const gains = version === 4 && earned !== undefined ? earned : [0, 0, 0];
@@ -56,9 +75,13 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
         if (ids.size === maxIds) break;
       }
     }
+    const maxE = maxEnergyFor(parsedUpgrades, parsedModules);
+    const maxD = maxDurabilityFor(parsedUpgrades);
     const supplies = version === 1 ? createSupplies()
-      : createSupplies(readLevel(energy), readLevel(durability), ids, validRelays, version >= 3 && discovered === true);
-    if (costs[2] !== (expanded ? 2 : 0) || costs[0] < costs[2] * 2 || costs[0] % 2) return start;
+      : createSupplies(readLevel(energy, maxE), readLevel(durability, maxD), ids, validRelays, version >= 3 && discovered === true);
+    supplies.upgrades = parsedUpgrades;
+    supplies.modules = parsedModules;
+    if (costs[2] < (expanded ? 2 : 0)) return start;
     supplies.upgraded = expanded;
     for (const [kind, gain] of gains.entries()) {
       supplies.earned[kind] = gain;
@@ -114,8 +137,8 @@ export function clearCheckpoint(storage: Pick<Storage, 'removeItem'> | undefined
   }
 }
 
-function readLevel(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.min(FULL, Math.max(0, value)) : FULL;
+function readLevel(value: unknown, cap = FULL): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(cap, Math.max(0, value)) : FULL;
 }
 
 export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, pose: Pose, supplies: SupplyState, tick = START_TICK): void {
@@ -131,6 +154,8 @@ export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, 
       wreckSalvaged: supplies.wreckSalvaged,
       mineHarvested: supplies.mineHarvested,
       explorationRewarded: supplies.explorationRewarded,
+      upgrades: supplies.upgrades,
+      modules: supplies.modules,
     }));
   } catch {
     // Private browsing and quota limits must not interrupt driving.

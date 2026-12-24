@@ -27,6 +27,7 @@ import type { Resource } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 import { sunAngle } from '../game/clock';
 import type { Quality } from '../game/settings';
+import type { InstalledModules } from '../game/upgrades';
 
 const nightHaze = new Color(0x394669);
 const morning = new Color(0xff884a);
@@ -234,7 +235,7 @@ export class GameScene {
     this.combatFx.emit(events);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -275,6 +276,7 @@ export class GameScene {
     this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);
     this.rover.update(rover, this.seed, dt);
+    if (modules) this.rover.syncModules(modules);
     this.chargeTime += dt;
     this.rover.setCharging(charging, this.chargeTime);
     this.dust.update(rover, dt);

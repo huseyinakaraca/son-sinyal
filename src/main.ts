@@ -8,6 +8,8 @@ import { GameScene } from './render/scene';
 import { NearbyObstacles, RELAYS } from './world/obstacles';
 import { biomeAt, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTraction, isBeyondFrontier } from './world/biomes';
 import { setupWorldMap, type Waypoint } from './worldMap';
+import { setupUpgradesUi } from './upgradesUi';
+import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
 import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, repairRelay } from './game/mission';
@@ -99,8 +101,9 @@ function start(): void {
 
   const updateTelemetry = (now: number) => {
     clock.textContent = clockText(tick);
-    const fx = weatherEffects(weather);
-    radar.update(rover, supplies, resources.sites, combat.enemies, seed, fx.radarScale);
+    const fx = weatherEffects(weather, hazardMultiplier(supplies.modules));
+    const radarScale = (radarRangeFor(supplies.upgrades, supplies.modules) / 60) * fx.radarScale;
+    radar.update(rover, supplies, resources.sites, combat.enemies, seed, radarScale);
     const showWeather = weather.phase !== 'clear';
     weatherBanner.hidden = !showWeather;
     if (showWeather) {
@@ -110,6 +113,8 @@ function start(): void {
         ? `${spec.name} · Sığınakta`
         : weather.phase === 'warning' ? spec.warningText : spec.activeText;
     }
+    energy.max = maxEnergyFor(supplies.upgrades, supplies.modules);
+    durability.max = maxDurabilityFor(supplies.upgrades);
     energy.value = supplies.energy;
     durability.value = supplies.durability;
     energyText.textContent = `%${Math.ceil(supplies.energy)}`;
@@ -173,11 +178,20 @@ function start(): void {
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
-  }, () => !menu.open && !recovery.open && !worldMap.open);
+  }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open);
+  const upgradesUi = setupUpgradesUi(
+    supplies,
+    () => controls.clear(),
+    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open,
+    () => {
+      checkpoint();
+      updateTelemetry(performance.now());
+    },
+  );
   const worldMap = setupWorldMap(
     seed,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !recovery.open,
+    () => !menu.open && !maintenance.open && !recovery.open && !upgradesUi.open,
     () => ({ pose: rover, supplies, waypoint }),
     wp => {
       waypoint = wp;
@@ -307,7 +321,7 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    if (maintenance.open || worldMap.open || recovery.open || document.hidden) {
+    if (maintenance.open || worldMap.open || upgradesUi.open || recovery.open || document.hidden) {
       requestAnimationFrame(frame);
       return;
     }
@@ -321,13 +335,15 @@ function start(): void {
       obstacles.update(rover.x, rover.z);
       drivePower(supplies, drive, poweredDrive);
       stepWeather(weather, rover, seed, DRIVE_STEP);
-      const wFx = weatherEffects(weather);
+      const hazardMult = hazardMultiplier(supplies.modules);
+      const wFx = weatherEffects(weather, hazardMult);
       const traction = biomeTraction(rover.x, rover.z, seed) * wFx.tractionScale;
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints, traction);
       const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
       const inCombat = isInActiveCombat(combat);
       const canSolar = solarPower(tick) && !fired && combat.turret.cooldown <= 0;
       activeChargeSource = detectChargeSource(rover, supplies, seed, inCombat, canSolar, drive.throttle, rover.speed);
+      const solarBoost = activeChargeSource === 'solar' ? solarRateMultiplier(supplies.upgrades) - 1 : 0;
       stepSupplies(
         supplies,
         drive.throttle,
@@ -336,9 +352,12 @@ function start(): void {
         canSolar,
         Math.abs(rover.speed) / TOP_SPEED,
         activeChargeSource,
-        biomeEnergyMultiplier(rover.x, rover.z, seed) * wFx.energyMult,
+        biomeEnergyMultiplier(rover.x, rover.z, seed) * wFx.energyMult * engineDrainMultiplier(supplies.upgrades),
       );
-      const lavaDmg = biomeLavaHazard(rover.x, rover.z, seed) + wFx.hullDps;
+      if (solarBoost > 0 && drive.throttle === 0 && activeChargeSource === 'solar') {
+        supplies.energy = Math.min(maxEnergyFor(supplies.upgrades, supplies.modules), supplies.energy + ENERGY_CONFIG.solarChargeRate * solarBoost * DRIVE_STEP);
+      }
+      const lavaDmg = biomeLavaHazard(rover.x, rover.z, seed) * hazardMult + wFx.hullDps;
       if (lavaDmg > 0 && supplies.durability > WEATHER_TIMING.durabilityFloor) {
         supplies.durability = Math.max(WEATHER_TIMING.durabilityFloor, supplies.durability - lavaDmg * DRIVE_STEP);
       }
@@ -420,7 +439,7 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);

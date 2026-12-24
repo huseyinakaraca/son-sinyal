@@ -4,6 +4,11 @@ import { isNearStructure } from '../world/structures';
 import type { DriveInput, Pose } from './drive';
 import type { ChargeSource } from './energy';
 import { ENERGY_CONFIG } from './energyConfig';
+import {
+  cargoCapacityFor, defaultModules, defaultUpgrades, maxDurabilityFor, maxEnergyFor,
+  MODULE_SPECS, UPGRADE_TRACKS, MAX_UPGRADE_LEVEL,
+  type InstalledModules, type ModuleKey, type UpgradeKey, type UpgradeLevels,
+} from './upgrades';
 
 export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
 export const CARGO_CAPACITY = 18;
@@ -30,6 +35,8 @@ export interface SupplyState {
   wreckSalvaged: boolean;
   mineHarvested: boolean;
   explorationRewarded: boolean;
+  upgrades: UpgradeLevels;
+  modules: InstalledModules;
 }
 
 export interface Resource {
@@ -52,7 +59,8 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
   }
   return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0,
     upgraded: false, spent: [0, 0, 0], earned: [0, 0, 0], defeated: new Set(), defenseRewarded: false,
-    discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false };
+    discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false,
+    upgrades: defaultUpgrades(), modules: defaultModules() };
 }
 
 export function grantResource(state: SupplyState, kind: number, amount = 1): number {
@@ -72,7 +80,50 @@ export function recoverRoverSupplies(state: SupplyState): void {
 }
 
 export function cargoCapacity(state: SupplyState): number {
-  return state.upgraded ? EXPANDED_CAPACITY : CARGO_CAPACITY;
+  const levelCap = cargoCapacityFor(state.upgrades);
+  return state.upgraded && levelCap < EXPANDED_CAPACITY ? EXPANDED_CAPACITY : levelCap;
+}
+
+export function purchaseUpgrade(state: SupplyState, key: UpgradeKey): string {
+  const spec = UPGRADE_TRACKS.find(t => t.key === key);
+  if (!spec) return 'Geçersiz yükseltme';
+  const current = state.upgrades[key];
+  if (current >= MAX_UPGRADE_LEVEL) return 'Maksimum seviyede.';
+  const cost = spec.costs[current];
+  const missing: string[] = [];
+  cost.forEach((amount, kind) => {
+    const deficit = amount - state.cargo[kind];
+    if (deficit > 0) missing.push(`${deficit} ${RESOURCE_NAMES[kind].toLowerCase()}`);
+  });
+  if (missing.length) return 'Eksik malzeme · ' + missing.join(', ');
+  cost.forEach((amount, kind) => {
+    state.cargo[kind] -= amount;
+    state.spent[kind] += amount;
+  });
+  state.upgrades[key] = current + 1;
+  if (key === 'cargo') state.upgraded = true;
+  if (key === 'battery') state.energy = Math.min(maxEnergyFor(state.upgrades, state.modules), state.energy + 25);
+  if (key === 'armor') state.durability = Math.min(maxDurabilityFor(state.upgrades), state.durability + 25);
+  return '';
+}
+
+export function purchaseModule(state: SupplyState, key: ModuleKey): string {
+  const spec = MODULE_SPECS.find(m => m.key === key);
+  if (!spec) return 'Geçersiz modül';
+  if (state.modules[key]) return 'Modül zaten takılı.';
+  const missing: string[] = [];
+  spec.cost.forEach((amount, kind) => {
+    const deficit = amount - state.cargo[kind];
+    if (deficit > 0) missing.push(`${deficit} ${RESOURCE_NAMES[kind].toLowerCase()}`);
+  });
+  if (missing.length) return 'Eksik malzeme · ' + missing.join(', ');
+  spec.cost.forEach((amount, kind) => {
+    state.cargo[kind] -= amount;
+    state.spent[kind] += amount;
+  });
+  state.modules[key] = true;
+  if (key === 'auxBattery') state.energy = Math.min(maxEnergyFor(state.upgrades, state.modules), state.energy + 35);
+  return '';
 }
 
 export const SERVICES = [
@@ -84,8 +135,8 @@ export const SERVICES = [
 export function maintain(state: SupplyState, action: number): string {
   const service = SERVICES[action];
   if (!service) return 'Geçersiz işlem';
-  if (action === 0 && state.durability >= FULL) return 'Dayanıklılık zaten tam.';
-  if (action === 1 && state.energy >= FULL) return 'Enerji zaten dolu.';
+  if (action === 0 && state.durability >= maxDurabilityFor(state.upgrades)) return 'Dayanıklılık zaten tam.';
+  if (action === 1 && state.energy >= maxEnergyFor(state.upgrades, state.modules)) return 'Enerji zaten dolu.';
   if (action === 2 && state.upgraded) return 'Kargo zaten yükseltildi.';
   const missing: string[] = [];
   service.cost.forEach((amount, kind) => {
@@ -97,9 +148,12 @@ export function maintain(state: SupplyState, action: number): string {
     state.cargo[kind] -= amount;
     state.spent[kind] += amount;
   });
-  if (action === 0) state.durability = Math.min(FULL, state.durability + 25);
-  if (action === 1) state.energy = Math.min(FULL, state.energy + ENERGY_CONFIG.crystalGain);
-  if (action === 2) state.upgraded = true;
+  if (action === 0) state.durability = Math.min(maxDurabilityFor(state.upgrades), state.durability + 25);
+  if (action === 1) state.energy = Math.min(maxEnergyFor(state.upgrades, state.modules), state.energy + ENERGY_CONFIG.crystalGain);
+  if (action === 2) {
+    state.upgraded = true;
+    state.upgrades.cargo = Math.max(state.upgrades.cargo, 1);
+  }
   return '';
 }
 
@@ -137,18 +191,20 @@ export function stepSupplies(
   chargeSource: ChargeSource = 'none',
   drainMultiplier = 1,
 ): void {
+  const maxE = maxEnergyFor(state.upgrades, state.modules);
+  const maxD = maxDurabilityFor(state.upgrades);
   if (throttle !== 0) {
     const eco = ENERGY_CONFIG.ecoMinFactor + (1 - ENERGY_CONFIG.ecoMinFactor) * Math.max(0, Math.min(1, speedRatio));
     const energyRate = -(ENERGY_CONFIG.driveBaseDrain + ENERGY_CONFIG.driveThrottleDrain * Math.abs(throttle)) * eco * drainMultiplier;
-    state.energy = Math.max(0, Math.min(FULL, state.energy + energyRate * dt));
+    state.energy = Math.max(0, Math.min(maxE, state.energy + energyRate * dt));
   } else if (chargeSource === 'station') {
-    state.energy = Math.min(ENERGY_CONFIG.stationChargeCap, state.energy + ENERGY_CONFIG.stationChargeRate * dt);
+    state.energy = Math.min(maxE, state.energy + ENERGY_CONFIG.stationChargeRate * dt);
   } else if (sunlight) {
-    state.energy = Math.min(FULL, state.energy + ENERGY_CONFIG.solarChargeRate * dt);
+    state.energy = Math.min(maxE, state.energy + ENERGY_CONFIG.solarChargeRate * dt);
   } else if (chargeSource === 'relay' && state.energy < ENERGY_CONFIG.relayChargeCap) {
-    state.energy = Math.min(ENERGY_CONFIG.relayChargeCap, state.energy + ENERGY_CONFIG.relayChargeRate * dt);
+    state.energy = Math.min(Math.min(maxE, ENERGY_CONFIG.relayChargeCap), state.energy + ENERGY_CONFIG.relayChargeRate * dt);
   }
-  if (impact > 3) state.durability = Math.max(0, state.durability - (impact - 3) * 2.6);
+  if (impact > 3) state.durability = Math.max(0, Math.min(maxD, state.durability - (impact - 3) * 2.6));
 }
 
 export function collectNearby(state: SupplyState, sites: readonly Resource[], pose: Pose): Resource | undefined {

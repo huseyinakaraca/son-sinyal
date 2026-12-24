@@ -3,6 +3,7 @@ import { HALF_TRACK, WHEEL_RADIUS, wrapAngle, type RoverState } from '../game/dr
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
 import { TurretModel } from './turret';
+import type { InstalledModules } from '../game/upgrades';
 
 const AXLE_SPACING = 1.26;
 const up = new Vector3(0, 1, 0);
@@ -308,6 +309,8 @@ export class RoverModel {
   private readonly beam = new SpotLight(0xffebc4, 0, 36, 0.43, 0.65, 1.45);
   private readonly lenses = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly chargeRing: Mesh<RingGeometry, MeshBasicMaterial>;
+  private readonly moduleMeshes = new Map<keyof InstalledModules, Group>();
+  private nightVisionOn = false;
   private readonly wheels: {
     mount: Group;
     pivot: Group;
@@ -327,6 +330,51 @@ export class RoverModel {
     const headlights = new Parts();
     this.body = buildChassis(headlights);
     this.body.getObjectByName('defense-mount')!.add(this.turret.group);
+    const leftRail = this.body.getObjectByName('left-module')!;
+    const rightRail = this.body.getObjectByName('right-module')!;
+    const auxBat = new Group();
+    const auxParts = new Parts();
+    auxParts.box(p.graphite, [0, 0.14, 0], [0.24, 0.28, 0.92]);
+    auxParts.box(p.cyan, [-0.13, 0.14, 0], [0.02, 0.12, 0.65]);
+    auxBat.add(auxParts.mesh());
+    auxBat.visible = false;
+    leftRail.add(auxBat);
+    this.moduleMeshes.set('auxBattery', auxBat);
+
+    const armorGrp = new Group();
+    const armorParts = new Parts();
+    armorParts.box(p.steel, [0, 0.08, 0], [0.14, 0.36, 1.24]);
+    armorParts.box(p.orange, [0.08, 0.08, 0], [0.03, 0.14, 0.85]);
+    armorGrp.add(armorParts.mesh());
+    armorGrp.visible = false;
+    rightRail.add(armorGrp);
+    this.moduleMeshes.set('sideArmor', armorGrp);
+
+    const dishGrp = new Group();
+    const dishParts = new Parts();
+    dishParts.tube(p.graphite, [-0.58, 2.4, -0.17], [-0.58, 2.95, -0.17], 0.06, 0.05, 6);
+    dishParts.tube(p.cyan, [-0.58, 2.95, -0.17], [-0.58, 3.12, -0.17], 0.14, 0.14, 8);
+    dishGrp.add(dishParts.mesh(false));
+    dishGrp.visible = false;
+    this.body.add(dishGrp);
+    this.moduleMeshes.set('radarDish', dishGrp);
+
+    const nvGrp = new Group();
+    const nvParts = new Parts();
+    nvParts.box(p.cyan, [0, 2.13, -1.19], [0.76, 0.05, 0.04]);
+    nvGrp.add(nvParts.mesh(false));
+    nvGrp.visible = false;
+    this.body.add(nvGrp);
+    this.moduleMeshes.set('nightVision', nvGrp);
+
+    const envGrp = new Group();
+    const envParts = new Parts();
+    envParts.box(p.alloy, [0, 1.9, 1.48], [1.45, 0.06, 0.38]);
+    envParts.box(p.cyan, [0, 1.94, 1.48], [1.1, 0.03, 0.16]);
+    envGrp.add(envParts.mesh(false));
+    envGrp.visible = false;
+    this.body.add(envGrp);
+    this.moduleMeshes.set('envShield', envGrp);
     const frontLights = new Mesh(headlights.geometry(), this.lenses);
     this.beam.position.set(0, 1.308, -2.09);
     this.beam.target.position.set(0, -0.42, -13);
@@ -368,9 +416,18 @@ export class RoverModel {
   }
 
   setHeadlights(strength: number): void {
+    const boost = this.nightVisionOn ? 1.85 : 1;
     this.beam.visible = strength > 0;
-    this.beam.intensity = 470 * strength;
-    this.lenses.color.setScalar(0.72 + strength * 0.58);
+    this.beam.intensity = 470 * strength * boost;
+    this.beam.distance = this.nightVisionOn ? 58 : 36;
+    this.lenses.color.setScalar(0.72 + strength * 0.58 * boost);
+  }
+
+  syncModules(modules: InstalledModules): void {
+    this.nightVisionOn = modules.nightVision;
+    for (const [key, group] of this.moduleMeshes) {
+      group.visible = modules[key];
+    }
   }
 
   setCharging(active: boolean, time: number): void {
