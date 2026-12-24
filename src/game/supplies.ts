@@ -4,6 +4,7 @@ import type { DriveInput, Pose } from './drive';
 
 export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
 export const CARGO_CAPACITY = 18;
+export const EXPANDED_CAPACITY = 24;
 export const FULL = 100;
 const WORLD_CHUNKS = WORLD_LIMIT / CHUNK_SIZE;
 const CHUNK_COLUMNS = WORLD_CHUNKS * 2;
@@ -16,6 +17,8 @@ export interface SupplyState {
   cargo: number[];
   repaired: Set<string>;
   discovered: boolean;
+  upgraded: boolean;
+  spent: number[];
 }
 
 export interface Resource {
@@ -36,7 +39,40 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
     cargo[0]--;
     cargo[2]--;
   }
-  return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0 };
+  return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0,
+    upgraded: false, spent: [0, 0, 0] };
+}
+
+export function cargoCapacity(state: SupplyState): number {
+  return state.upgraded ? EXPANDED_CAPACITY : CARGO_CAPACITY;
+}
+
+export const SERVICES = [
+  { name: 'Dayanıklılık +%25', cost: [2, 0, 0] },
+  { name: 'Enerji +%20', cost: [0, 1, 0] },
+  { name: 'Kargo 18 → 24', cost: [4, 0, 2] },
+] as const;
+
+export function maintain(state: SupplyState, action: number): string {
+  const service = SERVICES[action];
+  if (!service) return 'Geçersiz işlem';
+  if (action === 0 && state.durability >= FULL) return 'Dayanıklılık zaten tam.';
+  if (action === 1 && state.energy >= FULL) return 'Enerji zaten dolu.';
+  if (action === 2 && state.upgraded) return 'Kargo zaten yükseltildi.';
+  const missing: string[] = [];
+  service.cost.forEach((amount, kind) => {
+    const deficit = amount - state.cargo[kind];
+    if (deficit > 0) missing.push(`${deficit} ${RESOURCE_NAMES[kind].toLowerCase()}`);
+  });
+  if (missing.length) return 'Eksik malzeme · ' + missing.join(', ');
+  service.cost.forEach((amount, kind) => {
+    state.cargo[kind] -= amount;
+    state.spent[kind] += amount;
+  });
+  if (action === 0) state.durability = Math.min(FULL, state.durability + 25);
+  if (action === 1) state.energy = Math.min(FULL, state.energy + 20);
+  if (action === 2) state.upgraded = true;
+  return '';
 }
 
 export function cargoSize(state: SupplyState): number {
@@ -45,7 +81,7 @@ export function cargoSize(state: SupplyState): number {
 
 // A full v0.2 hold can contain only crystals. Return one surplus item to its site.
 export function makeRoom(state: SupplyState, sites: readonly Resource[], pose: Pose): number | undefined {
-  if (cargoSize(state) < CARGO_CAPACITY || (state.cargo[0] && state.cargo[2])) return;
+  if (cargoSize(state) < cargoCapacity(state) || (state.cargo[0] && state.cargo[2])) return;
   const kind = state.cargo[1] ? 1 : state.cargo[0] ? 0 : 2;
   for (const id of state.collected) {
     if (id % RESOURCE_NAMES.length !== kind) continue;
@@ -70,7 +106,7 @@ export function stepSupplies(state: SupplyState, throttle: number, impact: numbe
 }
 
 export function collectNearby(state: SupplyState, sites: readonly Resource[], pose: Pose): Resource | undefined {
-  if (cargoSize(state) >= CARGO_CAPACITY) return;
+  if (cargoSize(state) >= cargoCapacity(state)) return;
   for (const site of sites) {
     const dx = site.x - pose.x;
     const dz = site.z - pose.z;

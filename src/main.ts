@@ -4,7 +4,8 @@ import { Controls } from './game/input';
 import { readCheckpoint, writeCheckpoint } from './game/save';
 import { GameScene } from './render/scene';
 import { NearbyObstacles, RELAYS } from './world/obstacles';
-import { CARGO_CAPACITY, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, stepSupplies } from './game/supplies';
+import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, stepSupplies } from './game/supplies';
+import { setupMaintenance } from './maintenance';
 import { discoverRelay, repairRelay } from './game/mission';
 import { Radar } from './radar';
 
@@ -62,14 +63,15 @@ function start(): void {
     durability.value = supplies.durability;
     energyText.textContent = `%${Math.ceil(supplies.energy)}`;
     durabilityText.textContent = `%${Math.ceil(supplies.durability)}`;
-    cargo.textContent = `${cargoSize(supplies)}/${CARGO_CAPACITY}`;
-    unload.hidden = cargoSize(supplies) < CARGO_CAPACITY || Boolean(supplies.cargo[0] && supplies.cargo[2]) || supplies.repaired.size === RELAYS.length;
+    const capacity = cargoCapacity(supplies);
+    cargo.textContent = `${cargoSize(supplies)}/${capacity}`;
+    unload.hidden = cargoSize(supplies) < capacity || Boolean(supplies.cargo[0] && supplies.cargo[2]) || supplies.repaired.size === RELAYS.length;
     if (!unload.hidden) unload.textContent = RESOURCE_NAMES[supplies.cargo[1] ? 1 : supplies.cargo[0] ? 0 : 2] + ' bırak';
     counts.forEach((count, kind) => { count.textContent = String(supplies.cargo[kind]); });
     const message = now < pickupUntil ? pickupMessage
       : supplies.energy < 4 && drive.throttle !== 0 ? 'Şarj için gazı bırak'
       : supplies.energy < FULL && drive.throttle === 0 ? 'Güneş enerjisiyle şarj'
-      : cargoSize(supplies) === CARGO_CAPACITY ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
+      : cargoSize(supplies) === capacity ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
     if (status.textContent !== message) status.textContent = message;
     const degrees = (Math.round(-rover.yaw * 180 / Math.PI) + 360) % 360;
     speed.textContent = String(Math.round(Math.abs(rover.speed) * 3.6)).padStart(2, '0');
@@ -81,6 +83,10 @@ function start(): void {
   };
 
   const checkpoint = () => writeCheckpoint(storage, seed, rover, supplies);
+  const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
+    checkpoint();
+    updateTelemetry(performance.now());
+  });
   unload.addEventListener('click', () => {
     if (makeRoom(supplies, resources.sites, rover) === undefined) return;
     checkpoint();
@@ -95,7 +101,7 @@ function start(): void {
   };
   radar.button.addEventListener('click', repair);
   window.addEventListener('keydown', event => {
-    if (event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
+    if (!maintenance.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
   });
   window.addEventListener('pagehide', checkpoint);
   document.addEventListener('visibilitychange', () => {
@@ -109,6 +115,10 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.min((now - lastTime) / 1000, 0.1);
     lastTime = now;
+    if (maintenance.open) {
+      requestAnimationFrame(frame);
+      return;
+    }
     accumulator += delta;
     controls.sample(drive);
     while (accumulator >= DRIVE_STEP) {

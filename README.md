@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla ve üç iletişim kulesini yeniden devreye al.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.1** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap ve üç iletişim kulesini yeniden devreye al.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -35,6 +35,9 @@ Vite'ın gösterdiği yerel adresi aç. Telefonda denemek için bilgisayar ve te
 | Kamerayı döndür | Sahneyi fareyle sürükle | Sahneyi parmağınla sürükle |
 | Kamerayı ortala | Sağ üstteki kamera düğmesi | Sağ üstteki hedef simgesi |
 | Kule onarımı | 9 m içinde `E` | Kuleye yaklaşınca görünen **Onar** düğmesi |
+| Araç bakımı | `B` ile aç, `Tab` ve `Enter` ile seç, `Esc` ile kapat | Envanterde **Bakım** düğmesine ve istediğin işleme dokun |
+
+Bakım menüsü açıkken simülasyon durur. 2 metal dayanıklılığı 25 puan, 1 enerji kristali enerjiyi 20 puan artırır. Her iki gösterge de %100 ile sınırlıdır. Kargo kapasitesi 4 metal ve 2 elektronik parçayla bir kez 18'den 24'e çıkar. Her işlemden sonra harcanan malzemeler ve araç durumu otomatik kaydedilir.
 
 ## Teknik mimari
 
@@ -53,7 +56,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.3.0 üretim çıktısı dört dosyada **544.707 bayt (544,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **144.402 bayt (144,4 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.3.1 üretim çıktısı dört dosyada **549.336 bayt (549,3 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **145.984 bayt (146,0 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

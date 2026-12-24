@@ -45,8 +45,19 @@
           <dt>Elektronik parça</dt><dd data-cargo>0</dd>
         </dl>
         <p id="supply-status" role="status">Toplamak için kaynağa yaklaş</p>
+        <button id="maintenance-open" type="button" aria-haspopup="dialog">Bakım <kbd>B</kbd></button>
         <button id="make-room" type="button" hidden>Yer aç</button>
       </section>
+
+      <dialog id="maintenance" aria-labelledby="maintenance-title">
+        <div class="service-heading">
+          <h2 id="maintenance-title">Araç bakımı</h2>
+          <button type="button" id="maintenance-close" aria-label="Bakımı kapat">×</button>
+        </div>
+        <div id="service-cargo"></div>
+        <div id="service-actions"></div>
+        <p id="service-message" role="status"></p>
+      </dialog>
 
       <div class="heading" aria-label="Araç yönü">
         <div class="heading-readout"><span id="cardinal">K</span><span id="bearing">000°</span></div>

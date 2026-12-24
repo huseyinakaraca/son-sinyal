@@ -95,7 +95,7 @@ export class Controls {
     return false;
   }
 
-  private clear(): void {
+  clear(): void {
     this.held.clear();
     this.orbitPointer = undefined;
     document.querySelectorAll('.held, .dragging').forEach((element) => element.classList.remove('held', 'dragging'));

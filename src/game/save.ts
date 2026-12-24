@@ -1,12 +1,12 @@
 import { wrapAngle, type Pose } from './drive';
 import { DEFAULT_SEED, WORLD_LIMIT } from '../world/terrain';
-import { CARGO_CAPACITY, FULL, RESOURCE_ID_LIMIT, createSupplies, type SupplyState } from './supplies';
+import { CARGO_CAPACITY, EXPANDED_CAPACITY, FULL, RESOURCE_ID_LIMIT, cargoSize, createSupplies, type SupplyState } from './supplies';
 import { RELAYS } from '../world/obstacles';
 
 const SLOT = 'son-sinyal:checkpoint';
 
 interface SaveData extends Pose {
-  version: 3;
+  version: 4;
   seed: number;
   supplies: SupplyState;
 }
@@ -14,7 +14,7 @@ interface SaveData extends Pose {
 type SaveStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
-  const start: SaveData = { version: 3, seed: DEFAULT_SEED, x: 0, z: 0, yaw: 0, supplies: createSupplies() };
+    const start: SaveData = { version: 4, seed: DEFAULT_SEED, x: 0, z: 0, yaw: 0, supplies: createSupplies() };
   try {
     const raw = storage?.getItem(SLOT);
     if (!raw) return start;
@@ -22,27 +22,39 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     const saved: unknown = JSON.parse(raw);
     if (typeof saved !== 'object' || saved === null) return start;
 
-    const { version, seed, x, z, yaw, energy, durability, collected, discovered, repaired } = saved as
+    const { version, seed, x, z, yaw, energy, durability, collected, discovered, repaired, spent, upgraded } = saved as
       Partial<Pose & { version: number; seed: number; energy: unknown; durability: unknown;
-        collected: unknown; discovered: unknown; repaired: unknown }>;
-    if ((version !== 1 && version !== 2 && version !== 3) || typeof seed !== 'number' || !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) return start;
+        collected: unknown; discovered: unknown; repaired: unknown; spent: unknown; upgraded: unknown }>;
+    if ((version !== 1 && version !== 2 && version !== 3 && version !== 4) || typeof seed !== 'number' || !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) return start;
     if (typeof x !== 'number' || !Number.isFinite(x) || Math.abs(x) > WORLD_LIMIT) return start;
     if (typeof z !== 'number' || !Number.isFinite(z) || Math.abs(z) > WORLD_LIMIT) return start;
     if (typeof yaw !== 'number' || !Number.isFinite(yaw)) return start;
 
     const ids = new Set<number>();
-    const restored = new Set<unknown>(version === 3 && Array.isArray(repaired) ? repaired : []);
+    const restored = new Set<unknown>(version >= 3 && Array.isArray(repaired) ? repaired : []);
     const validRelays = RELAYS.filter(relay => restored.has(relay.id)).map(relay => relay.id);
+    const expanded = version === 4 && upgraded === true;
+    const capacity = expanded ? EXPANDED_CAPACITY : CARGO_CAPACITY;
+    const costs = version === 4 ? spent : [0, 0, 0];
+    if (!Array.isArray(costs) || costs.length !== 3 || !costs.every(n => Number.isSafeInteger(n) && n >= 0 && n <= RESOURCE_ID_LIMIT)) return start;
+    const maxIds = capacity + validRelays.length * 2 + costs[0] + costs[1] + costs[2];
     if (version >= 2 && Array.isArray(collected)) {
       for (const id of collected) {
         if (Number.isSafeInteger(id) && id >= 0 && id < RESOURCE_ID_LIMIT) ids.add(id);
-        if (ids.size === CARGO_CAPACITY + validRelays.length * 2) break;
+        if (ids.size === maxIds) break;
       }
     }
     const supplies = version === 1 ? createSupplies()
-      : createSupplies(readLevel(energy), readLevel(durability), ids, validRelays, version === 3 && discovered === true);
-    if (ids.size > CARGO_CAPACITY + supplies.repaired.size * 2) return start;
-    return { version: 3, seed, x, z, yaw: wrapAngle(yaw), supplies };
+      : createSupplies(readLevel(energy), readLevel(durability), ids, validRelays, version >= 3 && discovered === true);
+    if (costs[2] !== (expanded ? 2 : 0) || costs[0] < costs[2] * 2 || costs[0] % 2) return start;
+    supplies.upgraded = expanded;
+    for (const [kind, cost] of costs.entries()) {
+      if (cost > supplies.cargo[kind]) return start;
+      supplies.spent[kind] = cost;
+      supplies.cargo[kind] -= cost;
+    }
+    if (cargoSize(supplies) > capacity) return start;
+    return { version: 4, seed, x, z, yaw: wrapAngle(yaw), supplies };
   } catch {
     return start;
   }
@@ -57,7 +69,8 @@ export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, 
   try {
     const { energy, durability, collected, discovered, repaired } = supplies;
     storage?.setItem(SLOT, JSON.stringify({
-      version: 3, seed, x, z, yaw, energy, durability, collected: [...collected], discovered, repaired: [...repaired],
+      version: 4, seed, x, z, yaw, energy, durability, collected: [...collected], discovered, repaired: [...repaired],
+      spent: supplies.spent, upgraded: supplies.upgraded,
     }));
   } catch {
     // Private browsing and quota limits must not interrupt driving.
