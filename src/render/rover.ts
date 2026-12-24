@@ -472,8 +472,8 @@ export class RoverModel {
     const pitch = Math.atan2(front - rear, 4 * AXLE_SPACING);
     const roll = Math.atan2(right - left, 6 * HALF_TRACK);
     const blend = this.firstFrame ? 1 : 1 - Math.exp(-12 * dt);
-    const loadPitch = Math.max(-0.12, Math.min(0.095, acceleration * 0.009));
-    const loadRoll = Math.max(-0.12, Math.min(0.12, -yawRate * speed * 0.015));
+    const loadPitch = Math.max(-0.14, Math.min(0.115, acceleration * 0.0115));
+    const loadRoll = Math.max(-0.14, Math.min(0.14, -yawRate * speed * 0.018));
     const bodyHeight = Math.max((left + right) / 6 - centerHeight, -0.18);
     this.body.position.y += (bodyHeight - this.body.position.y) * blend;
     this.body.rotation.x += (pitch + loadPitch - this.body.rotation.x) * blend;
