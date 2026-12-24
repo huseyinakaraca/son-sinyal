@@ -85,6 +85,7 @@ export class GameScene {
   private settle = 0;
   private viewWidth = 1;
   private viewHeight = 1;
+  private readonly resizeObserver: ResizeObserver;
   private refit = () => {};
 
   constructor(mount: HTMLElement, private readonly seed: number, quality: Quality = 'high') {
@@ -161,9 +162,15 @@ export class GameScene {
       this.cameraPadding = Math.max(0.34, this.camera.near * spread * Math.hypot(1, this.camera.aspect) + 0.08);
       this.dust.resize(height * this.renderer.getPixelRatio() / (2 * spread));
     };
-    new ResizeObserver(resize).observe(mount);
+    this.resizeObserver = new ResizeObserver(resize);
+    this.resizeObserver.observe(mount);
     this.refit = resize;
     this.setQuality(quality);
+  }
+
+  dispose(): void {
+    this.resizeObserver.disconnect();
+    this.renderer.dispose();
   }
 
   setQuality(quality: Quality): void {

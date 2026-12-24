@@ -42,5 +42,12 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.3 | Kaynak radarı, üç iletişim kulesi, metal ve elektronik parçayla onarım, İlk sinyal görevi ve ilerleme kaydı |
 | v0.4 | Drone devriyeleri, savunma modülleri ve oynanış dengesi |
 | v0.5 | Dört keşfedilebilir yapı, yol çevresi detayları, veri terminali hikâye kayıtları, keşif görev zinciri ve kayıt uyumluluğu |
+| v0.5.1 | Merkezi enerji dengesi, aktif kule ve servis istasyonu şarjı, ekonomik sürüş, sabaha kadar bekleme |
+| v0.5.2 | Dört bağlı biyom (Kızıl Düzlük, Kristal Havzası, Kara Vadi, Donmuş Kuzey), biyom yapıları ve 2D dünya haritası |
+| v0.5.3 | Biyoma özgü dinamik hava olayları, sığınak koruması ve havuzlanmış parçacıklar |
+| v0.6.0 | 7 seviyeli araç geliştirme sistemi, 5 modüler donanım ve geliştirme arayüzü |
+| v0.7.0 | 8 aşamalı ana hikâye, Sinyal Merkezi, Final Muhafızı boss, yan görevler ve başarımlar |
+| v0.8.0 | Modüler ses altyapısı (`AudioManager`), ses ayarları ve ses varlığı rehberi |
+| v0.9.0 | Atlanabilir öğretici, kaynak temizliği, entegrasyon testleri, denge ve yayın hazırlığı |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

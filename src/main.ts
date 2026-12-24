@@ -86,6 +86,16 @@ function start(): void {
   const counts = document.querySelectorAll('[data-cargo]');
   const status = document.querySelector('#supply-status')!;
   const unload = document.querySelector<HTMLButtonElement>('#make-room')!;
+  const tutorialTip = document.querySelector<HTMLElement>('#tutorial-tip')!;
+  const tutorialSkip = document.querySelector<HTMLButtonElement>('#tutorial-skip')!;
+  const TUTORIAL_KEY = 'son-sinyal:tutorialDone';
+  let tutorialDone = false;
+  try { tutorialDone = storage?.getItem(TUTORIAL_KEY) === '1'; } catch { /* ignore */ }
+  tutorialSkip.addEventListener('click', () => {
+    tutorialDone = true;
+    tutorialTip.hidden = true;
+    try { storage?.setItem(TUTORIAL_KEY, '1'); } catch { /* ignore */ }
+  });
   const recovery = document.querySelector<HTMLDialogElement>('#recovery-dialog')!;
   const finaleDialog = document.querySelector<HTMLDialogElement>('#finale-dialog')!;
   document.querySelector('#finale-continue')!.addEventListener('click', () => finaleDialog.close());
@@ -253,6 +263,7 @@ function start(): void {
     },
     onClose: () => {
       persist = true;
+      tutorialTip.hidden = tutorialDone;
       scene.setCinematic(false);
       lastTime = performance.now();
     },
@@ -335,7 +346,10 @@ function start(): void {
     }
   });
   let lastTime = performance.now();
-  window.addEventListener('pagehide', checkpoint);
+  window.addEventListener('pagehide', () => {
+    checkpoint();
+    audio.dispose();
+  });
   document.addEventListener('visibilitychange', () => {
     lastTime = performance.now();
     audio.setSuspended(document.hidden || menu.open);
@@ -349,10 +363,12 @@ function start(): void {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
     if (maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || document.hidden) {
+      tutorialTip.hidden = true;
       audio.setSuspended(true);
       requestAnimationFrame(frame);
       return;
     }
+    tutorialTip.hidden = menu.open || tutorialDone;
     audio.setSuspended(menu.open);
     if (!menu.open) {
       accumulator += delta;
