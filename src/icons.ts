@@ -22,7 +22,7 @@ export const UPGRADE_ICONS: Record<string, string> = {
   turret: svg('<rect x="4" y="12" width="12" height="4" rx="1"/><path d="M7 12V8h6v4M13 8.5h5M13 10.5h4.2"/>', 18),
   auxBattery: svg('<rect x="2.5" y="5.5" width="13" height="9" rx="1"/><path d="M15.5 8.5H17v3h-1.5M9.5 7l-2.5 3.5h3L7.5 14"/>', 18),
   sideArmor: svg('<path d="M4 4h12v5c0 4-2.5 6.5-6 8-3.5-1.5-6-4-6-8V4Z"/><path d="M7 8h6M8 11.5h4"/>', 18),
-  advRadar: svg('<path d="M5.5 14.5a6.5 6.5 0 0 1 9 0M3 12a10 10 0 0 1 14 0"/><circle cx="10" cy="15.5" r="1.4" fill="currentColor"/>', 18),
+  radarDish: svg('<path d="M5.5 14.5a6.5 6.5 0 0 1 9 0M3 12a10 10 0 0 1 14 0"/><circle cx="10" cy="15.5" r="1.4" fill="currentColor"/>', 18),
   nightVision: svg('<path d="M2 10s3.2-5 8-5 8 5 8 5-3.2 5-8 5-8-5-8-5Z"/><circle cx="10" cy="10" r="2.3" fill="currentColor" fill-opacity="0.3"/>', 18),
   envShield: svg('<path d="M10 2.5 16.5 6v8L10 17.5 3.5 14V6L10 2.5Z" fill="currentColor" fill-opacity="0.14"/><path d="M10 6v8M7 9l3-3 3 3"/>', 18),
 };

@@ -161,8 +161,11 @@ export class RoadsideProps {
       const labelMat = new MeshBasicMaterial({ map: this.signTextures[0], toneMapped: false });
       const front = new Mesh(this.panelGeo, labelMat);
       front.position.set(0, 1.24, 0.015);
+      const back = new Mesh(this.panelGeo, labelMat);
+      back.position.set(0, 1.24, -0.055);
+      back.rotation.y = Math.PI;
       const grp = new Group();
-      grp.add(front);
+      grp.add(front, back);
       grp.visible = false;
       this.signPanels.push({ group: grp, labelMat });
       this.group.add(grp);
