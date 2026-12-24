@@ -396,6 +396,44 @@ function awardEnemyLoot(enemy: Enemy, supplies: SupplyState): number[] {
   return dropped;
 }
 
+function segmentDistSqToPoint(
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  px: number, py: number, pz: number,
+): number {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const abz = bz - az;
+  const lenSq = abx * abx + aby * aby + abz * abz;
+  const t = lenSq > 1e-8
+    ? Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) / lenSq))
+    : 0;
+  const dx = ax + abx * t - px;
+  const dy = ay + aby * t - py;
+  const dz = az + abz * t - pz;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function segmentDistSqXZ(
+  ax: number, az: number,
+  bx: number, bz: number,
+  px: number, pz: number,
+): number {
+  const abx = bx - ax;
+  const abz = bz - az;
+  const lenSq = abx * abx + abz * abz;
+  const t = lenSq > 1e-8
+    ? Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lenSq))
+    : 0;
+  const dx = ax + abx * t - px;
+  const dz = az + abz * t - pz;
+  return dx * dx + dz * dz;
+}
+
+function isHostileState(ai: EnemyAIState): boolean {
+  return ai === 'alert' || ai === 'chase' || ai === 'attack';
+}
+
 export function stepCombat(
   combat: CombatState,
   rover: Pose,
@@ -404,6 +442,7 @@ export function stepCombat(
   rocks: readonly Rock[],
   seed: number,
   dt: number,
+  autoDefense = true,
 ): boolean {
   combat.events.length = 0;
   combat.firedThisStep = false;
@@ -428,35 +467,43 @@ export function stepCombat(
     turret.muzzleFlash[i] = Math.max(0, turret.muzzleFlash[i] - dt * 11);
   }
 
-  // Acquire nearest visible enemy inside turret range.
+  // Acquire nearest visible enemy inside turret range, prioritizing hostile drones.
   let bestTarget: Enemy | undefined;
+  let bestHostile = false;
   let bestDistSq = TURRET_CONFIG.range * TURRET_CONFIG.range;
+  const maxRangeSq = TURRET_CONFIG.range * TURRET_CONFIG.range;
   for (const enemy of combat.enemies) {
     if (!enemy.alive) continue;
     const dx = enemy.x - turretOrigin.x;
     const dy = enemy.y - turretOrigin.y;
     const dz = enemy.z - turretOrigin.z;
     const distSq = dx * dx + dy * dy + dz * dz;
-    if (distSq > bestDistSq) continue;
+    if (distSq > maxRangeSq) continue;
+    const hostile = isHostileState(enemy.ai);
+    if (bestHostile && !hostile) continue;
+    if (hostile === bestHostile && distSq >= bestDistSq) continue;
     if (!hasLineOfSight(turretOrigin, { x: enemy.x, y: enemy.y, z: enemy.z }, seed, rocks)) continue;
+    bestHostile = hostile;
     bestDistSq = distSq;
     bestTarget = enemy;
   }
 
   let desiredYaw = 0;
   let desiredPitch = 0;
+  let shotPitch = 0;
   turret.targetId = bestTarget ? bestTarget.id : null;
   if (bestTarget) {
-    const dx = bestTarget.x - turretOrigin.x;
-    const dy = bestTarget.y - turretOrigin.y;
-    const dz = bestTarget.z - turretOrigin.z;
-    const horiz = Math.hypot(dx, dz);
-    const worldYaw = Math.atan2(-dx, -dz);
+    const baseDist = Math.sqrt(bestDistSq);
+    const leadTime = Math.min(0.65, baseDist / TURRET_CONFIG.projectileSpeed);
+    const aimX = bestTarget.x + bestTarget.vx * leadTime - turretOrigin.x;
+    const aimY = bestTarget.y - turretOrigin.y;
+    const aimZ = bestTarget.z + bestTarget.vz * leadTime - turretOrigin.z;
+    const horiz = Math.hypot(aimX, aimZ);
+    const worldYaw = Math.atan2(-aimX, -aimZ);
+    const rawPitch = Math.atan2(aimY, Math.max(0.01, horiz));
     desiredYaw = wrapAngle(worldYaw - rover.yaw);
-    desiredPitch = Math.max(
-      TURRET_CONFIG.minPitch,
-      Math.min(TURRET_CONFIG.maxPitch, Math.atan2(dy, Math.max(0.01, horiz))),
-    );
+    desiredPitch = Math.max(TURRET_CONFIG.minPitch, Math.min(TURRET_CONFIG.maxPitch, rawPitch));
+    shotPitch = Math.max(TURRET_CONFIG.shotMinPitch, Math.min(TURRET_CONFIG.maxPitch, rawPitch));
   }
 
   turret.yaw = approachAngle(turret.yaw, desiredYaw, TURRET_CONFIG.turnRate * dt);
@@ -464,12 +511,17 @@ export function stepCombat(
   const maxPitchStep = TURRET_CONFIG.pitchRate * dt;
   turret.pitch += Math.max(-maxPitchStep, Math.min(maxPitchStep, pitchDiff));
 
-  // Fire alternating twin barrels if triggered and powered.
-  if (fireHeld && turret.cooldown <= 0 && supplies.energy >= TURRET_CONFIG.energyCost && supplies.durability > 0) {
+  const targetHostile = bestTarget !== undefined && isHostileState(bestTarget.ai);
+  const aligned = bestTarget !== undefined && Math.abs(wrapAngle(desiredYaw - turret.yaw)) < 0.24;
+  const wantsFire = fireHeld || (autoDefense && targetHostile && aligned);
+
+  // Fire alternating twin barrels if triggered (manually or via auto-defense) and powered.
+  if (wantsFire && turret.cooldown <= 0 && supplies.energy >= TURRET_CONFIG.energyCost && supplies.durability > 0) {
     const barrel = turret.nextBarrel;
     const worldYaw = rover.yaw + turret.yaw;
-    const cosPitch = Math.cos(turret.pitch);
-    const sinPitch = Math.sin(turret.pitch);
+    const firePitch = aligned ? shotPitch : turret.pitch;
+    const cosPitch = Math.cos(firePitch);
+    const sinPitch = Math.sin(firePitch);
     const dirX = -Math.sin(worldYaw) * cosPitch;
     const dirY = sinPitch;
     const dirZ = -Math.cos(worldYaw) * cosPitch;
@@ -477,7 +529,7 @@ export function stepCombat(
     const rightZ = -Math.sin(worldYaw);
     const lateral = (barrel === 0 ? -1 : 1) * TURRET_CONFIG.barrelX;
     const muzzleX = turretOrigin.x + rightX * lateral + dirX * TURRET_CONFIG.muzzleZ;
-    const muzzleY = turretOrigin.y + dirY * TURRET_CONFIG.muzzleZ;
+    const muzzleY = turretOrigin.y + Math.sin(turret.pitch) * TURRET_CONFIG.muzzleZ;
     const muzzleZ = turretOrigin.z + rightZ * lateral + dirZ * TURRET_CONFIG.muzzleZ;
 
     if (spawnProjectile(
@@ -524,20 +576,26 @@ export function stepCombat(
     if (enemy.ai === 'patrol') {
       if (!playerInSafeZone && distToRover <= spec.detectRange && canSeePlayer) {
         enemy.ai = 'alert';
-        enemy.alertTimer = 0.45;
+        enemy.alertTimer = spec.alertDuration;
       }
     } else if (enemy.ai === 'alert') {
       enemy.alertTimer -= dt;
       if (playerInSafeZone || distToRover > spec.loseRange) {
         enemy.ai = 'return';
       } else if (enemy.alertTimer <= 0) {
-        enemy.ai = distToRover <= spec.attackRange && canSeePlayer ? 'attack' : 'chase';
+        if (distToRover <= spec.attackRange && canSeePlayer) {
+          enemy.ai = 'attack';
+          enemy.fireCooldown = Math.max(enemy.fireCooldown, spec.attackWarmup);
+        } else {
+          enemy.ai = 'chase';
+        }
       }
     } else if (enemy.ai === 'chase') {
       if (playerInSafeZone || distToRover > spec.loseRange || distToHome > spec.leash) {
         enemy.ai = 'return';
       } else if (distToRover <= spec.attackRange && canSeePlayer) {
         enemy.ai = 'attack';
+        enemy.fireCooldown = Math.max(enemy.fireCooldown, spec.attackWarmup);
       }
     } else if (enemy.ai === 'attack') {
       if (playerInSafeZone || distToRover > spec.loseRange || distToHome > spec.leash) {
@@ -548,7 +606,7 @@ export function stepCombat(
     } else if (enemy.ai === 'return') {
       if (!playerInSafeZone && distToRover <= spec.detectRange * 0.8 && distToHome < spec.leash * 0.7 && canSeePlayer) {
         enemy.ai = 'alert';
-        enemy.alertTimer = 0.4;
+        enemy.alertTimer = spec.alertDuration;
       } else if (distToHome <= enemy.patrolRadius + 1.5) {
         enemy.ai = 'patrol';
       }
@@ -604,15 +662,21 @@ export function stepCombat(
         const aimLen = Math.hypot(aimX, aimY, aimZ);
         if (aimLen > 0.1) {
           const speed = spec.projectileSpeed;
+          const spread = ((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035;
+          const cosS = Math.cos(spread);
+          const sinS = Math.sin(spread);
+          const dirX = aimX / aimLen;
+          const dirY = aimY / aimLen;
+          const dirZ = aimZ / aimLen;
           spawnProjectile(
             combat,
             false,
             muzzleX,
             muzzleY,
             muzzleZ,
-            (aimX / aimLen) * speed,
-            (aimY / aimLen) * speed,
-            (aimZ / aimLen) * speed,
+            (dirX * cosS - dirZ * sinS) * speed,
+            dirY * speed,
+            (dirX * sinS + dirZ * cosS) * speed,
             spec.damage,
             spec.projectileLife,
           );
@@ -669,17 +733,14 @@ export function stepCombat(
     if (p.fromPlayer) {
       for (const enemy of combat.enemies) {
         if (!enemy.alive) continue;
-        const dx = p.x - enemy.x;
-        const dy = p.y - enemy.y;
-        const dz = p.z - enemy.z;
-        const hitR = enemy.radius + 0.45;
-        if (dx * dx + dy * dy + dz * dz <= hitR * hitR) {
+        const hitR = enemy.radius + 0.55;
+        if (segmentDistSqToPoint(prevX, prevY, prevZ, p.x, p.y, p.z, enemy.x, enemy.y, enemy.z) <= hitR * hitR) {
           p.active = false;
           enemy.hp = Math.max(0, enemy.hp - p.damage);
           enemy.hitFlash = 1;
           if (enemy.ai === 'patrol' || enemy.ai === 'return') {
             enemy.ai = 'alert';
-            enemy.alertTimer = 0.2;
+            enemy.alertTimer = 0.25;
           }
           combat.events.push({ type: 'hit', isPlayer: false, x: p.x, y: p.y, z: p.z });
           if (enemy.hp <= 0) {
@@ -702,10 +763,10 @@ export function stepCombat(
         }
       }
     } else {
-      const dx = p.x - rover.x;
-      const dz = p.z - rover.z;
-      const inY = p.y >= roverGroundY - 0.1 && p.y <= roverGroundY + 2.9;
-      if (inY && dx * dx + dz * dz <= 1.65 * 1.65) {
+      const minY = Math.min(prevY, p.y);
+      const maxY = Math.max(prevY, p.y);
+      const inY = maxY >= roverGroundY - 0.1 && minY <= roverGroundY + 2.9;
+      if (inY && segmentDistSqXZ(prevX, prevZ, p.x, p.z, rover.x, rover.z) <= 1.65 * 1.65) {
         p.active = false;
         supplies.durability = Math.max(0, supplies.durability - p.damage);
         combat.events.push({ type: 'hit', isPlayer: true, x: p.x, y: p.y, z: p.z });

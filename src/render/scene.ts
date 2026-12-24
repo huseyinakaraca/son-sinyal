@@ -59,6 +59,7 @@ export class GameScene {
   private cameraDistance = 0;
   private cameraPadding = 0.34;
   private firstFrame = true;
+  private nightFactor = 0;
   private compact = false;
   private reduced = false;
   private cinematic = false;
@@ -167,6 +168,7 @@ export class GameScene {
     const height = Math.sin(angle);
     const east = Math.cos(angle);
     const day = MathUtils.smoothstep(height, -0.15, 0.23);
+    this.nightFactor = 1 - day;
     const light = MathUtils.smoothstep(height, 0, 0.4);
     const uniforms = this.sky.material.uniforms;
     uniforms.daylight.value = day;
@@ -217,10 +219,10 @@ export class GameScene {
           model.group.visible = false;
           continue;
         }
-        model.sync(enemy, dt, this.camera.position);
+        model.sync(enemy, dt, this.camera.position, enemy.id === combat.turret.targetId, this.nightFactor);
       }
       this.rover.turret.sync(combat.turret.yaw, combat.turret.pitch, combat.turret.recoil);
-      this.combatFx.update(combat.projectiles, dt, this.seed);
+      this.combatFx.update(combat.projectiles, dt, this.seed, this.nightFactor);
     }
     this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);

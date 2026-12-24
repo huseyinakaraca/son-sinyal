@@ -120,6 +120,11 @@ function start(): void {
       writeSettings(storage, settings);
       scene.setQuality(quality);
     },
+    autoDefense: () => settings.autoDefense,
+    onAutoDefense: enabled => {
+      settings.autoDefense = enabled;
+      writeSettings(storage, settings);
+    },
     onNewGame: () => {
       if (!persist) {
         menu.hide();
@@ -210,7 +215,7 @@ function start(): void {
       obstacles.update(rover.x, rover.z);
       drivePower(supplies, drive, poweredDrive);
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints);
-      const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP);
+      const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
       stepSupplies(supplies, drive.throttle, impact, DRIVE_STEP, solarPower(tick) && !fired && combat.turret.cooldown <= 0);
       tick = nextTick(tick);
       if (combat.events.length) {

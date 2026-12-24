@@ -51,6 +51,8 @@ interface FlashParticle {
 
 const PLAYER_BOLT = new Color(0x73faff);
 const ENEMY_BOLT = new Color(0xff5a2c);
+const ENEMY_BOLT_NIGHT = new Color(0xff2e14).multiplyScalar(2.1);
+const ENEMY_BOLT_TEMP = new Color();
 const PLAYER_FLASH = new Color(0x88ffff);
 const HIT_FLASH = new Color(0xffb454);
 const BLAST_FLASH = new Color(0xff6b28);
@@ -190,18 +192,24 @@ export class CombatFx {
     }
   }
 
-  update(projectiles: readonly Projectile[], dt: number, seed: number): void {
+  update(projectiles: readonly Projectile[], dt: number, seed: number, nightFactor = 0): void {
     let boltCount = 0;
+    ENEMY_BOLT_TEMP.copy(ENEMY_BOLT).lerp(ENEMY_BOLT_NIGHT, nightFactor);
+    const enemyScale = 1.35 + nightFactor * 0.4;
     for (const p of projectiles) {
       if (!p.active) continue;
       this.dir.set(p.vx, p.vy, p.vz).normalize();
       this.quat.setFromUnitVectors(FORWARD, this.dir);
       this.dummy.position.set(p.x, p.y, p.z);
       this.dummy.quaternion.copy(this.quat);
-      this.dummy.scale.set(p.fromPlayer ? 1 : 1.35, p.fromPlayer ? 1 : 1.35, p.fromPlayer ? 1.1 : 0.95);
+      this.dummy.scale.set(
+        p.fromPlayer ? 1 : enemyScale,
+        p.fromPlayer ? 1 : enemyScale,
+        p.fromPlayer ? 1.1 : 1.0 + nightFactor * 0.35,
+      );
       this.dummy.updateMatrix();
       this.bolts.setMatrixAt(boltCount, this.dummy.matrix);
-      this.bolts.setColorAt(boltCount, p.fromPlayer ? PLAYER_BOLT : ENEMY_BOLT);
+      this.bolts.setColorAt(boltCount, p.fromPlayer ? PLAYER_BOLT : ENEMY_BOLT_TEMP);
       boltCount++;
     }
     this.bolts.count = boltCount;

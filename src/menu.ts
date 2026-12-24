@@ -6,6 +6,8 @@ export interface MenuHooks {
   hasSave(): boolean;
   quality(): Quality;
   onQuality(quality: Quality): void;
+  autoDefense(): boolean;
+  onAutoDefense(enabled: boolean): void;
   onNewGame(): void;
   onOpen(): void;
   onClose(): void;
@@ -21,13 +23,16 @@ export function setupMenu(hooks: MenuHooks) {
   const confirm = document.querySelector<HTMLDialogElement>('#new-game-dialog')!;
   const settings = document.querySelector<HTMLDialogElement>('#settings-dialog')!;
   const radios = root.querySelectorAll<HTMLInputElement>('input[name="quality"]');
+  const defenseRadios = root.querySelectorAll<HTMLInputElement>('input[name="autoDefense"]');
 
   const refresh = () => {
     const saved = hooks.hasSave();
     resume.disabled = !saved;
     resumeNote.textContent = saved ? 'Kayıtlı yolculuğa dön' : 'Kayıt bulunamadı';
-    qualityNote.textContent = 'Grafik · ' + LABELS[hooks.quality()];
+    const autoOn = hooks.autoDefense();
+    qualityNote.textContent = `Grafik · ${LABELS[hooks.quality()]} · Oto savunma ${autoOn ? 'açık' : 'kapalı'}`;
     radios.forEach(radio => { radio.checked = radio.value === hooks.quality(); });
+    defenseRadios.forEach(radio => { radio.checked = radio.value === (autoOn ? 'on' : 'off'); });
   };
 
   const setInert = (inert: boolean) => {
@@ -70,6 +75,11 @@ export function setupMenu(hooks: MenuHooks) {
   radios.forEach(radio => radio.addEventListener('change', () => {
     if (!radio.checked) return;
     hooks.onQuality(radio.value as Quality);
+    refresh();
+  }));
+  defenseRadios.forEach(radio => radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    hooks.onAutoDefense(radio.value === 'on');
     refresh();
   }));
   document.querySelector('#menu-open')!.addEventListener('click', api.show);

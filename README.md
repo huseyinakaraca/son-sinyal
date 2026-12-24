@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.4.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.4.1** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -28,11 +28,11 @@ Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menü
 
 ## Çatışma ve savunma tareti
 
-v0.4.0, Gözcü ve Muhafız dronları ile aracın çift namlulu savunma taretini işlevsel hale getirir (`src/game/combat.ts`, `src/game/combatConfig.ts`, `src/render/combatFx.ts`):
+v0.4.0 ve v0.4.1, Gözcü ve Muhafız dronları ile aracın çift namlulu savunma taretini işlevsel hale getirir (`src/game/combat.ts`, `src/game/combatConfig.ts`, `src/render/combatFx.ts`):
 
-- **Yapay zekâ:** Dronlar devriye, algılama, takip, saldırı ve devriyeye dönüş durumları arasında geçiş yapar. Başlangıç çevresindeki 36 m yarıçaplı güvenli alana girmezler. Arazi, kayalar ve kulelerle görüş hattı kontrolü uygulanır.
-- **Gözcü ve Muhafız:** 4 Gözcü (hızlı, 55 HP, 6 hasar) ve 2 Muhafız (zırhlı, 165 HP, 13 hasar, çift silah podu) güvenli alan dışında devriye gezer. Yok edildiklerinde kargo kapasitesine uygun kaynak düşürürler.
-- **Savunma tareti:** Menzil (46 m) içindeki en yakın görünür düşmana otomatik yönelir. **Space** (mobil: **Ateş**) ile iki namludan dönüşümlü enerji atışı yapılır; her atış 2,5 enerji tüketir ve hafif geri tepme ile namlu parlaması üretir.
+- **Yapay zekâ:** Dronlar devriye, algılama, takip, saldırı ve devriyeye dönüş durumları arasında geçiş yapar. Başlangıç çevresindeki 36 m yarıçaplı güvenli alana girmezler. Arazi, kayalar ve kulelerle görüş hattı kontrolü uygulanır. Saldırı öncesi tepki süresi (algılama ve ısınma) ile atışlar arası aralık oyuncuya manevra alanı tanır.
+- **Gözcü ve Muhafız:** 4 Gözcü (hızlı, 55 HP, 6 hasar, 1,85 s atış aralığı) ve 2 Muhafız (zırhlı, 165 HP, 13 hasar, 2,25 s atış aralığı, çift silah podu) güvenli alan dışında devriye gezer. Yok edildiklerinde kargo kapasitesine uygun kaynak düşürürler. Gece kırmızı ışık ve mermi parlaması güçlendirilir.
+- **Otomatik savunma ve taret:** Menzil (46 m) içindeki saldırgan ve görünür dronları öncelikli hedef alır, hareket öngörüsü ve eğimli atış açısıyla otomatik nişan alıp ateş eder. Her atış **1,5 enerji** tüketir ve hafif geri tepme ile namlu parlaması üretir. Ayarlardan otomatik savunma açılıp kapatılabilir; **Space** (mobil: **Ateş**) manuel atışı korur. Hedeflenen dron üzerinde turkuaz hedef işareti ve belirgin sağlık çubuğu görünür.
 - **Savunma görevi:** Üç iletişim kulesi aktif olduğunda **3 Gözcü ve 1 Muhafız** görevi açılır. Tamamlandığında tek seferlik **3 metal, 2 enerji kristali ve 2 elektronik parça** ödülü verilir. Önceki v4 kayıtlarında üç kuleyi tamamlamış oyuncular göreve doğrudan erişir.
 - **Kurtarma:** Araç dayanıklılığı sıfırlanırsa ilerleme, kaynaklar ve kuleler korunarak **Güvenli Alana Çek ve Onar** seçeneği sunulur.
 
@@ -77,7 +77,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.4.0 üretim çıktısı dört dosyada **592.698 bayt (592,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **159.318 bayt (159,3 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.4.1 üretim çıktısı dört dosyada **596.960 bayt (597,0 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **160.648 bayt (160,6 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

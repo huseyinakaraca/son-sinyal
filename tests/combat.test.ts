@@ -55,9 +55,9 @@ describe('enemy AI state transitions & safe zone', () => {
     stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP);
     expect(scout.ai).toBe('alert');
 
-    // Wait out the alert timer -> chase.
-    for (let i = 0; i < 40; i++) {
-      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP);
+    // Wait out the alert timer -> chase/attack.
+    for (let i = 0; i < 65; i++) {
+      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false);
     }
     expect(scout.ai === 'chase' || scout.ai === 'attack').toBe(true);
 
@@ -92,14 +92,14 @@ describe('turret targeting, firing, LOS and energy', () => {
     const rover = { x: 0, z: -42, yaw: 0 };
     const supplies = createSupplies(100, 100);
 
-    // Aim turret toward enemy.
+    // Aim turret toward enemy with auto-defense disabled to test manual firing.
     for (let i = 0; i < 30; i++) {
-      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP);
+      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false);
     }
     expect(combat.turret.targetId).toBe(scout.id);
 
     // First shot fires barrel 0 and drains energyCost.
-    const fired1 = stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP);
+    const fired1 = stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP, false);
     expect(fired1).toBe(true);
     expect(supplies.energy).toBeCloseTo(100 - TURRET_CONFIG.energyCost, 4);
     expect(combat.turret.nextBarrel).toBe(1);
@@ -107,14 +107,14 @@ describe('turret targeting, firing, LOS and energy', () => {
     expect(combat.turret.muzzleFlash[0]).toBe(1);
 
     // Immediately next tick is blocked by cooldown.
-    const firedImmediate = stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP);
+    const firedImmediate = stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP, false);
     expect(firedImmediate).toBe(false);
 
     // After cooldown expires, fires barrel 1.
     for (let i = 0; i < Math.ceil(TURRET_CONFIG.fireCooldown / DRIVE_STEP); i++) {
-      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP);
+      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false);
     }
-    const fired2 = stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP);
+    const fired2 = stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP, false);
     expect(fired2).toBe(true);
     expect(combat.turret.nextBarrel).toBe(0);
     expect(combat.turret.recoil[1]).toBe(1);
@@ -122,9 +122,9 @@ describe('turret targeting, firing, LOS and energy', () => {
     // Cannot fire with insufficient energy.
     supplies.energy = TURRET_CONFIG.energyCost - 0.1;
     for (let i = 0; i < 30; i++) {
-      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP);
+      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false);
     }
-    expect(stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP)).toBe(false);
+    expect(stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP, false)).toBe(false);
 
     // Rock blocks line of sight.
     const blockingRock = {
@@ -255,12 +255,99 @@ describe('defense mission & backward-compatible save', () => {
     expect(loaded.supplies.defenseRewarded).toBe(true);
     expect(cargoSize(loaded.supplies)).toBe(DEFENSE_MISSION.reward[0] + DEFENSE_MISSION.reward[1] + DEFENSE_MISSION.reward[2]);
 
-    // Save and reload: cannot claim reward a second time.
+    // Reload: cannot claim reward a second time.
     writeCheckpoint(store, loaded.seed, loaded, loaded.supplies, loaded.tick);
     const reloaded = readCheckpoint(store);
     expect(reloaded.supplies.defenseRewarded).toBe(true);
     expect(reloaded.supplies.defeated.size).toBe(4);
     expect(reloaded.supplies.cargo).toEqual([...DEFENSE_MISSION.reward]);
     expect(claimDefenseReward(reloaded.supplies)).toBeUndefined();
+  });
+});
+
+describe('v0.4.1 auto-defense, lead targeting and reaction timing', () => {
+  it('uses 1.5 energy per shot and automatically engages aggressive drones when enabled', () => {
+    expect(TURRET_CONFIG.energyCost).toBe(1.5);
+    const combat = createCombatState(DEFAULT_SEED);
+    const scout = combat.enemies[0];
+    scout.x = 0;
+    scout.z = -62;
+    scout.y = groundHeight(0, -62, DEFAULT_SEED) + 2.1;
+    scout.homeX = 0;
+    scout.homeZ = -62;
+    scout.ai = 'chase';
+
+    const rover = { x: 0, z: -42, yaw: 0 };
+    const supplies = createSupplies(100, 100);
+
+    // Auto-defense OFF: does not fire without manual input.
+    let firedOff = false;
+    for (let i = 0; i < 30; i++) {
+      if (stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false)) firedOff = true;
+    }
+    expect(firedOff).toBe(false);
+    expect(supplies.energy).toBe(100);
+
+    // Manual fire still works when auto-defense is OFF.
+    expect(stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP, false)).toBe(true);
+    expect(supplies.energy).toBeCloseTo(98.5, 4);
+
+    // Wait out cooldown, then auto-defense ON fires without Space.
+    let autoFired = false;
+    for (let i = 0; i < 40; i++) {
+      if (stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, true)) {
+        autoFired = true;
+        break;
+      }
+    }
+    expect(autoFired).toBe(true);
+    expect(supplies.energy).toBeCloseTo(97, 4);
+  });
+
+  it('hits a close downhill moving Scout reliably with lead prediction and shot depression', () => {
+    const combat = createCombatState(DEFAULT_SEED);
+    const scout = combat.enemies[0];
+    scout.x = 2;
+    scout.z = -50;
+    scout.y = groundHeight(2, -50, DEFAULT_SEED) - 0.5;
+    scout.homeX = 2;
+    scout.homeZ = -50;
+    scout.vx = 4;
+    scout.vz = 0;
+    scout.ai = 'attack';
+    scout.fireCooldown = 10;
+
+    const rover = { x: 0, z: -42, yaw: 0 };
+    const supplies = createSupplies(100, 100);
+    const startHp = scout.hp;
+
+    for (let i = 0; i < 60; i++) {
+      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, true);
+      if (scout.hp < startHp) break;
+    }
+    expect(scout.hp).toBeLessThan(startHp);
+  });
+
+  it('gives the player reaction time before an aggroed drone fires its first shot', () => {
+    const combat = createCombatState(DEFAULT_SEED);
+    const scout = combat.enemies[0];
+    scout.x = 0;
+    scout.z = -60;
+    scout.y = groundHeight(0, -60, DEFAULT_SEED) + 2.1;
+    scout.homeX = 0;
+    scout.homeZ = -60;
+    scout.fireCooldown = 0;
+
+    const rover = { x: 0, z: -42, yaw: 0 };
+    const supplies = createSupplies(100, 100);
+    let enemyShotAt = -1;
+    for (let i = 0; i < 120; i++) {
+      stepCombat(combat, rover, supplies, false, [], DEFAULT_SEED, DRIVE_STEP, false);
+      if (combat.events.some(e => e.type === 'shot' && !e.fromPlayer)) {
+        enemyShotAt = i * DRIVE_STEP;
+        break;
+      }
+    }
+    expect(enemyShotAt).toBeGreaterThanOrEqual(ENEMY_CONFIG.scout.alertDuration + ENEMY_CONFIG.scout.attackWarmup - 0.05);
   });
 });

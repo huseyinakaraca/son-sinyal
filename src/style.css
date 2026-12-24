@@ -356,6 +356,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .dialog-actions .danger { color: #1b261f; background: #ff8a4c; border-color: #ff8a4c; font-weight: 700; }
 .dialog-actions button { cursor: pointer; touch-action: manipulation; }
 .quality-options { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.quality-options + .quality-options { margin-top: 14px; }
 .quality-options legend { padding: 0; margin-bottom: 10px; color: var(--teal); font: 700 11px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.2em; text-transform: uppercase; }
 .quality-options label { position: relative; display: block; cursor: pointer; }
 .quality-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }

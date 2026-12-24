@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Vector3 } from 'three';
+import { AdditiveBlending, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SphereGeometry, type Vector3 } from 'three';
 import type { Enemy } from '../game/combat';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
@@ -159,11 +159,13 @@ const SPECS = {
   guardian: { build: buildGuardian, spin: 27, bob: 0.045, rate: 1.1, sway: 0.022, pulse: 2.3, hover: 2.15 },
 } as const;
 
-const BAR_BG_GEO = new PlaneGeometry(1.4, 0.14);
-const BAR_FILL_GEO = new PlaneGeometry(1.32, 0.08);
-const BAR_BG_MAT = new MeshBasicMaterial({ color: 0x101819, transparent: true, opacity: 0.78, depthTest: true });
+const BAR_BG_GEO = new PlaneGeometry(1.65, 0.2);
+const BAR_FILL_GEO = new PlaneGeometry(1.53, 0.12);
+const BAR_BG_MAT = new MeshBasicMaterial({ color: 0x0c1415, transparent: true, opacity: 0.9, depthTest: false });
+const RETICLE_GEO = new RingGeometry(0.98, 1.09, 4);
+const GLOW_GEO = new SphereGeometry(1.05, 10, 8);
 const BAR_GREEN = new Color(0x7de0d0);
-const BAR_RED = new Color(0xff5240);
+const BAR_RED = new Color(0xff4c39);
 
 export class DroneModel {
   readonly group = new Group();
@@ -173,6 +175,8 @@ export class DroneModel {
   private readonly lamps = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly healthGroup = new Group();
   private readonly healthFill: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private readonly reticle: Mesh<RingGeometry, MeshBasicMaterial>;
+  private readonly nightGlow: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly barColor = new Color();
   private readonly directions: number[] = [];
   private time = 0;
@@ -190,16 +194,41 @@ export class DroneModel {
       this.directions.push(spec.direction);
     }
     const bg = new Mesh(BAR_BG_GEO, BAR_BG_MAT);
+    bg.renderOrder = 5;
     this.healthFill = new Mesh(
       BAR_FILL_GEO,
-      new MeshBasicMaterial({ color: 0xff5240, toneMapped: false }),
+      new MeshBasicMaterial({ color: 0xff4c39, toneMapped: false, depthTest: false }),
     );
     this.healthFill.position.z = 0.01;
+    this.healthFill.renderOrder = 6;
     this.healthGroup.add(bg, this.healthFill);
-    this.healthGroup.position.y = kind === 'guardian' ? 1.85 : 1.05;
-    this.healthGroup.scale.setScalar(kind === 'guardian' ? 1.45 : 0.9);
+    this.healthGroup.position.y = kind === 'guardian' ? 2.0 : 1.15;
+    this.healthGroup.scale.setScalar(0.001);
     this.healthGroup.visible = false;
-    this.group.add(this.body, this.healthGroup);
+
+    this.reticle = new Mesh(
+      RETICLE_GEO,
+      new MeshBasicMaterial({ color: 0x73faff, toneMapped: false, transparent: true, opacity: 0.92, depthTest: false }),
+    );
+    this.reticle.renderOrder = 5;
+    this.reticle.scale.setScalar(0.001);
+    this.reticle.visible = false;
+
+    this.nightGlow = new Mesh(
+      GLOW_GEO,
+      new MeshBasicMaterial({
+        color: 0xff2b1a,
+        toneMapped: false,
+        transparent: true,
+        opacity: 0,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.nightGlow.scale.setScalar(0.001);
+    this.nightGlow.visible = false;
+
+    this.group.add(this.body, this.nightGlow, this.reticle, this.healthGroup);
   }
 
   place(x: number, z: number, yaw: number, seed: number): void {
@@ -221,22 +250,39 @@ export class DroneModel {
     this.lamps.color.setScalar(0.78 + 0.32 * (0.5 + 0.5 * Math.sin(t * spec.pulse)));
   }
 
-  sync(enemy: Enemy, dt: number, cameraPos: Vector3): void {
+  sync(enemy: Enemy, dt: number, cameraPos: Vector3, isTargeted = false, nightFactor = 0): void {
     this.group.visible = enemy.alive;
     if (!enemy.alive) return;
     this.group.position.set(enemy.x, enemy.y, enemy.z);
     this.group.rotation.y = enemy.yaw;
     this.update(dt);
+    const nightBoost = 1 + nightFactor * 1.15;
     if (enemy.hitFlash > 0) {
-      this.lamps.color.setRGB(1.8 + enemy.hitFlash * 2, 1.0 * enemy.hitFlash, 1.0 * enemy.hitFlash);
+      this.lamps.color.setRGB(1.8 + enemy.hitFlash * 2.2, 1.0 * enemy.hitFlash, 1.0 * enemy.hitFlash);
+    } else {
+      this.lamps.color.multiplyScalar(nightBoost);
+    }
+    this.nightGlow.visible = nightFactor > 0.08;
+    if (this.nightGlow.visible) {
+      this.nightGlow.scale.setScalar(this.kind === 'guardian' ? 1.7 : 0.9);
+      const pulse = 0.78 + 0.22 * Math.sin((this.time + this.phase) * SPECS[this.kind].pulse);
+      this.nightGlow.material.opacity = nightFactor * 0.2 * pulse;
+    }
+    this.reticle.visible = isTargeted;
+    if (isTargeted) {
+      const baseScale = this.kind === 'guardian' ? 2.1 : 1.08;
+      const pulse = 1 + 0.06 * Math.sin(this.time * 8);
+      this.reticle.scale.setScalar(baseScale * pulse);
+      this.reticle.lookAt(cameraPos);
     }
     const ratio = enemy.hp / enemy.maxHp;
-    const showBar = ratio < 0.999;
+    const showBar = isTargeted || ratio < 0.999;
     this.healthGroup.visible = showBar;
     if (showBar) {
+      this.healthGroup.scale.setScalar(this.kind === 'guardian' ? 1.55 : 0.95);
       const clamped = Math.max(0.02, ratio);
       this.healthFill.scale.x = clamped;
-      this.healthFill.position.x = (clamped - 1) * 0.66;
+      this.healthFill.position.x = (clamped - 1) * 0.765;
       this.barColor.copy(BAR_RED).lerp(BAR_GREEN, Math.max(0, (ratio - 0.35) / 0.65));
       this.healthFill.material.color.copy(this.barColor);
       this.healthGroup.lookAt(cameraPos);

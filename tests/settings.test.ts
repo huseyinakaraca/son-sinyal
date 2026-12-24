@@ -13,20 +13,23 @@ function memory() {
 }
 
 describe('menu settings', () => {
-  it('defaults to high quality and persists a valid choice', () => {
+  it('defaults to high quality with auto-defense enabled and persists valid choices', () => {
     const storage = memory();
-    expect(readSettings(storage)).toEqual({ quality: 'high' });
-    writeSettings(storage, { quality: 'low' });
-    expect(readSettings(storage)).toEqual({ quality: 'low' });
+    expect(readSettings(storage)).toEqual({ quality: 'high', autoDefense: true });
+    writeSettings(storage, { quality: 'low', autoDefense: false });
+    expect(readSettings(storage)).toEqual({ quality: 'low', autoDefense: false });
+    // Legacy settings without autoDefense default to enabled.
+    storage.setItem('son-sinyal:settings', '{"quality":"low"}');
+    expect(readSettings(storage)).toEqual({ quality: 'low', autoDefense: true });
   });
 
   it('ignores corrupt values and blocked storage', () => {
     for (const raw of ['bad json', 'null', '{"quality":"ultra"}']) {
-      expect(readSettings({ getItem: () => raw, setItem: () => {} })).toEqual({ quality: 'high' });
+      expect(readSettings({ getItem: () => raw, setItem: () => {} })).toEqual({ quality: 'high', autoDefense: true });
     }
     const blocked = { getItem: () => { throw new Error('off'); }, setItem: () => { throw new Error('off'); } };
-    expect(readSettings(blocked)).toEqual({ quality: 'high' });
-    expect(() => writeSettings(blocked, { quality: 'low' })).not.toThrow();
+    expect(readSettings(blocked)).toEqual({ quality: 'high', autoDefense: true });
+    expect(() => writeSettings(blocked, { quality: 'low', autoDefense: false })).not.toThrow();
   });
 });
 

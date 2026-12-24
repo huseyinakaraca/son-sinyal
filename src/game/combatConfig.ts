@@ -11,7 +11,7 @@ export const MAX_PROJECTILES = 48;
 export const TURRET_CONFIG = {
   range: 46,
   fireCooldown: 0.28,
-  energyCost: 2.5,
+  energyCost: 1.5,
   damage: 18,
   projectileSpeed: 58,
   projectileLife: 0.9,
@@ -23,6 +23,7 @@ export const TURRET_CONFIG = {
   muzzleZ: 0.52,
   minPitch: -0.1,
   maxPitch: 0.6,
+  shotMinPitch: -0.36,
 } as const;
 
 export interface EnemySpec {
@@ -34,6 +35,8 @@ export interface EnemySpec {
   attackRange: number;
   preferredRange: number;
   fireCooldown: number;
+  alertDuration: number;
+  attackWarmup: number;
   damage: number;
   projectileSpeed: number;
   projectileLife: number;
@@ -54,7 +57,9 @@ export const ENEMY_CONFIG: Record<EnemyKind, EnemySpec> = {
     loseRange: 62,
     attackRange: 26,
     preferredRange: 18,
-    fireCooldown: 1.25,
+    fireCooldown: 1.85,
+    alertDuration: 0.85,
+    attackWarmup: 0.75,
     damage: 6,
     projectileSpeed: 34,
     projectileLife: 1.1,
@@ -73,7 +78,9 @@ export const ENEMY_CONFIG: Record<EnemyKind, EnemySpec> = {
     loseRange: 68,
     attackRange: 34,
     preferredRange: 24,
-    fireCooldown: 1.55,
+    fireCooldown: 2.25,
+    alertDuration: 0.85,
+    attackWarmup: 0.75,
     damage: 13,
     projectileSpeed: 38,
     projectileLife: 1.2,
