@@ -99,8 +99,8 @@ export function drivePower(state: SupplyState, drive: DriveInput, output: DriveI
   output.steer = drive.steer;
 }
 
-export function stepSupplies(state: SupplyState, throttle: number, impact: number, dt: number): void {
-  const energyRate = throttle === 0 ? 5 : -1.1 - 2.5 * Math.abs(throttle);
+export function stepSupplies(state: SupplyState, throttle: number, impact: number, dt: number, sunlight = true): void {
+  const energyRate = throttle === 0 ? (sunlight ? 5 : 0) : -1.1 - 2.5 * Math.abs(throttle);
   state.energy = Math.max(0, Math.min(FULL, state.energy + energyRate * dt));
   if (impact > 3) state.durability = Math.max(0, state.durability - (impact - 3) * 2.6);
 }

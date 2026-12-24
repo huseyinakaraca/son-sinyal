@@ -1,4 +1,4 @@
-import { Group, Mesh, Object3D, ShaderMaterial, Vector3 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, Object3D, ShaderMaterial, SpotLight, Vector3 } from 'three';
 import { HALF_TRACK, WHEEL_RADIUS, wrapAngle, type RoverState } from '../game/drive';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
@@ -170,7 +170,7 @@ function buildSensors(hull: Parts, lights: Parts): void {
   lights.tube(p.cyan, [-0.738, 2.612, -0.395], [-0.76, 2.636, -0.428], 0.055);
 }
 
-function buildChassis(): Group {
+function buildChassis(headlights: Parts): Group {
   const body = new Group();
   const hull = new Parts();
   const lights = new Parts();
@@ -204,7 +204,7 @@ function buildChassis(): Group {
       hull.box(p.black, [s * 0.53, 0.711, direction * 2.014], [0.082, 0.093, 0.029]);
     }
     hull.box(p.graphite, [s * 0.975, 1.279, -1.99], [0.578, 0.193, 0.096]);
-    lights.box(p.lamp, [s * 0.979, 1.308, -2.048], [0.442, 0.066, 0.028]);
+    headlights.box(p.lamp, [s * 0.979, 1.308, -2.048], [0.442, 0.066, 0.028]);
     lights.box(p.cyan, [s * 1.164, 1.229, -2.047], [0.075, 0.088, 0.028]);
     hull.box(p.orange, [s * 1.13, 1.518, -0.975], [0.156, 0.025, 1.535]);
     hull.box(p.joint, [s * 1.07, 1.537, -0.594], [0.294, 0.06, 0.54]);
@@ -301,7 +301,10 @@ function buildStrut(): Mesh {
 
 export class RoverModel {
   readonly group = new Group();
-  private readonly body = buildChassis();
+  private readonly body: Group;
+  // Both lamps share a single unshadowed beam, aligned with chassis pitch and yaw.
+  private readonly beam = new SpotLight(0xffebc4, 0, 36, 0.43, 0.65, 1.45);
+  private readonly lenses = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly wheels: {
     mount: Group;
     pivot: Group;
@@ -318,6 +321,13 @@ export class RoverModel {
   private firstFrame = true;
 
   constructor(compact = false) {
+    const headlights = new Parts();
+    this.body = buildChassis(headlights);
+    const frontLights = new Mesh(headlights.geometry(), this.lenses);
+    this.beam.position.set(0, 1.308, -2.09);
+    this.beam.target.position.set(0, -0.42, -13);
+    this.beam.visible = false;
+    this.body.add(frontLights, this.beam, this.beam.target);
     this.group.add(this.body);
     const tire = buildWheel(compact);
     const piston = buildStrut();
@@ -337,6 +347,12 @@ export class RoverModel {
         this.wheels.push({ mount, pivot, spindle, strut, socket, right, back, x: 0, z: 0, ground: 0 });
       }
     }
+  }
+
+  setHeadlights(strength: number): void {
+    this.beam.visible = strength > 0;
+    this.beam.intensity = 470 * strength;
+    this.lenses.color.setScalar(0.72 + strength * 0.58);
   }
 
   update(rover: RoverState, seed: number, dt: number): void {

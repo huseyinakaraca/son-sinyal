@@ -96,6 +96,7 @@ button:focus-visible { outline: 2px solid #fff2c2; outline-offset: 4px; }
 }
 
 .heading-ticks::after { position: absolute; inset: 0 50%; width: 1px; background: var(--accent); content: ''; }
+#game-clock { display: block; margin: 2px auto 0; width: fit-content; font: 600 12px/1.2 Consolas, monospace; letter-spacing: 0.07em; text-shadow: 0 1px 4px #102221; }
 
 .camera-button {
   position: absolute;

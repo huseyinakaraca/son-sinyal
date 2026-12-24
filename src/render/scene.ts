@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
+  ACESFilmicToneMapping, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
   PerspectiveCamera, Scene, Vector3, WebGLRenderer,
   PCFShadowMap, MathUtils, Box3,
 } from 'three';
@@ -14,8 +14,13 @@ import { RoverModel } from './rover';
 import { ResourceModels } from './resources';
 import type { Resource } from '../game/supplies';
 import { horizon, makeSky } from './sky';
+import { sunAngle } from '../game/clock';
 
-const sunDirection = new Vector3(-0.77, 0.59, -0.46).normalize();
+const nightHaze = new Color(0x394669);
+const morning = new Color(0xff884a);
+const noon = new Color(0xffd1a1);
+const daySky = new Color(0xfff3ef);
+const dayGround = new Color(0xc38b70);
 
 export class GameScene {
   readonly canvas: HTMLCanvasElement;
@@ -29,7 +34,10 @@ export class GameScene {
   private activeCount = -1;
   private readonly rover: RoverModel;
   private readonly resources: ResourceModels;
-  private readonly sky: Mesh;
+  private readonly sky: ReturnType<typeof makeSky>;
+  private readonly ambient = new HemisphereLight(0xfff3ef, 0xc38b70, 1.65);
+  private readonly fill = new DirectionalLight(0xc9e6ff, 0.93);
+  private readonly sunDirection = new Vector3();
   private readonly sun = new DirectionalLight(0xffd1a1, 3.18);
   private readonly shadowCenter = new Vector3(Infinity, Infinity, Infinity);
   private readonly desiredCamera = new Vector3();
@@ -61,9 +69,8 @@ export class GameScene {
     mount.append(this.canvas);
 
     this.scene.fog = new Fog(horizon, compact ? 85 : 69, compact ? 128 : 190);
-    const fill = new DirectionalLight(0xc9e6ff, 0.93);
-    fill.position.set(0.66, 0.42, 0.82);
-    this.scene.add(new HemisphereLight(0xfff3ef, 0xc38b70, 1.65), fill, this.sun, this.sun.target);
+    this.fill.position.set(0.66, 0.42, 0.82);
+    this.scene.add(this.ambient, this.fill, this.sun, this.sun.target);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(compact ? 512 : 1024, compact ? 512 : 1024);
     this.sun.shadow.camera.left = -12;
@@ -112,7 +119,32 @@ export class GameScene {
     this.orbitPitch = 0.39;
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>): void {
+  private updateLighting(tick: number, anchor: Vector3): void {
+    const angle = sunAngle(tick);
+    const height = Math.sin(angle);
+    const east = Math.cos(angle);
+    const day = MathUtils.smoothstep(height, -0.15, 0.23);
+    const light = MathUtils.smoothstep(height, 0, 0.4);
+    const uniforms = this.sky.material.uniforms;
+    uniforms.daylight.value = day;
+    uniforms.sunDirection.value.set(-0.27 * east, height * 0.78, -east).normalize();
+    uniforms.horizon.value.copy(nightHaze).lerp(horizon, day);
+    if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(uniforms.horizon.value);
+    this.ambient.color.setHex(0x748edb).lerp(daySky, day);
+    this.ambient.groundColor.setHex(0x524568).lerp(dayGround, day);
+    this.ambient.intensity = 0.85 + 0.8 * day;
+    this.fill.intensity = 0.19 + 0.74 * day;
+    this.sun.intensity = 3.18 * light;
+    this.sun.color.copy(morning).lerp(noon, light);
+    this.sun.visible = light > 0;
+    this.rover.setHeadlights(1 - MathUtils.smoothstep(height, -0.08, 0.12));
+    this.sunDirection.set(-0.77 * east, Math.max(0.16, height * 0.87), -0.46 * east).normalize();
+    if (this.shadowCenter.distanceToSquared(anchor) > 0.25) this.shadowCenter.copy(anchor);
+    this.sun.target.position.copy(this.shadowCenter);
+    this.sun.position.copy(this.shadowCenter).addScaledVector(this.sunDirection, 30);
+  }
+
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -132,11 +164,7 @@ export class GameScene {
     this.rover.update(rover, this.seed, dt);
     this.dust.update(rover, dt);
     const anchor = this.rover.group.position;
-    if (this.shadowCenter.distanceToSquared(anchor) > 0.25) {
-      this.shadowCenter.copy(anchor);
-      this.sun.target.position.copy(anchor);
-      this.sun.position.copy(anchor).addScaledVector(sunDirection, 30);
-    }
+    this.updateLighting(tick, anchor);
 
     const damping = this.firstFrame ? 1 : 1 - Math.exp(-11 * dt);
     this.viewYaw = wrapAngle(this.viewYaw + wrapAngle(rover.yaw + this.orbitYaw - this.viewYaw) * damping);

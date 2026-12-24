@@ -8,6 +8,7 @@ import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectN
 import { setupMaintenance } from './maintenance';
 import { discoverRelay, repairRelay } from './game/mission';
 import { Radar } from './radar';
+import { clockText, nextTick, solarPower } from './game/clock';
 
 const DIRECTIONS = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 
@@ -25,6 +26,8 @@ function start(): void {
   }
   const savedPose = readCheckpoint(storage);
   const { seed, supplies } = savedPose;
+  let tick = savedPose.tick;
+  const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
   const rover = createRoverState(savedPose);
@@ -58,6 +61,7 @@ function start(): void {
   const coordinateZ = document.querySelector<HTMLElement>('#coordinate-z')!;
 
   const updateTelemetry = (now: number) => {
+    clock.textContent = clockText(tick);
     radar.update(rover, supplies, resources.sites);
     energy.value = supplies.energy;
     durability.value = supplies.durability;
@@ -69,6 +73,7 @@ function start(): void {
     if (!unload.hidden) unload.textContent = RESOURCE_NAMES[supplies.cargo[1] ? 1 : supplies.cargo[0] ? 0 : 2] + ' bırak';
     counts.forEach((count, kind) => { count.textContent = String(supplies.cargo[kind]); });
     const message = now < pickupUntil ? pickupMessage
+      : supplies.energy < FULL && !solarPower(tick) ? 'Güneş şarjı 06:00’da başlar'
       : supplies.energy < 4 && drive.throttle !== 0 ? 'Şarj için gazı bırak'
       : supplies.energy < FULL && drive.throttle === 0 ? 'Güneş enerjisiyle şarj'
       : cargoSize(supplies) === capacity ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
@@ -82,7 +87,7 @@ function start(): void {
     coordinateZ.textContent = coordinate('Z', rover.z);
   };
 
-  const checkpoint = () => writeCheckpoint(storage, seed, rover, supplies);
+  const checkpoint = () => writeCheckpoint(storage, seed, rover, supplies, tick);
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
@@ -103,19 +108,20 @@ function start(): void {
   window.addEventListener('keydown', event => {
     if (!maintenance.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
   });
+  let lastTime = performance.now();
   window.addEventListener('pagehide', checkpoint);
   document.addEventListener('visibilitychange', () => {
+    lastTime = performance.now();
     if (document.hidden) checkpoint();
   });
 
   let accumulator = 0;
-  let lastTime = performance.now();
   let telemetryAt = -Infinity;
   let checkpointAt = lastTime;
   const frame = (now: number) => {
-    const delta = Math.min((now - lastTime) / 1000, 0.1);
+    const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    if (maintenance.open) {
+    if (maintenance.open || document.hidden) {
       requestAnimationFrame(frame);
       return;
     }
@@ -126,7 +132,8 @@ function start(): void {
       obstacles.update(rover.x, rover.z);
       drivePower(supplies, drive, poweredDrive);
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints);
-      stepSupplies(supplies, drive.throttle, impact, DRIVE_STEP);
+      stepSupplies(supplies, drive.throttle, impact, DRIVE_STEP, solarPower(tick));
+      tick = nextTick(tick);
       resources.update(rover.x, rover.z);
       const pickup = collectNearby(supplies, resources.sites, rover);
       const discovered = discoverRelay(rover, supplies);
@@ -147,7 +154,7 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);

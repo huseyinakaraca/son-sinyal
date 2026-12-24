@@ -51,12 +51,13 @@ function skyline(seed: number): DataTexture {
   return texture;
 }
 
-export function makeSky(seed: number): Mesh {
+export function makeSky(seed: number) {
   const material = new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
     uniforms: {
-      horizon: { value: horizon },
+      horizon: { value: horizon.clone() },
+      daylight: { value: 1 },
       zenith: { value: new Color(0x316785) },
       sunDirection: { value: new Vector3(-0.27, 0.122, -1).normalize() },
       skyline: { value: skyline(seed) },
@@ -70,6 +71,7 @@ export function makeSky(seed: number): Mesh {
     `,
     fragmentShader: `
       uniform vec3 horizon;
+      uniform float daylight;
       uniform vec3 zenith;
       uniform vec3 sunDirection;
       uniform sampler2D skyline;
@@ -80,7 +82,7 @@ export function makeSky(seed: number): Mesh {
         float angle = atan(direction.x, -direction.z);
         vec3 ridge = texture2D(skyline, vec2(angle / 6.283185, 0.5)).rgb;
         float towardSun = max(dot(direction, sunDirection), 0.0);
-        vec3 haze = vec3(1.0, 0.584, 0.341);
+        vec3 haze = mix(horizon, vec3(1.0, 0.584, 0.341), daylight);
         vec3 color = mix(haze, zenith, smoothstep(0.0, 0.21, height));
         color = mix(color, zenith * 0.37, smoothstep(0.3, 0.9, height));
 
@@ -93,15 +95,21 @@ export function makeSky(seed: number): Mesh {
         color = mix(color, vec3(0.98, 0.76, 0.55) * (0.75 + bands), limb * sunlit * 0.81);
         color += vec3(0.4, 0.24, 0.14) * sunlit * limb * smoothstep(0.925, 1.0, radial);
 
-        color += vec3(0.75, 0.335, 0.1) * pow(towardSun, 24.0);
-        color += vec3(1.75, 0.82, 0.21) * pow(towardSun, 270.0);
-        color += vec3(6.5, 4.3, 1.9) * smoothstep(0.99947, 0.99955, towardSun);
+        float sun = smoothstep(-0.08, 0.04, sunDirection.y);
+        color += sun * vec3(0.75, 0.335, 0.1) * pow(towardSun, 24.0);
+        color += sun * vec3(1.75, 0.82, 0.21) * pow(towardSun, 270.0);
+        color += sun * vec3(6.5, 4.3, 1.9) * smoothstep(0.99947, 0.99955, towardSun);
         float distant = smoothstep(-0.001, 0.001, ridge.r * 0.232 - height);
         float close = smoothstep(-0.001, 0.001, ridge.g * 0.232 - height);
         vec3 amber = vec3(0.29, 0.118, 0.045) * pow(towardSun, 14.0);
         color = mix(color, vec3(0.61, 0.304, 0.204) + amber, distant);
         vec3 rock = mix(vec3(0.29, 0.112, 0.095), vec3(0.51, 0.21, 0.116), ridge.b);
         color = mix(color, rock + amber, close);
+        vec3 night = mix(vec3(.018,.029,.069), vec3(.002,.005,.021), smoothstep(0.0, 0.5, height));
+        night += vec3(.08,.12,.19) * limb * (0.37 + sunlit * .58 + bands);
+        night = mix(night, vec3(.014,.019,.042), distant);
+        night = mix(night, vec3(.003,.006,.017) * (1.0 + ridge.b), close);
+        color = mix(night, color, max(daylight, sun * pow(towardSun, 28.0)));
         color = mix(horizon, color, smoothstep(-0.022, 0.094, height));
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>

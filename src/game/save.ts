@@ -2,11 +2,13 @@ import { wrapAngle, type Pose } from './drive';
 import { DEFAULT_SEED, WORLD_LIMIT } from '../world/terrain';
 import { CARGO_CAPACITY, EXPANDED_CAPACITY, FULL, RESOURCE_ID_LIMIT, cargoSize, createSupplies, type SupplyState } from './supplies';
 import { RELAYS } from '../world/obstacles';
+import { DAY_TICKS, START_TICK } from './clock';
 
 const SLOT = 'son-sinyal:checkpoint';
 
 interface SaveData extends Pose {
   version: 4;
+  tick: number;
   seed: number;
   supplies: SupplyState;
 }
@@ -14,7 +16,7 @@ interface SaveData extends Pose {
 type SaveStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
-    const start: SaveData = { version: 4, seed: DEFAULT_SEED, x: 0, z: 0, yaw: 0, supplies: createSupplies() };
+  const start: SaveData = { version: 4, tick: START_TICK, seed: DEFAULT_SEED, x: 0, z: 0, yaw: 0, supplies: createSupplies() };
   try {
     const raw = storage?.getItem(SLOT);
     if (!raw) return start;
@@ -54,7 +56,9 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
       supplies.cargo[kind] -= cost;
     }
     if (cargoSize(supplies) > capacity) return start;
-    return { version: 4, seed, x, z, yaw: wrapAngle(yaw), supplies };
+    const { tick } = saved as Partial<SaveData>;
+    const time = version === 4 && typeof tick === 'number' && Number.isInteger(tick) && tick >= 0 && tick < DAY_TICKS ? tick : START_TICK;
+    return { version: 4, tick: time, seed, x, z, yaw: wrapAngle(yaw), supplies };
   } catch {
     return start;
   }
@@ -64,13 +68,13 @@ function readLevel(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(FULL, Math.max(0, value)) : FULL;
 }
 
-export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, pose: Pose, supplies: SupplyState): void {
+export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, pose: Pose, supplies: SupplyState, tick = START_TICK): void {
   const { x, z, yaw } = pose;
   try {
     const { energy, durability, collected, discovered, repaired } = supplies;
     storage?.setItem(SLOT, JSON.stringify({
       version: 4, seed, x, z, yaw, energy, durability, collected: [...collected], discovered, repaired: [...repaired],
-      spent: supplies.spent, upgraded: supplies.upgraded,
+      spent: supplies.spent, upgraded: supplies.upgraded, tick,
     }));
   } catch {
     // Private browsing and quota limits must not interrupt driving.
