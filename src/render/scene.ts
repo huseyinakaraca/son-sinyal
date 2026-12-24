@@ -15,7 +15,7 @@ import { CombatFx } from './combatFx';
 import type { CombatEvent, CombatState } from '../game/combat';
 import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
-import { createStructureModel } from './structures';
+import { createStructureModel, setStructureNight } from './structures';
 import { RoadsideProps } from './props';
 import { RoverModel } from './rover';
 import { ResourceModels } from './resources';
@@ -65,6 +65,7 @@ export class GameScene {
   private cameraPadding = 0.34;
   private firstFrame = true;
   private nightFactor = 0;
+  private chargeTime = 0;
   private compact = false;
   private reduced = false;
   private cinematic = false;
@@ -207,7 +208,7 @@ export class GameScene {
     this.combatFx.emit(events);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -248,9 +249,13 @@ export class GameScene {
     this.resources.update(sites, collected);
     this.chunks.update(rover.x, rover.z, rover.yaw);
     this.rover.update(rover, this.seed, dt);
+    this.chargeTime += dt;
+    this.rover.setCharging(charging, this.chargeTime);
     this.dust.update(rover, dt);
     const anchor = this.rover.group.position;
     this.updateLighting(tick, anchor);
+    this.resources.setNight(this.nightFactor);
+    setStructureNight(this.structures, this.nightFactor);
 
     if (this.cinematic) {
       this.menuTime += dt;

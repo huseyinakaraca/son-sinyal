@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Group, Mesh, MeshBasicMaterial } from 'three';
 import type { Structure } from '../world/structures';
 import { Parts, paint as p } from './parts';
 
@@ -224,5 +224,22 @@ export function createStructureModel(structure: Structure): Group {
   group.name = `structure-${structure.id}`;
   group.position.set(structure.x, structure.y, structure.z);
   group.rotation.y = structure.yaw;
+  const beaconMat = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  group.traverse(part => {
+    if (part instanceof Mesh && part.material instanceof MeshBasicMaterial) {
+      part.material = beaconMat;
+    }
+  });
   return group;
+}
+
+export function setStructureNight(structures: readonly Group[], nightFactor: number): void {
+  const boost = 1 + nightFactor * 0.65;
+  for (const structure of structures) {
+    structure.traverse(part => {
+      if (part instanceof Mesh && part.material instanceof MeshBasicMaterial) {
+        part.material.color.setScalar(boost);
+      }
+    });
+  }
 }

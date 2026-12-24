@@ -1,4 +1,4 @@
-import { Group, InstancedMesh, Matrix4, type Mesh } from 'three';
+import { Group, InstancedMesh, Matrix4, MeshBasicMaterial, type Mesh } from 'three';
 import { RESOURCE_NAMES, type Resource } from '../game/supplies';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint } from './parts';
@@ -26,19 +26,24 @@ function resourceModels(): Mesh[] {
 export class ResourceModels {
   readonly group = new Group();
   private readonly meshes: InstancedMesh[];
+  private readonly glowMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly matrix = new Matrix4();
   private sites: readonly Resource[] | undefined;
   private collectedCount = -1;
 
   constructor(private readonly seed: number) {
-    this.meshes = resourceModels().map(({ geometry, material }) => {
-      const mesh = new InstancedMesh(geometry, material, 9);
+    this.meshes = resourceModels().map(({ geometry }) => {
+      const mesh = new InstancedMesh(geometry, this.glowMaterial, 9);
       mesh.count = 0;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
       return mesh;
     });
+  }
+
+  setNight(nightFactor: number): void {
+    this.glowMaterial.color.setScalar(0.92 + nightFactor * 0.65);
   }
 
   update(sites: readonly Resource[], collected: ReadonlySet<number>): void {

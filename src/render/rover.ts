@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, Object3D, ShaderMaterial, SpotLight, Vector3 } from 'three';
+import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, Object3D, RingGeometry, ShaderMaterial, SpotLight, Vector3 } from 'three';
 import { HALF_TRACK, WHEEL_RADIUS, wrapAngle, type RoverState } from '../game/drive';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
@@ -307,6 +307,7 @@ export class RoverModel {
   // Both lamps share a single unshadowed beam, aligned with chassis pitch and yaw.
   private readonly beam = new SpotLight(0xffebc4, 0, 36, 0.43, 0.65, 1.45);
   private readonly lenses = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  private readonly chargeRing: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly wheels: {
     mount: Group;
     pivot: Group;
@@ -331,7 +332,21 @@ export class RoverModel {
     this.beam.target.position.set(0, -0.42, -13);
     this.beam.visible = false;
     this.body.add(frontLights, this.beam, this.beam.target);
-    this.group.add(this.body);
+    this.chargeRing = new Mesh(
+      new RingGeometry(2.15, 2.38, 28),
+      new MeshBasicMaterial({
+        color: 0x66ffda,
+        toneMapped: false,
+        transparent: true,
+        opacity: 0,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.chargeRing.rotation.x = -Math.PI / 2;
+    this.chargeRing.position.y = 0.14;
+    this.chargeRing.visible = false;
+    this.group.add(this.body, this.chargeRing);
     const tire = buildWheel(compact);
     const piston = buildStrut();
     for (const side of [-1, 1]) {
@@ -356,6 +371,14 @@ export class RoverModel {
     this.beam.visible = strength > 0;
     this.beam.intensity = 470 * strength;
     this.lenses.color.setScalar(0.72 + strength * 0.58);
+  }
+
+  setCharging(active: boolean, time: number): void {
+    this.chargeRing.visible = active;
+    if (!active) return;
+    const pulse = 0.55 + 0.45 * Math.sin(time * 3.6);
+    this.chargeRing.material.opacity = 0.22 + pulse * 0.28;
+    this.chargeRing.scale.setScalar(0.96 + pulse * 0.08);
   }
 
   update(rover: RoverState, seed: number, dt: number): void {

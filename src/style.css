@@ -217,6 +217,25 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .cargo-counts dt:nth-of-type(2)::before { background: #7de0d0; }
 .cargo-counts dt:nth-of-type(3)::before { background: #d2a1ff; }
 #supply-status { margin: 8px 0 0; min-height: 1.25em; color: var(--accent); font-size: 11px; }
+#power-mode { margin-top: 6px; font-size: 11px; color: var(--muted); }
+#power-mode.charging { color: var(--teal); font-weight: 700; }
+#power-mode.night { color: #9ab4ff; }
+#charge-point { margin-top: 2px; font-size: 10px; color: var(--muted); }
+#energy-row.critical span { color: #ff6e54; font-weight: 700; }
+#energy-row.charging #energy-value { color: var(--teal); }
+#wait-dawn {
+  pointer-events: auto;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 6px;
+  background: #1c3a3a;
+  border: 1px solid #7de0d088;
+  color: #dffcf7;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 #maintenance-open, #menu-open {
   pointer-events: auto;
   width: 100%;

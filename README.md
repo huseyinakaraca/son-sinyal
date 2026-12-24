@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.5.0** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, dört keşif yapısını incele, aracına bakım yap, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.5.1** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, dört keşif yapısını incele, enerjini ve bakımını yönet, üç iletişim kulesini yeniden devreye al ve savunma taretiyle düşman dronlarına karşı koy.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -25,6 +25,17 @@ Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menü
 - **Yeni Oyun** kayıt varsa önce onay ister. Onaylarsan kayıt silinir ve oyun baştan başlar.
 - **Ayarlar** grafik kalitesini seçtirir. *Düşük* gölgeleri kapatır ve çözünürlüğü 1× ile sınırlar, *Yüksek* mevcut görünümü korur. Seçim ayrı bir `son-sinyal:settings` kaydında tutulur.
 - Oyun içinde **Esc** tuşu veya envanter panelindeki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
+
+## Enerji ve gece hayatta kalma
+
+v0.5.1, merkezi enerji yapılandırmasıyla (`src/game/energyConfig.ts`, `src/game/energy.ts`) gece ve çatışma enerji yönetimini dengeler:
+
+- **Aktif kule şarjı:** Onarılmış iletişim kulelerinin yakınında (14 m), araç dururken ve çatışma yokken gece/gündüz **%60** sınırına kadar yavaş şarj sağlar.
+- **Servis istasyonu:** Güvenli Servis İstasyonu'nda (13 m) gece/gündüz **%100**'e kadar hızlı şarj yapılır.
+- **Ekonomik sürüş ve silah maliyeti:** Düşük hızlarda sürüş enerji tüketimi azalır. Enerji kristali **+30** puan şarj eder; taret atışı **0,8** enerji tüketir.
+- **Otomatik savunma rezervi:** Enerji **%10**'un altına düştüğünde otomatik savunma durarak kaçış için rezerv korur; manuel `Space`/Ateş atışı kullanılabilir kalır.
+- **Sabaha kadar bekleme:** Gece aktif çatışma yokken başlangıç güvenli alanında veya servis istasyonunda **06:00**'ya kadar beklenebilir.
+- **Mahsur kalma kurtarması:** Gece şarj erişimi olmadan enerji %0'a düşerse veya dayanıklılık biterse, envanter ve görev ilerlemesi korunarak güvenli alana çekme seçeneği açılır.
 
 ## Dünya ve keşif yapıları
 
@@ -88,7 +99,7 @@ npm run preview
 
 `npm test` araziyi, araç çarpışmalarını, kamera engellerini, altı tekerleğin zemin temasını, enerji ve kargo kurallarını, hedef seçimini, kule onarımını, girdileri ve kayıt geçişini kontrol eder. `npm run build` TypeScript denetimini çalıştırır ve statik siteyi `dist/` altında üretir. `npm run preview` ile üretim çıktısı yerelde denenebilir.
 
-v0.5.0 üretim çıktısı dört dosyada **613.731 bayt (613,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **165.743 bayt (165,7 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
+v0.5.1 üretim çıktısı dört dosyada **619.651 bayt (619,7 kB)**. Dosyaları ayrı ayrı gzip ile sıkıştırınca toplam **167.596 bayt (167,6 kB)**. Bu sayfadaki ekran görüntüsü oyun çıktısının dışında tutulur.
 
 Dört biyom, kaynak yönetimi, kule onarımı ve drone çatışmaları için [oyun tasarım belgesine](docs/oyun-tasarimi.md) bak.
 

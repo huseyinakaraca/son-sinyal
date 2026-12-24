@@ -11,6 +11,7 @@ import {
   type EnemyKind,
 } from './combatConfig';
 import { wrapAngle, type Pose } from './drive';
+import { ENERGY_CONFIG } from './energyConfig';
 import { grantResource, type SupplyState } from './supplies';
 
 export type EnemyAIState = 'patrol' | 'alert' | 'chase' | 'attack' | 'return';
@@ -540,7 +541,8 @@ export function stepCombat(
 
   const targetHostile = bestTarget !== undefined && isHostileState(bestTarget.ai);
   const aligned = bestTarget !== undefined && Math.abs(wrapAngle(desiredYaw - turret.yaw)) < 0.24;
-  const wantsFire = fireHeld || (autoDefense && targetHostile && aligned);
+  const autoAllowed = autoDefense && supplies.energy >= ENERGY_CONFIG.autoDefenseReserve;
+  const wantsFire = fireHeld || (autoAllowed && targetHostile && aligned);
 
   // Fire alternating twin barrels if triggered (manually or via auto-defense) and powered.
   if (wantsFire && turret.cooldown <= 0 && supplies.energy >= TURRET_CONFIG.energyCost && supplies.durability > 0) {

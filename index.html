@@ -38,8 +38,10 @@
       </section>
 
       <section class="supplies" aria-label="Araç sistemleri ve envanter">
-        <label class="supply-level"><span>Enerji</span><span id="energy-value">%100</span><meter id="energy" min="0" max="100" low="20" optimum="100" value="100"></meter></label>
+        <label id="energy-row" class="supply-level"><span>Enerji</span><span id="energy-value">%100</span><meter id="energy" min="0" max="100" low="20" optimum="100" value="100"></meter></label>
         <label class="supply-level"><span>Dayanıklılık</span><span id="durability-value">%100</span><meter id="durability" min="0" max="100" low="25" optimum="100" value="100"></meter></label>
+        <div id="power-mode">Gündüz</div>
+        <div id="charge-point"></div>
         <div class="cargo-title"><span>Envanter</span><span id="cargo-size">0/18</span></div>
         <dl class="cargo-counts">
           <dt>Metal</dt><dd data-cargo>0</dd>
@@ -47,6 +49,7 @@
           <dt>Elektronik parça</dt><dd data-cargo>0</dd>
         </dl>
         <p id="supply-status" role="status">Toplamak için kaynağa yaklaş</p>
+        <button id="wait-dawn" type="button" hidden>Sabaha kadar bekle · 06:00</button>
         <button id="maintenance-open" type="button" aria-haspopup="dialog">Bakım <kbd>B</kbd></button>
         <button id="menu-open" type="button">Menü <kbd>Esc</kbd></button>
         <button id="make-room" type="button" hidden>Yer aç</button>

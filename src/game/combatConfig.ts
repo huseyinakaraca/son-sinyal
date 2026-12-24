@@ -1,5 +1,6 @@
 import { RELAYS } from '../world/obstacles';
 import { trailCenter } from '../world/terrain';
+import { ENERGY_CONFIG } from './energyConfig';
 
 export type EnemyKind = 'scout' | 'guardian';
 
@@ -11,7 +12,7 @@ export const MAX_PROJECTILES = 48;
 export const TURRET_CONFIG = {
   range: 46,
   fireCooldown: 0.28,
-  energyCost: 1.5,
+  energyCost: ENERGY_CONFIG.turretShotCost,
   damage: 18,
   projectileSpeed: 58,
   projectileLife: 0.9,

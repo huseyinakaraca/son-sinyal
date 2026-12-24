@@ -266,8 +266,8 @@ describe('defense mission & backward-compatible save', () => {
 });
 
 describe('v0.4.1 auto-defense, lead targeting and reaction timing', () => {
-  it('uses 1.5 energy per shot and automatically engages aggressive drones when enabled', () => {
-    expect(TURRET_CONFIG.energyCost).toBe(1.5);
+  it('uses 0.8 energy per shot and automatically engages aggressive drones when enabled', () => {
+    expect(TURRET_CONFIG.energyCost).toBe(0.8);
     const combat = createCombatState(DEFAULT_SEED);
     const scout = combat.enemies[0];
     scout.x = 0;
@@ -290,7 +290,7 @@ describe('v0.4.1 auto-defense, lead targeting and reaction timing', () => {
 
     // Manual fire still works when auto-defense is OFF.
     expect(stepCombat(combat, rover, supplies, true, [], DEFAULT_SEED, DRIVE_STEP, false)).toBe(true);
-    expect(supplies.energy).toBeCloseTo(98.5, 4);
+    expect(supplies.energy).toBeCloseTo(99.2, 4);
 
     // Wait out cooldown, then auto-defense ON fires without Space.
     let autoFired = false;
@@ -301,7 +301,7 @@ describe('v0.4.1 auto-defense, lead targeting and reaction timing', () => {
       }
     }
     expect(autoFired).toBe(true);
-    expect(supplies.energy).toBeCloseTo(97, 4);
+    expect(supplies.energy).toBeCloseTo(98.4, 4);
   });
 
   it('hits a close downhill moving Scout reliably with lead prediction and shot depression', () => {

@@ -11,7 +11,7 @@ describe('maintenance', () => {
     expect(maintain(state, 0)).toBe('');
     expect(state.durability).toBe(100);
     expect(maintain(state, 1)).toBe('');
-    expect(state.energy).toBe(85);
+    expect(state.energy).toBe(95);
     expect(state.cargo).toEqual([0, 1, 0]);
     expect(maintain(state, 1)).toBe('');
     expect(state.energy).toBe(100);

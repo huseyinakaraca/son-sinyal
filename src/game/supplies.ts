@@ -2,6 +2,8 @@ import { CHUNK_SIZE, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../w
 import { RELAYS, rocksInChunk } from '../world/obstacles';
 import { isNearStructure } from '../world/structures';
 import type { DriveInput, Pose } from './drive';
+import type { ChargeSource } from './energy';
+import { ENERGY_CONFIG } from './energyConfig';
 
 export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
 export const CARGO_CAPACITY = 18;
@@ -65,8 +67,8 @@ export function grantResource(state: SupplyState, kind: number, amount = 1): num
 }
 
 export function recoverRoverSupplies(state: SupplyState): void {
-  state.durability = Math.max(state.durability, 45);
-  state.energy = Math.max(state.energy, 40);
+  state.durability = Math.max(state.durability, ENERGY_CONFIG.recoveryDurability);
+  state.energy = Math.max(state.energy, ENERGY_CONFIG.recoveryEnergy);
 }
 
 export function cargoCapacity(state: SupplyState): number {
@@ -75,7 +77,7 @@ export function cargoCapacity(state: SupplyState): number {
 
 export const SERVICES = [
   { name: 'Dayanıklılık +%25', cost: [2, 0, 0] },
-  { name: 'Enerji +%20', cost: [0, 1, 0] },
+  { name: `Enerji +%${ENERGY_CONFIG.crystalGain}`, cost: [0, 1, 0] },
   { name: 'Kargo 18 → 24', cost: [4, 0, 2] },
 ] as const;
 
@@ -96,7 +98,7 @@ export function maintain(state: SupplyState, action: number): string {
     state.spent[kind] += amount;
   });
   if (action === 0) state.durability = Math.min(FULL, state.durability + 25);
-  if (action === 1) state.energy = Math.min(FULL, state.energy + 20);
+  if (action === 1) state.energy = Math.min(FULL, state.energy + ENERGY_CONFIG.crystalGain);
   if (action === 2) state.upgraded = true;
   return '';
 }
@@ -125,9 +127,26 @@ export function drivePower(state: SupplyState, drive: DriveInput, output: DriveI
   output.steer = drive.steer;
 }
 
-export function stepSupplies(state: SupplyState, throttle: number, impact: number, dt: number, sunlight = true): void {
-  const energyRate = throttle === 0 ? (sunlight ? 5 : 0) : -1.1 - 2.5 * Math.abs(throttle);
-  state.energy = Math.max(0, Math.min(FULL, state.energy + energyRate * dt));
+export function stepSupplies(
+  state: SupplyState,
+  throttle: number,
+  impact: number,
+  dt: number,
+  sunlight = true,
+  speedRatio = 1,
+  chargeSource: ChargeSource = 'none',
+): void {
+  if (throttle !== 0) {
+    const eco = ENERGY_CONFIG.ecoMinFactor + (1 - ENERGY_CONFIG.ecoMinFactor) * Math.max(0, Math.min(1, speedRatio));
+    const energyRate = -(ENERGY_CONFIG.driveBaseDrain + ENERGY_CONFIG.driveThrottleDrain * Math.abs(throttle)) * eco;
+    state.energy = Math.max(0, Math.min(FULL, state.energy + energyRate * dt));
+  } else if (chargeSource === 'station') {
+    state.energy = Math.min(ENERGY_CONFIG.stationChargeCap, state.energy + ENERGY_CONFIG.stationChargeRate * dt);
+  } else if (sunlight) {
+    state.energy = Math.min(FULL, state.energy + ENERGY_CONFIG.solarChargeRate * dt);
+  } else if (chargeSource === 'relay' && state.energy < ENERGY_CONFIG.relayChargeCap) {
+    state.energy = Math.min(ENERGY_CONFIG.relayChargeCap, state.energy + ENERGY_CONFIG.relayChargeRate * dt);
+  }
   if (impact > 3) state.durability = Math.max(0, state.durability - (impact - 3) * 2.6);
 }
 

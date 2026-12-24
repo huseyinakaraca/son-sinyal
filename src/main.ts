@@ -10,6 +10,8 @@ import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectN
 import { setupMaintenance } from './maintenance';
 import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
+import { canWaitForDawn, dawnTick, detectChargeSource, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
+import { ENERGY_CONFIG } from './game/energyConfig';
 import { Radar } from './radar';
 import { clockText, nextTick, solarPower } from './game/clock';
 
@@ -58,18 +60,25 @@ function start(): void {
   const drive: DriveInput = { throttle: 0, steer: 0 };
   const poweredDrive: DriveInput = { throttle: 0, steer: 0 };
   const energy = document.querySelector<HTMLMeterElement>('#energy')!;
+  const energyRow = document.querySelector<HTMLElement>('#energy-row')!;
   const durability = document.querySelector<HTMLMeterElement>('#durability')!;
   const energyText = document.querySelector('#energy-value')!;
   const durabilityText = document.querySelector('#durability-value')!;
+  const powerMode = document.querySelector<HTMLElement>('#power-mode')!;
+  const chargePointEl = document.querySelector<HTMLElement>('#charge-point')!;
+  const waitDawnButton = document.querySelector<HTMLButtonElement>('#wait-dawn')!;
   const cargo = document.querySelector('#cargo-size')!;
   const counts = document.querySelectorAll('[data-cargo]');
   const status = document.querySelector('#supply-status')!;
   const unload = document.querySelector<HTMLButtonElement>('#make-room')!;
   const recovery = document.querySelector<HTMLDialogElement>('#recovery-dialog')!;
+  const recoveryTitle = document.querySelector<HTMLElement>('#recovery-title')!;
+  const recoveryDesc = recovery.querySelector<HTMLElement>('p')!;
   const recoveryConfirm = document.querySelector<HTMLButtonElement>('#recovery-confirm')!;
   let pickupMessage = '';
   let pickupUntil = 0;
   let loreLogIndex = 0;
+  let activeChargeSource: ChargeSource = 'none';
 
   document.querySelector('#center-camera')!.addEventListener('click', () => scene.centerCamera());
   const speed = document.querySelector<HTMLElement>('#speed')!;
@@ -86,13 +95,38 @@ function start(): void {
     durability.value = supplies.durability;
     energyText.textContent = `%${Math.ceil(supplies.energy)}`;
     durabilityText.textContent = `%${Math.ceil(supplies.durability)}`;
+    const isDay = solarPower(tick);
+    const inCombat = isInActiveCombat(combat);
+    const isCharging = activeChargeSource !== 'none';
+    const critical = supplies.energy <= ENERGY_CONFIG.criticalThreshold;
+    energyRow.classList.toggle('critical', critical);
+    energyRow.classList.toggle('charging', isCharging);
+
+    powerMode.classList.toggle('charging', isCharging);
+    powerMode.classList.toggle('night', !isDay && !isCharging);
+    if (activeChargeSource === 'station') powerMode.textContent = 'Servis şarjı · %100';
+    else if (activeChargeSource === 'relay') powerMode.textContent = `Kule şarjı · maks %${ENERGY_CONFIG.relayChargeCap}`;
+    else if (activeChargeSource === 'solar') powerMode.textContent = 'Gündüz · Güneş şarjı';
+    else powerMode.textContent = isDay ? 'Gündüz · Güneş aktif' : 'Gece · Güneş kapalı';
+
+    const nearestCharge = nearestChargePoint(rover, supplies, seed);
+    const chargeDir = DIRECTIONS[Math.round(nearestCharge.bearing / 45) % DIRECTIONS.length];
+    chargePointEl.textContent = `Şarj: ${nearestCharge.kind === 'station' ? 'Servis' : nearestCharge.name} · ${Math.round(nearestCharge.distance)} m ${chargeDir}`;
+
+    const waitState = canWaitForDawn(rover, tick, seed, inCombat);
+    waitDawnButton.hidden = !waitState.allowed;
+
     const capacity = cargoCapacity(supplies);
     cargo.textContent = `${cargoSize(supplies)}/${capacity}`;
     unload.hidden = cargoSize(supplies) < capacity || Boolean(supplies.cargo[0] && supplies.cargo[2]) || supplies.repaired.size === RELAYS.length;
     if (!unload.hidden) unload.textContent = RESOURCE_NAMES[supplies.cargo[1] ? 1 : supplies.cargo[0] ? 0 : 2] + ' bırak';
     counts.forEach((count, kind) => { count.textContent = String(supplies.cargo[kind]); });
     const message = now < pickupUntil ? pickupMessage
-      : supplies.energy < FULL && !solarPower(tick) ? 'Güneş şarjı 06:00’da başlar'
+      : supplies.energy < ENERGY_CONFIG.autoDefenseReserve ? 'Kritik enerji · Oto savunma durdu'
+      : critical ? 'Uyarı: Enerji kritik seviyede'
+      : activeChargeSource === 'station' ? 'Servis istasyonunda hızlı şarj'
+      : activeChargeSource === 'relay' ? 'Aktif kuleden yavaş şarj'
+      : supplies.energy < FULL && !isDay ? 'Gece · Şarj için kule veya servise dön'
       : supplies.energy < 4 && drive.throttle !== 0 ? 'Şarj için gazı bırak'
       : supplies.energy < FULL && drive.throttle === 0 ? 'Güneş enerjisiyle şarj'
       : cargoSize(supplies) === capacity ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
@@ -153,6 +187,15 @@ function start(): void {
   unload.addEventListener('click', () => {
     if (makeRoom(supplies, resources.sites, rover) === undefined) return;
     checkpoint();
+    updateTelemetry(performance.now());
+  });
+  waitDawnButton.addEventListener('click', () => {
+    if (!canWaitForDawn(rover, tick, seed, isInActiveCombat(combat)).allowed) return;
+    tick = dawnTick();
+    resetCombatThreat(combat);
+    checkpoint();
+    pickupMessage = 'Sabah 06:00 · Güneş panelleri aktif';
+    pickupUntil = performance.now() + 2800;
     updateTelemetry(performance.now());
   });
   const repair = () => {
@@ -242,7 +285,18 @@ function start(): void {
       drivePower(supplies, drive, poweredDrive);
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints);
       const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
-      stepSupplies(supplies, drive.throttle, impact, DRIVE_STEP, solarPower(tick) && !fired && combat.turret.cooldown <= 0);
+      const inCombat = isInActiveCombat(combat);
+      const canSolar = solarPower(tick) && !fired && combat.turret.cooldown <= 0;
+      activeChargeSource = detectChargeSource(rover, supplies, seed, inCombat, canSolar, drive.throttle, rover.speed);
+      stepSupplies(
+        supplies,
+        drive.throttle,
+        impact,
+        DRIVE_STEP,
+        canSolar,
+        Math.abs(rover.speed) / TOP_SPEED,
+        activeChargeSource,
+      );
       tick = nextTick(tick);
       if (combat.events.length) {
         scene.emitCombatEvents(combat.events);
@@ -287,10 +341,18 @@ function start(): void {
       } else if (impact > 3 || discovered) {
         checkpoint();
       }
-      if (supplies.durability <= 0 && !recovery.open) {
+      const energyStranded = isEnergyStranded(supplies, tick, activeChargeSource);
+      if ((supplies.durability <= 0 || energyStranded) && !recovery.open) {
         controls.clear();
         checkpoint();
         updateTelemetry(now);
+        if (supplies.durability <= 0) {
+          recoveryTitle.textContent = 'Araç devre dışı';
+          recoveryDesc.textContent = 'Araç ağır hasar aldı ve hareket edemiyor. İlerlemen, kaynakların ve aktif kulelerin korunarak güvenli başlangıç alanına çekilecek.';
+        } else {
+          recoveryTitle.textContent = 'Enerji tükendi';
+          recoveryDesc.textContent = 'Gece şarj erişimi olmadan akü boşaldı. İlerlemen ve envanterin korunarak güvenli başlangıç alanına çekilip acil şarj uygulanacak.';
+        }
         recovery.showModal();
         accumulator = 0;
         break;
@@ -305,7 +367,7 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none');
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);
