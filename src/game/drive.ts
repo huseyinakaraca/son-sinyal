@@ -101,17 +101,17 @@ export function recoverRoverPose(rover: Pose, obstacles: readonly Footprint[]): 
   rover.z = 0;
 }
 
-export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obstacles: readonly Footprint[] = []): number {
+export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obstacles: readonly Footprint[] = [], traction = 1): number {
   const { x, z, yaw, speed } = rover;
   const requestedSpeed = input.throttle * (input.throttle >= 0 ? TOP_SPEED : 6);
   const brake = requestedSpeed * speed < 0;
-  const engine = 3.8 + 3.2 * (1 - Math.min(Math.abs(speed) / (Math.abs(requestedSpeed) || TOP_SPEED), 1));
-  const rate = brake ? 13.5 : requestedSpeed === 0 ? 3.2 + Math.abs(speed) * 0.21 : engine;
+  const engine = (3.8 + 3.2 * (1 - Math.min(Math.abs(speed) / (Math.abs(requestedSpeed) || TOP_SPEED), 1))) * traction;
+  const rate = (brake ? 13.5 : requestedSpeed === 0 ? 3.2 + Math.abs(speed) * 0.21 : engine) * Math.max(0.45, traction);
   rover.speed = approach(speed, brake ? 0 : requestedSpeed, rate * dt);
 
   const speedRatio = rover.speed / TOP_SPEED;
   const steeringLimit = 0.61 / (1 + 7.5 * speedRatio * speedRatio);
-  const turnBlend = 1 - Math.exp(-9 * dt);
+  const turnBlend = 1 - Math.exp(-9 * Math.max(0.5, traction) * dt);
   rover.steering += (-input.steer * steeringLimit - rover.steering) * turnBlend;
   rover.steering = Math.max(-steeringLimit, Math.min(steeringLimit, rover.steering));
   const turn = rover.speed * Math.tan(rover.steering) / WHEELBASE * dt;

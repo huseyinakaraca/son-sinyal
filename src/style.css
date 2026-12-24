@@ -236,7 +236,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   cursor: pointer;
   touch-action: manipulation;
 }
-#maintenance-open, #menu-open {
+#maintenance-open, #menu-open, #map-open {
   pointer-events: auto;
   width: 100%;
   min-height: 44px;
@@ -246,7 +246,12 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   cursor: pointer;
   touch-action: manipulation;
 }
-#maintenance-open kbd, #menu-open kbd { margin-left: 6px; }
+#maintenance-open kbd, #menu-open kbd, #map-open kbd { margin-left: 6px; }
+.map-dialog { width: min(370px, 94vw); }
+#world-map-canvas { display: block; width: 100%; height: auto; border: 1px solid #fde6c444; cursor: crosshair; background: #141e1d; }
+#map-info { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.close-btn { background: transparent; border: 0; width: 40px; height: 40px; cursor: pointer; font-size: 26px; color: inherit; }
+#waypoint-readout { color: #fff08a; margin-top: 4px; font-size: 11px; }
 #maintenance {
   width: min(355px, 94vw);
   max-height: 96dvh;
@@ -279,7 +284,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 #service-message { min-height: 2.5em; margin: 9px 0 0; color: #89e6d0; }
 #service-message.warning { color: var(--accent); }
 @media (any-pointer: coarse) {
-  #maintenance-open kbd, #menu-open kbd { display: none; }
+  #maintenance-open kbd, #menu-open kbd, #map-open kbd { display: none; }
 }
 @media (max-height: 420px) and (orientation: landscape) {
   #maintenance-open, #menu-open { position: absolute; left: calc(100% + 6px); top: 0; width: 66px; margin: 0; }

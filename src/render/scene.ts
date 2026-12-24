@@ -7,6 +7,7 @@ import { cameraLimit } from '../game/camera';
 import { wrapAngle, type RoverState } from '../game/drive';
 import { RELAYS, type Rock } from '../world/obstacles';
 import { structuresForSeed } from '../world/structures';
+import { BIOMES, biomeWeights } from '../world/biomes';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
@@ -27,8 +28,10 @@ import type { Quality } from '../game/settings';
 const nightHaze = new Color(0x394669);
 const morning = new Color(0xff884a);
 const noon = new Color(0xffd1a1);
-const daySky = new Color(0xfff3ef);
-const dayGround = new Color(0xc38b70);
+const biomeFogTarget = new Color();
+const biomeSkyTarget = new Color();
+const biomeGroundTarget = new Color();
+const biomeTemp = new Color();
 
 export class GameScene {
   readonly canvas: HTMLCanvasElement;
@@ -185,13 +188,24 @@ export class GameScene {
     const day = MathUtils.smoothstep(height, -0.15, 0.23);
     this.nightFactor = 1 - day;
     const light = MathUtils.smoothstep(height, 0, 0.4);
+    const bw = biomeWeights(anchor.x, anchor.z, this.seed);
+    biomeFogTarget.setHex(BIOMES.kizil.fogHex).multiplyScalar(bw.kizil);
+    biomeSkyTarget.setHex(BIOMES.kizil.ambientHex).multiplyScalar(bw.kizil);
+    biomeGroundTarget.setHex(BIOMES.kizil.groundHex).multiplyScalar(bw.kizil);
+    for (const id of ['kristal', 'kara', 'kuzey'] as const) {
+      const w = bw[id];
+      if (w <= 0) continue;
+      biomeFogTarget.add(biomeTemp.setHex(BIOMES[id].fogHex).multiplyScalar(w));
+      biomeSkyTarget.add(biomeTemp.setHex(BIOMES[id].ambientHex).multiplyScalar(w));
+      biomeGroundTarget.add(biomeTemp.setHex(BIOMES[id].groundHex).multiplyScalar(w));
+    }
     const uniforms = this.sky.material.uniforms;
     uniforms.daylight.value = day;
     uniforms.sunDirection.value.set(-0.27 * east, height * 0.78, -east).normalize();
-    uniforms.horizon.value.copy(nightHaze).lerp(horizon, day);
+    uniforms.horizon.value.copy(nightHaze).lerp(biomeFogTarget, day);
     if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(uniforms.horizon.value);
-    this.ambient.color.setHex(0x748edb).lerp(daySky, day);
-    this.ambient.groundColor.setHex(0x524568).lerp(dayGround, day);
+    this.ambient.color.setHex(0x748edb).lerp(biomeSkyTarget, day);
+    this.ambient.groundColor.setHex(0x524568).lerp(biomeGroundTarget, day);
     this.ambient.intensity = 0.85 + 0.8 * day;
     this.fill.intensity = 0.19 + 0.74 * day;
     this.sun.intensity = 3.18 * light;

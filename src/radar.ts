@@ -16,6 +16,10 @@ const SITE_COLORS: Record<StructureKind, string> = {
   research: '#6ecbff',
   wreck: '#ffb84d',
   mine: '#c892ff',
+  crystalLab: '#b47eff',
+  lavaCore: '#ff6e30',
+  northStation: '#a8e9ff',
+  signalCenter: '#fff08a',
 };
 const cardinal = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 

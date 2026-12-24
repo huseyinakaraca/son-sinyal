@@ -215,12 +215,100 @@ function buildMiningFacility(): Group {
   return group;
 }
 
+function buildCrystalLab(): Group {
+  const hull = new Parts();
+  const lights = new Parts();
+  hull.armor(0, [0x2a2442, 0x3b355c, p.joint], [
+    [-1.8, 4.5, -3.7, 3.7, 0.7],
+    [0.35, 4.3, -3.5, 3.5, 0.65],
+    [0.6, 4.0, -3.2, 3.2, 0.6],
+  ]);
+  hull.armor(0, [p.joint, 0x4b4275, p.edge], [
+    [0.6, 2.8, -2.2, 1.4, 0.55],
+    [2.6, 2.9, -2.3, 1.5, 0.6],
+    [3.5, 2.2, -1.7, 1.0, 0.45],
+  ]);
+  // Central crystal containment spire.
+  hull.tube(p.graphite, [0, 3.4, -0.35], [0, 5.1, -0.35], 1.15, 0.75, 8);
+  hull.tube(0x8852e0, [0, 4.8, -0.35], [0, 8.2, -0.35], 0.68, 0.14, 6);
+  lights.tube(0x73faff, [0, 7.6, -0.35], [0, 9.0, -0.35], 0.24, 0.08, 6);
+  for (const s of [-1, 1]) {
+    hull.tube(0x523494, [s * 2.8, 0.5, 1.9], [s * 3.1, 3.4, 2.1], 0.55, 0.12, 5);
+    lights.tube(0xc98bff, [s * 2.1, 0.55, 2.45], [s * 2.25, 2.3, 2.55], 0.28, 0.07, 5);
+    hull.box(p.orange, [s * 2.8, 1.9, -0.3], [0.22, 2.2, 0.28]);
+  }
+  lights.box(p.cyan, [0, 1.95, 1.52], [1.9, 0.26, 0.06]);
+  const group = new Group();
+  group.add(hull.mesh(), lights.mesh(false));
+  return group;
+}
+
+function buildLavaCore(): Group {
+  const hull = new Parts();
+  const lights = new Parts();
+  hull.armor(0, [0x1c1717, 0x302624, p.joint], [
+    [-1.8, 4.7, -3.9, 3.9, 0.65],
+    [0.4, 4.5, -3.7, 3.7, 0.6],
+    [0.7, 4.2, -3.4, 3.4, 0.55],
+  ]);
+  // Heavy basalt cooling pylons around a glowing geothermal core.
+  for (const s of [-1, 1]) {
+    for (const d of [-1, 1]) {
+      hull.tube(0x282120, [s * 2.45, 0.65, d * 1.95], [s * 1.95, 6.4, d * 1.55], 0.68, 0.42, 6);
+      hull.tube(p.orange, [s * 2.15, 4.2, d * 1.72], [s * 2.05, 4.85, d * 1.65], 0.56, 0.54, 6);
+      lights.tube(0xff5a1f, [s * 1.95, 6.4, d * 1.55], [s * 1.95, 6.8, d * 1.55], 0.28, 0.2, 6);
+    }
+  }
+  hull.tube(p.graphite, [0, 0.65, 0], [0, 2.8, 0], 1.75, 1.55, 10);
+  hull.tube(p.steel, [0, 2.8, 0], [0, 5.2, 0], 1.25, 1.05, 10);
+  lights.tube(0xff6b1c, [0, 2.2, 0], [0, 4.7, 0], 1.32, 1.12, 10);
+  hull.tube(p.orange, [0, 5.2, 0], [0, 5.8, 0], 1.35, 0.9, 10);
+  lights.tube(0xffbe42, [0, 5.8, 0], [0, 7.6, 0], 0.55, 0.16, 8);
+  const group = new Group();
+  group.add(hull.mesh(), lights.mesh(false));
+  return group;
+}
+
+function buildNorthStation(): Group {
+  const hull = new Parts();
+  const lights = new Parts();
+  hull.armor(0, [0x4c6273, 0x7691a6, p.joint], [
+    [-1.8, 4.5, -3.5, 3.5, 0.6],
+    [0.35, 4.35, -3.35, 3.35, 0.55],
+    [0.62, 4.05, -3.05, 3.05, 0.5],
+  ]);
+  // Insulated arctic dome lab and thermal hood.
+  hull.armor(0, [p.joint, 0xd8eaf5, p.white], [
+    [0.62, 3.1, -2.3, 1.7, 0.7],
+    [2.1, 3.25, -2.4, 1.8, 0.75],
+    [3.3, 2.6, -1.8, 1.3, 0.65],
+    [3.9, 1.6, -1.1, 0.8, 0.45],
+  ]);
+  hull.box(p.orange, [0, 2.4, 1.82], [4.6, 0.28, 0.14]);
+  lights.box(0x88f4ff, [0, 1.85, 1.84], [2.4, 0.28, 0.08]);
+  // Tall frost-proof telemetry mast.
+  hull.tube(p.graphite, [1.8, 3.2, -1.2], [1.8, 9.2, -1.2], 0.26, 0.11, 8);
+  hull.tube(p.orange, [1.8, 6.2, -1.2], [1.8, 6.9, -1.2], 0.3, 0.3, 8);
+  lights.tube(0x88f4ff, [1.8, 9.2, -1.2], [1.8, 9.75, -1.2], 0.18, 0.14, 8);
+  // Twin wind-shielded snow deflectors.
+  for (const s of [-1, 1]) {
+    hull.box(0xaec8d9, [s * 3.4, 1.5, 0.3], [0.28, 1.8, 3.2], [0, 0, s * -0.18]);
+    hull.box(p.orange, [s * 3.45, 2.2, 0.3], [0.32, 0.18, 2.8], [0, 0, s * -0.18]);
+  }
+  const group = new Group();
+  group.add(hull.mesh(), lights.mesh(false));
+  return group;
+}
+
 export function createStructureModel(structure: Structure): Group {
   let group: Group;
   if (structure.kind === 'station') group = buildServiceStation();
   else if (structure.kind === 'research') group = buildResearchBase();
   else if (structure.kind === 'wreck') group = buildShipWreck();
-  else group = buildMiningFacility();
+  else if (structure.kind === 'mine') group = buildMiningFacility();
+  else if (structure.kind === 'crystalLab') group = buildCrystalLab();
+  else if (structure.kind === 'lavaCore') group = buildLavaCore();
+  else group = buildNorthStation();
   group.name = `structure-${structure.id}`;
   group.position.set(structure.x, structure.y, structure.z);
   group.rotation.y = structure.yaw;

@@ -6,6 +6,8 @@ import { readSettings, writeSettings } from './game/settings';
 import { setupMenu } from './menu';
 import { GameScene } from './render/scene';
 import { NearbyObstacles, RELAYS } from './world/obstacles';
+import { biomeAt, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTraction, isBeyondFrontier } from './world/biomes';
+import { setupWorldMap, type Waypoint } from './worldMap';
 import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
 import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, repairRelay } from './game/mission';
@@ -64,6 +66,8 @@ function start(): void {
   const durability = document.querySelector<HTMLMeterElement>('#durability')!;
   const energyText = document.querySelector('#energy-value')!;
   const durabilityText = document.querySelector('#durability-value')!;
+  const biomeLabel = document.querySelector<HTMLElement>('#biome-name')!;
+  const waypointEl = document.querySelector<HTMLElement>('#waypoint-readout')!;
   const powerMode = document.querySelector<HTMLElement>('#power-mode')!;
   const chargePointEl = document.querySelector<HTMLElement>('#charge-point')!;
   const waitDawnButton = document.querySelector<HTMLButtonElement>('#wait-dawn')!;
@@ -79,6 +83,7 @@ function start(): void {
   let pickupUntil = 0;
   let loreLogIndex = 0;
   let activeChargeSource: ChargeSource = 'none';
+  let waypoint: Waypoint | null = null;
 
   document.querySelector('#center-camera')!.addEventListener('click', () => scene.centerCamera());
   const speed = document.querySelector<HTMLElement>('#speed')!;
@@ -112,6 +117,14 @@ function start(): void {
     const nearestCharge = nearestChargePoint(rover, supplies, seed);
     const chargeDir = DIRECTIONS[Math.round(nearestCharge.bearing / 45) % DIRECTIONS.length];
     chargePointEl.textContent = `Şarj: ${nearestCharge.kind === 'station' ? 'Servis' : nearestCharge.name} · ${Math.round(nearestCharge.distance)} m ${chargeDir}`;
+    biomeLabel.textContent = biomeInfo(biomeAt(rover.x, rover.z, seed)).name;
+    waypointEl.hidden = !waypoint;
+    if (waypoint) {
+      const wd = Math.hypot(waypoint.x - rover.x, waypoint.z - rover.z);
+      const wb = (Math.round(Math.atan2(waypoint.x - rover.x, rover.z - waypoint.z) * 180 / Math.PI) + 360) % 360;
+      const wDir = DIRECTIONS[Math.round(wb / 45) % DIRECTIONS.length];
+      waypointEl.textContent = `İşaret: ${Math.round(wd)} m · ${wDir} ${wb}°`;
+    }
 
     const waitState = canWaitForDawn(rover, tick, seed, inCombat);
     waitDawnButton.hidden = !waitState.allowed;
@@ -146,7 +159,17 @@ function start(): void {
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
-  }, () => !menu.open && !recovery.open);
+  }, () => !menu.open && !recovery.open && !worldMap.open);
+  const worldMap = setupWorldMap(
+    seed,
+    () => controls.clear(),
+    () => !menu.open && !maintenance.open && !recovery.open,
+    () => ({ pose: rover, supplies, waypoint }),
+    wp => {
+      waypoint = wp;
+      updateTelemetry(performance.now());
+    },
+  );
   const menu = setupMenu({
     hasSave: () => persist,
     quality: () => settings.quality,
@@ -270,7 +293,7 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    if (maintenance.open || recovery.open || document.hidden) {
+    if (maintenance.open || worldMap.open || recovery.open || document.hidden) {
       requestAnimationFrame(frame);
       return;
     }
@@ -283,7 +306,8 @@ function start(): void {
       Object.assign(previous, rover);
       obstacles.update(rover.x, rover.z);
       drivePower(supplies, drive, poweredDrive);
-      const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints);
+      const traction = biomeTraction(rover.x, rover.z, seed);
+      const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints, traction);
       const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
       const inCombat = isInActiveCombat(combat);
       const canSolar = solarPower(tick) && !fired && combat.turret.cooldown <= 0;
@@ -296,7 +320,20 @@ function start(): void {
         canSolar,
         Math.abs(rover.speed) / TOP_SPEED,
         activeChargeSource,
+        biomeEnergyMultiplier(rover.x, rover.z, seed),
       );
+      const lavaDmg = biomeLavaHazard(rover.x, rover.z, seed);
+      if (lavaDmg > 0 && supplies.durability > 10) {
+        supplies.durability = Math.max(10, supplies.durability - lavaDmg * DRIVE_STEP);
+      }
+      if (isBeyondFrontier(rover.x, rover.z)) {
+        const dist = Math.hypot(rover.x, rover.z);
+        rover.x = (rover.x / dist) * 639;
+        rover.z = (rover.z / dist) * 639;
+        rover.speed *= 0.5;
+        pickupMessage = 'Sinyal sınırına ulaştın · Geri dön';
+        pickupUntil = now + 2200;
+      }
       tick = nextTick(tick);
       if (combat.events.length) {
         scene.emitCombatEvents(combat.events);

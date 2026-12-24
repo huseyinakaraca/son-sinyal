@@ -1,6 +1,6 @@
 import { coordinateRandom, groundHeight, trailCenter } from './terrain';
 
-export type StructureKind = 'station' | 'research' | 'wreck' | 'mine';
+export type StructureKind = 'station' | 'research' | 'wreck' | 'mine' | 'crystalLab' | 'lavaCore' | 'northStation' | 'signalCenter';
 
 export interface Structure {
   id: string;
@@ -18,12 +18,17 @@ export interface Structure {
   interactRange: number;
 }
 
-export const STRUCTURE_IDS = ['servis-1', 'arastirma-1', 'enkaz-1', 'maden-1'] as const;
+export const STRUCTURE_IDS = [
+  'servis-1', 'arastirma-1', 'enkaz-1', 'maden-1',
+  'kristal-1', 'kara-1', 'kuzey-1',
+] as const;
 
 export const LORE_LOGS: readonly string[] = [
   'Kayıt 01: Kızıl Düzlük röle ağı bir kum fırtınasından sonra kilitlendi. Son sinyal kuzey sektörden geldi.',
   'Kayıt 02: Gözcü ve Muhafız dronları savunma protokolüne takıldı. Tüm birimler kule çevresinde devriye geziyor.',
   'Kayıt 03: Enkazdan veri modülünü ve madenden kristalleri çıkar; servis istasyonu ağ senkronunu tamamlayabilir.',
+  'Kayıt 04: Doğu Kristal Havzası yüksek frekanslı enerji taşması veriyor. Reaktör dengeleyicisi çevrimdışı.',
+  'Kayıt 05: Güney Kara Vadi çekirdeği hâlâ sıcak. Kuzey buz istasyonu ise son şifreli sinyali saklıyor.',
 ];
 
 let cachedSeed = NaN;
@@ -47,6 +52,15 @@ export function structuresForSeed(seed: number): readonly Structure[] {
 
   const mineZ = 138 + jitter(seed, 41, 4);
   const mineX = trailCenter(mineZ) + 36 + jitter(seed, 42, 4);
+
+  const kristalX = 365 + jitter(seed, 51, 8);
+  const kristalZ = -20 + jitter(seed, 52, 8);
+
+  const karaX = 45 + jitter(seed, 61, 8);
+  const karaZ = 345 + jitter(seed, 62, 8);
+
+  const kuzeyX = -40 + jitter(seed, 71, 8);
+  const kuzeyZ = -415 + jitter(seed, 72, 8);
 
   cachedSeed = seed;
   cachedStructures = [
@@ -109,6 +123,51 @@ export function structuresForSeed(seed: number): readonly Structure[] {
       clearanceRadius: 12.5,
       discoverRange: 28,
       interactRange: 11,
+    },
+    {
+      id: 'kristal-1',
+      kind: 'crystalLab',
+      name: 'Kristal Enerji Tesisi',
+      x: kristalX,
+      y: groundHeight(kristalX, kristalZ, seed),
+      z: kristalZ,
+      yaw: 0,
+      halfWidth: 4.6,
+      halfDepth: 3.8,
+      height: 9.2,
+      clearanceRadius: 13,
+      discoverRange: 30,
+      interactRange: 11.5,
+    },
+    {
+      id: 'kara-1',
+      kind: 'lavaCore',
+      name: 'Volkanik Çekirdek Sahası',
+      x: karaX,
+      y: groundHeight(karaX, karaZ, seed),
+      z: karaZ,
+      yaw: 0,
+      halfWidth: 4.8,
+      halfDepth: 4.0,
+      height: 8.6,
+      clearanceRadius: 13,
+      discoverRange: 30,
+      interactRange: 11.5,
+    },
+    {
+      id: 'kuzey-1',
+      kind: 'northStation',
+      name: 'Kuzey Veri İstasyonu',
+      x: kuzeyX,
+      y: groundHeight(kuzeyX, kuzeyZ, seed),
+      z: kuzeyZ,
+      yaw: 0,
+      halfWidth: 4.6,
+      halfDepth: 3.6,
+      height: 9.8,
+      clearanceRadius: 13,
+      discoverRange: 30,
+      interactRange: 11.5,
     },
   ];
   return cachedStructures;

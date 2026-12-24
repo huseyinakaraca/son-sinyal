@@ -135,10 +135,11 @@ export function stepSupplies(
   sunlight = true,
   speedRatio = 1,
   chargeSource: ChargeSource = 'none',
+  drainMultiplier = 1,
 ): void {
   if (throttle !== 0) {
     const eco = ENERGY_CONFIG.ecoMinFactor + (1 - ENERGY_CONFIG.ecoMinFactor) * Math.max(0, Math.min(1, speedRatio));
-    const energyRate = -(ENERGY_CONFIG.driveBaseDrain + ENERGY_CONFIG.driveThrottleDrain * Math.abs(throttle)) * eco;
+    const energyRate = -(ENERGY_CONFIG.driveBaseDrain + ENERGY_CONFIG.driveThrottleDrain * Math.abs(throttle)) * eco * drainMultiplier;
     state.energy = Math.max(0, Math.min(FULL, state.energy + energyRate * dt));
   } else if (chargeSource === 'station') {
     state.energy = Math.min(ENERGY_CONFIG.stationChargeCap, state.energy + ENERGY_CONFIG.stationChargeRate * dt);

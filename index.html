@@ -17,7 +17,7 @@
         <div class="mission-emblem" aria-hidden="true"><i></i><i></i><i></i></div>
         <div>
           <h1>SON SİNYAL</h1>
-          <p>Kızıl Düzlük</p>
+          <p id="biome-name">Kızıl Düzlük</p>
         </div>
       </header>
 
@@ -31,6 +31,7 @@
           <div id="relay-name"></div>
           <div id="relay-location"></div>
           <div id="landmark-proximity" hidden></div>
+          <div id="waypoint-readout" hidden></div>
           <div id="repair-hint"></div>
           <button id="repair" type="button" hidden>Onar <kbd>E</kbd></button>
           <button id="site-action" type="button" hidden>Etkileş <kbd>E</kbd></button>
@@ -51,6 +52,7 @@
         <p id="supply-status" role="status">Toplamak için kaynağa yaklaş</p>
         <button id="wait-dawn" type="button" hidden>Sabaha kadar bekle · 06:00</button>
         <button id="maintenance-open" type="button" aria-haspopup="dialog">Bakım <kbd>B</kbd></button>
+        <button id="map-open" type="button" aria-haspopup="dialog">Harita <kbd>M</kbd></button>
         <button id="menu-open" type="button">Menü <kbd>Esc</kbd></button>
         <button id="make-room" type="button" hidden>Yer aç</button>
       </section>
@@ -100,6 +102,18 @@
           </div>
         </div>
       </div>
+
+      <dialog id="map-dialog" class="menu-dialog map-dialog" aria-labelledby="map-title">
+        <div class="service-heading">
+          <h2 id="map-title">Dünya haritası</h2>
+          <button type="button" id="map-close" class="close-btn" aria-label="Haritayı kapat">×</button>
+        </div>
+        <canvas id="world-map-canvas" width="320" height="320" aria-label="Biyom ve keşif haritası"></canvas>
+        <p id="map-info" role="status"></p>
+        <div class="dialog-actions">
+          <button id="map-clear-wp" type="button" hidden>İşareti kaldır</button>
+        </div>
+      </dialog>
 
       <dialog id="recovery-dialog" class="menu-dialog" aria-labelledby="recovery-title">
         <h2 id="recovery-title">Araç devre dışı</h2>

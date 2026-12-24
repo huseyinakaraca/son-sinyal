@@ -7,6 +7,7 @@ import {
   groundHeight, terrainVertex, trailCenter,
 } from '../world/terrain';
 import { ROCKS_PER_CHUNK, rocksInChunk } from '../world/obstacles';
+import { biomeLavaHazard, biomeWeights } from '../world/biomes';
 import { Parts, type Point } from './parts';
 import { sandMaterial } from './sand';
 
@@ -53,6 +54,7 @@ class Chunk {
   private readonly rocks: InstancedMesh<BufferGeometry, MeshStandardMaterial>;
   private readonly proxy = new Object3D();
   private readonly color = new Color();
+  private readonly blendColor = new Color();
   private readonly positions = new BufferAttribute(new Float32Array(ROW ** 2 * 3), 3);
   private readonly colors = new BufferAttribute(new Float32Array(ROW ** 2 * 3), 3);
 
@@ -113,6 +115,21 @@ class Chunk {
         const ripple = Math.sin(worldZ * 0.31 + worldX * 0.15 + height);
         const light = 0.374 + grain * 0.07 + band * 0.029 + ripple * 0.016 + trail * 0.093;
         this.color.setHSL(0.048 + trail * 0.02 + band * 0.008, 0.528 - trail * 0.1, light);
+        const bw = biomeWeights(worldX, worldZ, seed);
+        if (bw.kristal > 0) {
+          this.blendColor.setHSL(0.76 + band * 0.04, 0.42, 0.34 + grain * 0.08 + ripple * 0.02);
+          this.color.lerp(this.blendColor, bw.kristal);
+        }
+        if (bw.kara > 0) {
+          const lava = biomeLavaHazard(worldX, worldZ, seed);
+          if (lava > 0) this.blendColor.setHex(0xff521b);
+          else this.blendColor.setHSL(0.03, 0.12, 0.17 + grain * 0.05 + band * 0.02);
+          this.color.lerp(this.blendColor, bw.kara);
+        }
+        if (bw.kuzey > 0) {
+          this.blendColor.setHSL(0.56, 0.25, 0.72 + grain * 0.06 + band * 0.025);
+          this.color.lerp(this.blendColor, bw.kuzey);
+        }
         const vertex = z * ROW + x;
         this.positions.setXYZ(vertex, x * GRID_STEP, height, z * GRID_STEP);
         this.colors.setXYZ(vertex, this.color.r, this.color.g, this.color.b);
@@ -132,7 +149,26 @@ class Chunk {
       this.proxy.updateMatrix();
       this.rocks.setMatrixAt(count, this.proxy.matrix);
       this.color.setHSL(0.035 + shape * 0.017, 0.165 + shape * 0.21, 0.3 + shape * 0.147);
-      this.rocks.setColorAt(count, this.color);
+      const rbw = biomeWeights(x, z, seed);
+      if (rbw.kristal > 0) {
+        this.blendColor.setHSL(shape > 0.5 ? 0.48 : 0.78, 0.65, 0.45 + shape * 0.14);
+        this.color.lerp(this.blendColor, rbw.kristal);
+        this.proxy.scale.y *= 1 + rbw.kristal * 1.4;
+        this.proxy.updateMatrix();
+        this.rocks.setMatrixAt(count - 1, this.proxy.matrix);
+      }
+      if (rbw.kara > 0) {
+        this.blendColor.setHSL(0.02, 0.08, 0.14 + shape * 0.07);
+        this.color.lerp(this.blendColor, rbw.kara);
+        this.proxy.scale.y *= 1 + rbw.kara * 1.8;
+        this.proxy.updateMatrix();
+        this.rocks.setMatrixAt(count - 1, this.proxy.matrix);
+      }
+      if (rbw.kuzey > 0) {
+        this.blendColor.setHSL(0.56, 0.28, 0.72 + shape * 0.12);
+        this.color.lerp(this.blendColor, rbw.kuzey);
+      }
+      this.rocks.setColorAt(count - 1, this.color);
       count++;
 
       this.shadeOutcrop(localX, localZ, size * 1.65);
