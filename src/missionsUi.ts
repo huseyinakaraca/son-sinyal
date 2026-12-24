@@ -1,13 +1,15 @@
 import { RESOURCE_ICONS } from './icons';
+import { getRadioBroadcast } from './game/radio';
 import { claimSideQuestReward, currentStoryStep, evaluateAchievements, sideQuests, storySteps } from './game/story';
+import { RESOURCE_NAMES, type SupplyState } from './game/supplies';
 import { LORE_LOGS } from './world/structures';
-import type { SupplyState } from './game/supplies';
 
 export function setupMissionsUi(
   state: SupplyState,
   clearInput: () => void,
   canOpen: () => boolean,
   onChanged: () => void,
+  onPinObjective?: () => void,
 ): HTMLDialogElement {
   const dialog = document.querySelector<HTMLDialogElement>('#missions-dialog')!;
   const body = document.querySelector<HTMLElement>('#missions-body')!;
@@ -29,6 +31,17 @@ export function setupMissionsUi(
       li.className = step.done ? 'done' : isCurrent ? 'active' : 'locked';
       const badge = step.done ? 'TAMAMLANDI' : isCurrent ? 'AKTİF' : 'KİLİTLİ';
       li.innerHTML = `<span class="step-label"><b>${step.id}.</b> ${step.title}</span><span class="step-badge">${badge}</span>`;
+      if (isCurrent && onPinObjective) {
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'pin-btn inline-pin';
+        pin.textContent = 'İşaretle';
+        pin.addEventListener('click', () => {
+          onPinObjective();
+          dialog.close();
+        });
+        li.append(pin);
+      }
       storyList.append(li);
     }
     body.append(storyList);
@@ -43,7 +56,7 @@ export function setupMissionsUi(
       btn.className = `side-quest-btn${quest.claimed ? ' claimed' : quest.ready ? ' ready' : ''}`;
       const pct = Math.min(100, Math.round((quest.progress / quest.target) * 100));
       const rewardHtml = quest.reward
-        .map((n, i) => (n ? `<span class="cost-chip">${RESOURCE_ICONS[i]}${n}</span>` : ''))
+        .map((n, i) => (n ? `<span class="cost-chip ok">${RESOURCE_ICONS[i]} +${n} ${RESOURCE_NAMES[i].toLowerCase()}</span>` : ''))
         .join('');
       btn.innerHTML = `
         <span class="sq-left">
@@ -52,11 +65,11 @@ export function setupMissionsUi(
           <span class="sq-bar"><i style="width:${pct}%"></i></span>
           <span class="cost-row">${rewardHtml}</span>
         </span>
-        <strong>${quest.claimed ? 'ALINDI' : quest.ready ? 'ÖDÜL AL' : 'SÜRÜYOR'}</strong>
+        <strong>${quest.claimed ? 'ALINDI' : quest.ready ? 'ÖDÜL HAZIR' : 'SÜRÜYOR'}</strong>
       `;
       btn.addEventListener('click', () => {
         const reward = claimSideQuestReward(state, quest.id);
-        msg.textContent = reward ? `${quest.title} ödülü alındı.` : '';
+        msg.textContent = reward ? `${quest.title} ödülü envantere eklendi.` : '';
         if (reward) {
           btn.classList.remove('flash-ok');
           void btn.offsetWidth;
@@ -81,6 +94,22 @@ export function setupMissionsUi(
     }
     body.append(achWrap);
 
+    if (state.seenRadio.size > 0) {
+      const radioHeading = document.createElement('h3');
+      radioHeading.textContent = 'Telsiz Yayınları';
+      body.append(radioHeading);
+      const radioWrap = document.createElement('ul');
+      radioWrap.className = 'lore-list';
+      for (const id of state.seenRadio) {
+        const item = getRadioBroadcast(id);
+        if (!item) continue;
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="lore-num">${item.sender}</span><p>${item.text}</p>`;
+        radioWrap.append(li);
+      }
+      body.append(radioWrap);
+    }
+
     const loreHeading = document.createElement('h3');
     loreHeading.textContent = 'Hikâye Kayıtları';
     body.append(loreHeading);
@@ -96,7 +125,7 @@ export function setupMissionsUi(
     if (unlockedCount === 0) {
       const li = document.createElement('li');
       li.className = 'lore-empty';
-      li.textContent = 'Henüz kayıt açılmadı. Araştırma üssü terminalini oku.';
+      li.textContent = 'Henüz terminal kaydı açılmadı. Araştırma üssü terminalini oku.';
       loreWrap.append(li);
     } else {
       LORE_LOGS.slice(0, Math.min(LORE_LOGS.length, unlockedCount)).forEach((entry, idx) => {

@@ -45,6 +45,7 @@ export interface SupplyState {
   sideRewards: Set<string>;
   achievements: Set<string>;
   openedCrates: Set<string>;
+  seenRadio: Set<string>;
 }
 
 export interface Resource {
@@ -70,7 +71,7 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
     discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false,
     upgrades: defaultUpgrades(), modules: defaultModules(),
     kristalSolved: false, karaCoreFound: false, kuzeySynced: false, signalSent: false,
-    sideRewards: new Set(), achievements: new Set(), openedCrates: new Set() };
+    sideRewards: new Set(), achievements: new Set(), openedCrates: new Set(), seenRadio: new Set() };
 }
 
 export function grantResource(state: SupplyState, kind: number, amount = 1): number {
@@ -142,7 +143,7 @@ export function purchaseModule(state: SupplyState, key: ModuleKey): string {
 }
 
 export const SERVICES = [
-  { name: 'Dayanıklılık +%25', cost: [2, 0, 0] },
+  { name: 'Zırh +%25', cost: [2, 0, 0] },
   { name: `Enerji +%${ENERGY_CONFIG.crystalGain}`, cost: [0, 1, 0] },
   { name: 'Kargo 18 → 24', cost: [4, 0, 2] },
 ] as const;
@@ -150,7 +151,7 @@ export const SERVICES = [
 export function maintain(state: SupplyState, action: number): string {
   const service = SERVICES[action];
   if (!service) return 'Geçersiz işlem';
-  if (action === 0 && state.durability >= maxDurabilityFor(state.upgrades)) return 'Dayanıklılık zaten tam.';
+  if (action === 0 && state.durability >= maxDurabilityFor(state.upgrades)) return 'Zırh zaten tam.';
   if (action === 1 && state.energy >= maxEnergyFor(state.upgrades, state.modules)) return 'Enerji zaten dolu.';
   if (action === 2 && state.upgraded) return 'Kargo zaten yükseltildi.';
   const missing: string[] = [];

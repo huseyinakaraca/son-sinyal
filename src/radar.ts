@@ -24,6 +24,15 @@ const SITE_COLORS: Record<StructureKind, string> = {
   signalCenter: '#fff08a',
 };
 const cardinal = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
+const REL_ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+
+function relativeCue(poseYaw: number, dx: number, dz: number): string {
+  const worldBearing = Math.atan2(dx, -dz);
+  const rel = ((worldBearing + poseYaw) * 180 / Math.PI + 540) % 360 - 180;
+  const idx = (Math.round(rel / 45) + 8) % 8;
+  const arrow = REL_ARROWS[idx];
+  return Math.abs(rel) > 115 ? `${arrow} Arkanda` : arrow;
+}
 
 export class Radar {
   private readonly context = document.querySelector<HTMLCanvasElement>('#radar')!.getContext('2d')!;
@@ -62,7 +71,7 @@ export class Radar {
         const d = Math.hypot(goal.x - pose.x, goal.z - pose.z);
         const degrees = (Math.round(Math.atan2(goal.x - pose.x, pose.z - pose.z) * 180 / Math.PI) + 360) % 360;
         const direction = cardinal[Math.round(degrees / 45) % 8];
-        this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}°`;
+        this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}° · ${relativeCue(pose.yaw, goal.x - pose.x, goal.z - pose.z)}`;
       }
       this.hint.hidden = state.signalSent;
       this.hint.textContent = storyStep.id === 8 ? 'Final Muhafızını yen ve E ile gönder' : 'Harita (M) ve Görevler (J)';
@@ -77,7 +86,7 @@ export class Radar {
         const d = Math.hypot(goal.x - pose.x, goal.z - pose.z);
         const degrees = (Math.round(Math.atan2(goal.x - pose.x, pose.z - goal.z) * 180 / Math.PI) + 360) % 360;
         const direction = cardinal[Math.round(degrees / 45) % 8];
-        this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}°`;
+        this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}° · ${relativeCue(pose.yaw, goal.x - pose.x, goal.z - pose.z)}`;
       }
       this.hint.hidden = exp.complete;
       this.hint.textContent = 'Ödül: 3 metal, 3 kristal, 2 elektronik';
@@ -99,7 +108,7 @@ export class Radar {
       if (relay) {
         const degrees = bearingTo(pose, relay);
         const direction = cardinal[Math.round(degrees / 45) % 8];
-        this.location.textContent = Math.round(distance) + ' m · ' + direction + ' ' + degrees + '°';
+        this.location.textContent = `${Math.round(distance)} m · ${direction} ${degrees}° · ${relativeCue(pose.yaw, relay.x - pose.x, relay.z - pose.z)}`;
       }
       this.hint.hidden = !relay;
       this.hint.textContent = !ready || near ? '1 metal + 1 elektronik parça'

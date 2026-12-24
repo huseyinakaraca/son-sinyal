@@ -78,9 +78,11 @@ export interface TurretState {
   muzzleFlash: [number, number];
 }
 
+export type HitKind = 'normal' | 'shield' | 'crit';
+
 export type CombatEvent =
   | { type: 'shot'; fromPlayer: boolean; x: number; y: number; z: number; barrel?: 0 | 1 }
-  | { type: 'hit'; isPlayer: boolean; x: number; y: number; z: number }
+  | { type: 'hit'; isPlayer: boolean; x: number; y: number; z: number; hitKind?: HitKind }
   | { type: 'phase'; enemyId: string; phase: 2 | 3; x: number; y: number; z: number }
   | { type: 'destroyed'; enemyId: string; kind: EnemyKind; x: number; y: number; z: number; loot: number[] };
 
@@ -843,7 +845,12 @@ export function stepCombat(
             enemy.ai = 'alert';
             enemy.alertTimer = 0.25;
           }
-          combat.events.push({ type: 'hit', isPlayer: false, x: p.x, y: p.y, z: p.z });
+          const hitKind: HitKind = enemy.shieldActive
+            ? 'shield'
+            : enemy.vulnerableTimer > 0
+              ? 'crit'
+              : 'normal';
+          combat.events.push({ type: 'hit', isPlayer: false, x: p.x, y: p.y, z: p.z, hitKind });
           if (enemy.hp <= 0) {
             enemy.alive = false;
             enemy.vx = 0;

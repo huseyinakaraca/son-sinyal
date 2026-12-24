@@ -56,6 +56,9 @@ const ENEMY_BOLT_NIGHT = new Color(0xff2e14).multiplyScalar(2.1);
 const ENEMY_BOLT_TEMP = new Color();
 const PLAYER_FLASH = new Color(0x88ffff);
 const HIT_FLASH = new Color(0xffb454);
+const SHIELD_FLASH = new Color(0x66e8ff);
+const CRIT_FLASH = new Color(0xffdf55);
+const RELAY_WAVE = new Color(0x66ffda);
 const BLAST_FLASH = new Color(0xff6b28);
 const PICKUP_COLORS = [new Color(0xe3ded3), new Color(0x7de0d0), new Color(0xd2a1ff)];
 const SMOKE_COLOR = new Color(0x2a2d30);
@@ -211,6 +214,11 @@ export class CombatFx {
     }
   }
 
+  spawnRelayPulse(x: number, y: number, z: number): void {
+    this.spawnFlash(x, y + 2.2, z, 0.8, 12.5, 0.72, RELAY_WAVE);
+    this.spawnFlash(x, y + 6.5, z, 0.5, 7.2, 0.58, PLAYER_FLASH);
+  }
+
   emitDamagedSmoke(enemies: readonly { alive: boolean; x: number; y: number; z: number; hp: number; maxHp: number; kind: string }[], dt: number): void {
     this.smokeTimer -= dt;
     if (this.smokeTimer > 0) return;
@@ -243,8 +251,16 @@ export class CombatFx {
           ev.fromPlayer ? PLAYER_FLASH : ENEMY_BOLT,
         );
       } else if (ev.type === 'hit') {
-        this.spawnFlash(ev.x, ev.y, ev.z, 0.38, 1.25, 0.17, ev.isPlayer ? ENEMY_BOLT : HIT_FLASH);
-        this.spawnDebris(ev.x, ev.y, ev.z, ev.isPlayer ? 5 : 4, 0.75);
+        const flashColor = ev.isPlayer
+          ? ENEMY_BOLT
+          : ev.hitKind === 'shield'
+            ? SHIELD_FLASH
+            : ev.hitKind === 'crit'
+              ? CRIT_FLASH
+              : HIT_FLASH;
+        const endScale = ev.hitKind === 'crit' ? 1.85 : ev.hitKind === 'shield' ? 1.55 : 1.25;
+        this.spawnFlash(ev.x, ev.y, ev.z, 0.38, endScale, ev.hitKind === 'crit' ? 0.22 : 0.17, flashColor);
+        this.spawnDebris(ev.x, ev.y, ev.z, ev.isPlayer ? 5 : ev.hitKind === 'crit' ? 6 : 4, ev.hitKind === 'crit' ? 1.05 : 0.75);
       } else if (ev.type === 'destroyed') {
         const isBoss = ev.kind === 'boss';
         const big = ev.kind === 'guardian' || isBoss;

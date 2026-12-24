@@ -261,6 +261,26 @@ export class AudioManager {
     } else if (category === 'radar') {
       this.playTone(880, 660, 0.2, 'sine', 0.06);
       this.trackVoice(0.2);
+    } else if (category === 'radio') {
+      this.playNoise(1450, 2.2, 0.14, 0.08);
+      this.playTone(1040, 1320, 0.09, 'sine', 0.06);
+      this.trackVoice(0.16);
+    } else if (category === 'relay') {
+      this.playTone(262, 523, 0.55, 'triangle', 0.14);
+      this.playTone(392, 659, 0.65, 'sine', 0.12);
+      this.playTone(523, 784, 0.75, 'sine', 0.09);
+      this.trackVoice(0.75);
+    } else if (category === 'hit_enemy') {
+      this.playTone(760, 420, 0.06, 'triangle', 0.09);
+      this.trackVoice(0.07);
+    } else if (category === 'hit_shield') {
+      this.playTone(1240, 920, 0.12, 'sine', 0.11);
+      this.playNoise(2600, 4.0, 0.08, 0.05);
+      this.trackVoice(0.13);
+    } else if (category === 'hit_crit') {
+      this.playTone(520, 160, 0.14, 'sawtooth', 0.12);
+      this.playTone(1040, 660, 0.12, 'triangle', 0.09);
+      this.trackVoice(0.15);
     } else if (category === 'ui') {
       this.playTone(620, 480, 0.06, 'sine', 0.07);
       this.trackVoice(0.06);

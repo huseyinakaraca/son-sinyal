@@ -60,5 +60,6 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.9.9 | Yumuşak organik harita biyom sınırları, kalıcı waypoint kaydı, bakım/geliştirme/ayarlar arayüz cilası, şafak far ayarı ve mobil `360×640` / `740×360` telemetri iyileştirmeleri |
 | v0.10.0 | Merkezî veri terminali, yeniden tasarlanmış kaynaklar (dişli metal, 5'li kristal, devre kartı), yönlü tabelalar, erzak kasaları, duman/parçalanma/boss patlama efektleri, çift halkalı şarj + ETA, inline SVG ikonlu bilim kurgu UI ve topoğrafik harita |
 | v0.11.0 | Gerçek oyuncu geri bildirimi: 3 kademeli kaya çarpışması + süspansiyon sekmesi, yeniden tasarlanan kokpit HUD ve taramalı taktik radar, 4 biyom mega-yapıları + EM anomalileri + kule gökyüzü ışınları ve 3 fazlı Final Muhafızı boss |
+| v0.12.0 | Erken radyo yayınları ve öncelik kuyruğu, eksik kaynak (`sahip/gerekli -eksik`) ve sayısal yükseltme karşılaştırmaları, görev/servis işaretleme, ters yön okları, röle aktivasyon dalgası ve isabet türü ses/efekt ayrımı |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

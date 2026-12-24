@@ -4,7 +4,7 @@
   color-scheme: dark;
   background: #1c2928;
   --accent: #ffc47a;
-  --muted: #d5cbbc;
+  --muted: #dfd7c9;
   --teal: #7de0d0;
   --inset: clamp(18px, 3.15vw, 54px);
   --top: max(var(--inset), env(safe-area-inset-top));
@@ -782,4 +782,69 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   .supplies .cargo-title { margin-top: 5px; padding-top: 4px; }
   .supplies #supply-status { margin-top: 4px; font-size: 9.2px; line-height: 1.2; }
   #event-toast { top: calc(var(--top) + 40px); font-size: 11px; }
+}
+
+/* v0.12.0 Radio Banner, Deficit Emphasis, Pin Buttons & Reward Indicator */
+#radio-banner {
+  position: absolute;
+  left: var(--left);
+  bottom: calc(var(--bottom) + 64px);
+  width: min(330px, 86vw);
+  padding: 10px 12px 8px;
+  background: linear-gradient(180deg, #10211ff0, #0c1817f2);
+  border: 1px solid #7de0d066;
+  border-left: 3px solid var(--teal);
+  backdrop-filter: blur(8px);
+  z-index: 4;
+  box-shadow: 0 10px 28px #00000066;
+  animation: toast-in 0.24s ease-out;
+}
+#radio-banner[hidden] { display: none; }
+.radio-head { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+.radio-sig { height: 12px; gap: 2px; }
+.radio-sig i { width: 3px; }
+#radio-sender { font: 700 10px/1.1 ui-monospace, Consolas, monospace; color: var(--teal); letter-spacing: 0.1em; flex: 1; }
+#radio-close { background: transparent; border: 0; color: var(--muted); font-size: 18px; line-height: 1; width: 24px; height: 24px; padding: 0; cursor: pointer; }
+#radio-close:hover { color: #fff; }
+#radio-text { margin: 0 0 7px; font-size: 12px; line-height: 1.45; color: #f1eee6; }
+.radio-timer { height: 2px; background: #7de0d026; overflow: hidden; }
+#radio-timer-fill { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: left; }
+
+.cost-chip em { font-style: normal; font-weight: 700; color: #ff9a73; }
+#upgrades-message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.pin-btn {
+  padding: 4px 8px;
+  background: #1b3633;
+  border: 1px solid #7de0d088;
+  color: #dffcf7;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pin-btn:hover { background: #264c47; border-color: var(--teal); }
+.inline-pin { padding: 3px 6px; font-size: 9.5px; }
+#missions-open { position: relative; }
+#missions-open.has-reward::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px #ffc47acc;
+}
+#charge-point.critical-charge { color: #ff9375; font-weight: 700; }
+.side-quest-btn.ready strong { color: #ffd485; }
+@media (max-width: 720px), (any-pointer: coarse) {
+  #radio-banner { bottom: calc(var(--bottom) + 148px); width: min(300px, calc(100vw - 24px)); }
+}
+@media (max-width: 400px) and (max-height: 700px) {
+  #wait-dawn { min-height: 30px; font-size: 9.5px; padding: 2px 4px; margin-top: 4px; }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  #radio-banner { left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom) + 46px); width: min(360px, 56vw); }
 }

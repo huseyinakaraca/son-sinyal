@@ -12,6 +12,10 @@ import { setupWorldMap, type Waypoint } from './worldMap';
 import { setupUpgradesUi } from './upgradesUi';
 import { setupMissionsUi } from './missionsUi';
 import { setupTerminalUi } from './terminalUi';
+import { setupRadioUi } from './radioUi';
+import { RadioQueue } from './game/radio';
+import { currentStoryStep, sideQuests } from './game/story';
+import { structuresForSeed } from './world/structures';
 import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { capacityPercent, cargoCapacity, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
@@ -86,6 +90,25 @@ function start(): void {
   const weatherBanner = document.querySelector<HTMLElement>('#weather-banner')!;
   const hitFlashEl = document.querySelector<HTMLElement>('#hit-flash')!;
   const eventToast = document.querySelector<HTMLElement>('#event-toast')!;
+  const missionsBtn = document.querySelector<HTMLButtonElement>('#missions-open')!;
+  const radioQueue = new RadioQueue();
+  const radioUi = setupRadioUi();
+  const drainRadio = () => {
+    if (radioUi.active || menu.open || terminalUi.open || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open) return;
+    const item = radioQueue.next();
+    if (!item) return;
+    audio.play('radio');
+    radioUi.show(item, () => {
+      checkpoint();
+      drainRadio();
+    });
+  };
+  const triggerRadio = (id: string) => {
+    if (radioQueue.enqueue(id, supplies.seenRadio)) {
+      checkpoint();
+      drainRadio();
+    }
+  };
   let toastTimer: number | undefined;
   const showToast = (text: string, tone: 'info' | 'teal' | 'warn' = 'teal', ms = 2600) => {
     eventToast.textContent = text;
@@ -205,9 +228,11 @@ function start(): void {
     const chargeDir = DIRECTIONS[Math.round(nearestCharge.bearing / 45) % DIRECTIONS.length];
     const showChargeHint = !isDay || supplies.energy < maxE * 0.9 || activeChargeSource !== 'none';
     chargePointEl.hidden = !showChargeHint;
+    chargePointEl.classList.toggle('critical-charge', critical);
     if (showChargeHint) {
       chargePointEl.textContent = `⚡ ${nearestCharge.kind === 'station' ? 'Servis' : nearestCharge.name} · ${Math.round(nearestCharge.distance)} m ${chargeDir}`;
     }
+    missionsBtn.classList.toggle('has-reward', sideQuests(supplies).some(q => q.ready && !q.claimed));
     biomeLabel.textContent = biomeInfo(biomeAt(rover.x, rover.z, seed)).name;
     waypointEl.hidden = !waypoint;
     if (waypoint) {
@@ -257,6 +282,33 @@ function start(): void {
     checkpoint();
     updateTelemetry(performance.now());
   }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open);
+  const pinStation = () => {
+    const station = structuresForSeed(seed).find(s => s.kind === 'station');
+    if (!station) return;
+    waypoint = { x: station.x, z: station.z, label: station.name };
+    checkpoint();
+    showToast('Servis İstasyonu haritada işaretlendi', 'teal', 2400);
+    updateTelemetry(performance.now());
+  };
+  const pinObjective = () => {
+    const step = currentStoryStep(supplies);
+    const sites = structuresForSeed(seed);
+    let tx: number | undefined;
+    let tz: number | undefined;
+    let label = 'Görev';
+    if (step.targetId) {
+      const site = sites.find(s => s.id === step.targetId);
+      if (site) { tx = site.x; tz = site.z; label = site.name; }
+    } else if (step.id === 1) {
+      const nextRelay = RELAYS.find(r => !supplies.repaired.has(r.id));
+      if (nextRelay) { tx = nextRelay.x; tz = nextRelay.z; label = nextRelay.name; }
+    }
+    if (tx === undefined || tz === undefined) return;
+    waypoint = { x: tx, z: tz, label };
+    checkpoint();
+    showToast(`Hedef işaretlendi: ${label}`, 'info', 2400);
+    updateTelemetry(performance.now());
+  };
   const upgradesUi = setupUpgradesUi(
     supplies,
     () => controls.clear(),
@@ -266,6 +318,7 @@ function start(): void {
       updateTelemetry(performance.now());
     },
     () => isAtServiceStation(rover, seed),
+    pinStation,
   );
   const missionsUi = setupMissionsUi(
     supplies,
@@ -275,6 +328,7 @@ function start(): void {
       checkpoint();
       updateTelemetry(performance.now());
     },
+    pinObjective,
   );
   const worldMap = setupWorldMap(
     seed,
@@ -334,6 +388,8 @@ function start(): void {
       tutorialTip.hidden = tutorialDone;
       scene.setCinematic(false);
       lastTime = performance.now();
+      if (!supplies.seenRadio.has('intro')) triggerRadio('intro');
+      else drainRadio();
     },
   });
   unload.addEventListener('click', () => {
@@ -350,14 +406,28 @@ function start(): void {
     pickupUntil = performance.now() + 2800;
     updateTelemetry(performance.now());
   });
+  const handleRelayRepaired = () => {
+    const fixed = RELAYS.filter(r => supplies.repaired.has(r.id)).pop();
+    if (fixed) scene.emitRelayPulse(fixed.x, groundHeight(fixed.x, fixed.z, seed), fixed.z);
+    audio.play('relay');
+    if (settings.cameraShake) scene.addShake(0.14);
+    const count = supplies.repaired.size;
+    if (count === RELAYS.length) {
+      pickupMessage = `${count}/${RELAYS.length} Röle Aktif · Savunma görevi açıldı`;
+      showToast(pickupMessage, 'teal', 3800);
+      triggerRadio('all-relays-fixed');
+    } else {
+      pickupMessage = `${count}/${RELAYS.length} Röle Aktif · Yeni hedef güncellendi`;
+      showToast(pickupMessage, 'teal', 3200);
+      if (count === 1) triggerRadio('first-relay-fixed');
+    }
+    pickupUntil = performance.now() + 3000;
+    checkpoint();
+    updateTelemetry(performance.now());
+  };
   const repair = () => {
     if (!repairRelay(rover, supplies)) return;
-    checkpoint();
-    pickupMessage = supplies.repaired.size === RELAYS.length
-      ? 'Tüm kuleler aktif · Savunma görevi açıldı'
-      : 'Kule aktif · Sinyal alındı';
-    pickupUntil = performance.now() + 2800;
-    updateTelemetry(performance.now());
+    handleRelayRepaired();
   };
   recovery.addEventListener('cancel', event => event.preventDefault());
   recoveryConfirm.addEventListener('click', () => {
@@ -440,12 +510,7 @@ function start(): void {
       if (!repairRelay(rover, supplies)) {
         interactSite();
       } else {
-        checkpoint();
-        pickupMessage = supplies.repaired.size === RELAYS.length
-          ? 'Tüm kuleler aktif · Savunma görevi açıldı'
-          : 'Kule aktif · Sinyal alındı';
-        pickupUntil = performance.now() + 2800;
-        updateTelemetry(performance.now());
+        handleRelayRepaired();
       }
     }
   });
@@ -536,6 +601,10 @@ function start(): void {
             audio.play('damage');
             hitFlashAlpha = 0.85;
             if (settings.cameraShake) scene.addShake(0.24);
+          } else if (ev.type === 'hit' && !ev.isPlayer) {
+            if (ev.hitKind === 'shield') audio.play('hit_shield');
+            else if (ev.hitKind === 'crit') audio.play('hit_crit');
+            else audio.play('hit_enemy');
           }
           else if (ev.type === 'phase') {
             audio.play('warning');
@@ -567,6 +636,10 @@ function start(): void {
       const discovered = discoverRelay(rover, supplies);
       const discoveredSite = discoverNearbyStructure(rover, supplies, seed);
       const expReward = completeExplorationMission(rover, supplies, seed);
+      const curBiome = biomeAt(rover.x, rover.z, seed);
+      if (curBiome !== 'kizil') triggerRadio(`biome-${curBiome}`);
+      if (combat.enemies.some(e => e.alive && e.ai === 'alert')) triggerRadio('first-enemy');
+      if (discovered) triggerRadio('first-relay-near');
       if (expReward) {
         audio.play('quest');
         pickupMessage = 'Keşif görevi tamamlandı · Ödül alındı';
@@ -635,6 +708,7 @@ function start(): void {
     requestAnimationFrame(frame);
   };
   if (!autostart) menu.show();
+  else if (!supplies.seenRadio.has('intro')) triggerRadio('intro');
   requestAnimationFrame(frame);
 }
 

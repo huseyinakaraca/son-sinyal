@@ -8,6 +8,11 @@ export type AudioCategory =
   | 'damage'
   | 'weather'
   | 'radar'
+  | 'radio'
+  | 'relay'
+  | 'hit_enemy'
+  | 'hit_shield'
+  | 'hit_crit'
   | 'ui'
   | 'quest'
   | 'finale'
@@ -41,6 +46,11 @@ export const AUDIO_BUS: Record<AudioCategory, AudioBus> = {
   explosion: 'sfx',
   damage: 'sfx',
   radar: 'sfx',
+  radio: 'sfx',
+  relay: 'sfx',
+  hit_enemy: 'sfx',
+  hit_shield: 'sfx',
+  hit_crit: 'sfx',
   ui: 'sfx',
   quest: 'sfx',
   finale: 'sfx',

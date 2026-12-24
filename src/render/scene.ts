@@ -57,6 +57,8 @@ export class GameScene {
   private baseFogNear = 69;
   private baseFogFar = 190;
   private activeCount = -1;
+  private baseFov = 56;
+  private readonly relayBeamProgress = new Map<string, number>();
   private readonly rover: RoverModel;
   private readonly resources: ResourceModels;
   private readonly sky: ReturnType<typeof makeSky>;
@@ -158,7 +160,8 @@ export class GameScene {
       const width = Math.max(mount.clientWidth, 1);
       const height = Math.max(mount.clientHeight, 1);
       this.camera.aspect = width / height;
-      this.camera.fov = this.camera.aspect < 1 ? 66 : 56;
+      this.baseFov = this.camera.aspect < 1 ? 66 : 56;
+      this.camera.fov = this.baseFov;
       this.camera.updateProjectionMatrix();
       this.viewWidth = width;
       this.viewHeight = height;
@@ -257,17 +260,38 @@ export class GameScene {
     this.combatFx.spawnPickupBurst(x, y, z, kind);
   }
 
+  emitRelayPulse(x: number, y: number, z: number): void {
+    this.combatFx.spawnRelayPulse(x, y, z);
+  }
+
   draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState, bump = 0): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
-        const active = repaired.has(RELAYS[i].id);
+        const id = RELAYS[i].id;
+        const active = repaired.has(id);
+        if (active && !this.relayBeamProgress.has(id)) {
+          this.relayBeamProgress.set(id, 0.05);
+        }
         relay.traverse(part => {
           if (part.name === 'relay-sky-beam') part.visible = active;
           else if (part instanceof Mesh && part.material.isMeshBasicMaterial) part.material.color.setHex(active ? 0x66ffda : 0xff691b);
         });
       });
     }
+    this.relays.forEach((relay, i) => {
+      const id = RELAYS[i].id;
+      const prog = this.relayBeamProgress.get(id);
+      if (prog !== undefined && prog < 1) {
+        const next = Math.min(1, prog + dt * 0.85);
+        this.relayBeamProgress.set(id, next);
+        const beam = relay.getObjectByName('relay-sky-beam');
+        if (beam) {
+          beam.scale.set(1, next, 1);
+          beam.position.y = 15 + 24 * next;
+        }
+      }
+    });
     for (const relay of this.relays) {
       const dx = relay.position.x - rover.x;
       const dz = relay.position.z - rover.z;
@@ -373,6 +397,14 @@ export class GameScene {
       this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 1.9);
     }
     this.camera.lookAt(this.cameraTarget);
+    if (!this.reduced) {
+      const speedRatio = this.cinematic ? 0 : Math.min(1, Math.abs(rover.speed) / 16);
+      const targetFov = this.baseFov + speedRatio * 3.8;
+      if (Math.abs(this.camera.fov - targetFov) > 0.04) {
+        this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-6 * dt));
+        this.camera.updateProjectionMatrix();
+      }
+    }
     this.sky.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }

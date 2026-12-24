@@ -16,6 +16,15 @@
 
       <div id="hit-flash" aria-hidden="true"></div>
       <div id="event-toast" role="status" hidden></div>
+      <aside id="radio-banner" role="status" aria-live="polite" hidden>
+        <div class="radio-head">
+          <div class="terminal-signal radio-sig" aria-hidden="true"><i></i><i></i><i></i></div>
+          <strong id="radio-sender"></strong>
+          <button id="radio-close" type="button" aria-label="Telsiz mesajını kapat">×</button>
+        </div>
+        <p id="radio-text"></p>
+        <div class="radio-timer" aria-hidden="true"><span id="radio-timer-fill"></span></div>
+      </aside>
       <div id="boss-bar" aria-label="Final Muhafızı durumu" hidden>
         <div class="boss-header"><span id="boss-title">Final Muhafızı</span><span id="boss-phase">Faz 1</span></div>
         <div class="boss-track"><span id="boss-fill"></span></div>

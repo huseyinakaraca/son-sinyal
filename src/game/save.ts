@@ -6,6 +6,7 @@ import { STRUCTURE_IDS } from '../world/structures';
 import { ENEMY_SPAWNS } from './combatConfig';
 import { DAY_TICKS, START_TICK } from './clock';
 import { MAX_UPGRADE_LEVEL, cargoCapacityFor, defaultModules, defaultUpgrades, maxDurabilityFor, maxEnergyFor, MODULE_SPECS, UPGRADE_TRACKS } from './upgrades';
+import { seedSeenForProgress } from './radio';
 
 const SLOT = 'son-sinyal:checkpoint';
 
@@ -32,14 +33,14 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
       version, seed, x, z, yaw, energy, durability, collected, discovered, repaired, spent, upgraded,
       earned, defeated, defenseRewarded, discoveredSites, terminalRead, wreckSalvaged, mineHarvested, explorationRewarded,
       upgrades: savedUpgrades, modules: savedModules,
-      kristalSolved, karaCoreFound, kuzeySynced, signalSent, sideRewards, achievements, openedCrates,
+      kristalSolved, karaCoreFound, kuzeySynced, signalSent, sideRewards, achievements, openedCrates, seenRadio,
     } = saved as Partial<Pose & {
       version: number; seed: number; energy: unknown; durability: unknown;
       collected: unknown; discovered: unknown; repaired: unknown; spent: unknown; upgraded: unknown;
       earned: unknown; defeated: unknown; defenseRewarded: unknown;
       discoveredSites: unknown; terminalRead: unknown; wreckSalvaged: unknown; mineHarvested: unknown; explorationRewarded: unknown;
       upgrades: unknown; modules: unknown;
-      kristalSolved: unknown; karaCoreFound: unknown; kuzeySynced: unknown; signalSent: unknown; sideRewards: unknown; achievements: unknown; openedCrates: unknown;
+      kristalSolved: unknown; karaCoreFound: unknown; kuzeySynced: unknown; signalSent: unknown; sideRewards: unknown; achievements: unknown; openedCrates: unknown; seenRadio: unknown;
     }>;
     if ((version !== 1 && version !== 2 && version !== 3 && version !== 4) || typeof seed !== 'number' || !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) return start;
     if (typeof x !== 'number' || !Number.isFinite(x) || Math.abs(x) > WORLD_LIMIT) return start;
@@ -126,6 +127,11 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     if (version === 4 && Array.isArray(openedCrates)) {
       for (const id of openedCrates) if (typeof id === 'string') supplies.openedCrates.add(id);
     }
+    if (version === 4 && Array.isArray(seenRadio)) {
+      for (const id of seenRadio) if (typeof id === 'string') supplies.seenRadio.add(id);
+    } else {
+      seedSeenForProgress(supplies);
+    }
     const { tick, waypoint: savedWp } = saved as Partial<SaveData>;
     const time = version === 4 && typeof tick === 'number' && Number.isInteger(tick) && tick >= 0 && tick < DAY_TICKS ? tick : START_TICK;
     let waypoint: { x: number; z: number } | null = null;
@@ -189,6 +195,7 @@ export function writeCheckpoint(storage: SaveStorage | undefined, seed: number, 
       sideRewards: [...supplies.sideRewards],
       achievements: [...supplies.achievements],
       openedCrates: [...supplies.openedCrates],
+      seenRadio: [...supplies.seenRadio],
     }));
   } catch {
     // Private browsing and quota limits must not interrupt driving.

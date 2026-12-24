@@ -38,7 +38,7 @@ export const MAX_UPGRADE_LEVEL = 3;
 export const UPGRADE_TRACKS: readonly UpgradeTrackSpec[] = [
   { key: 'battery', name: 'Batarya Kapasitesi', effect: '+25 maks enerji', costs: [[2, 1, 0], [3, 2, 1], [4, 3, 2]] },
   { key: 'engine', name: 'Motor Verimliliği', effect: '-%12 sürüş tüketimi', costs: [[2, 1, 1], [3, 2, 1], [4, 2, 2]] },
-  { key: 'armor', name: 'Araç Zırhı', effect: '+25 maks dayanıklılık', costs: [[2, 0, 1], [4, 0, 2], [6, 1, 2]] },
+  { key: 'armor', name: 'Araç Zırhı', effect: '+25 maks zırh', costs: [[2, 0, 1], [4, 0, 2], [6, 1, 2]] },
   { key: 'cargo', name: 'Kargo Kapasitesi', effect: '+6 birim kapasite', costs: [[4, 0, 2], [5, 1, 2], [6, 2, 3]] },
   { key: 'radar', name: 'Radar Menzili', effect: '+18 m radar menzili', costs: [[2, 1, 1], [3, 1, 2], [4, 2, 3]] },
   { key: 'solar', name: 'Güneş Paneli', effect: '+%25 şarj hızı', costs: [[2, 1, 1], [3, 2, 2], [4, 3, 2]] },
