@@ -98,6 +98,8 @@ button:focus-visible { outline: 2px solid #fff2c2; outline-offset: 4px; }
 
 .heading-ticks::after { position: absolute; inset: 0 50%; width: 1px; background: var(--accent); content: ''; }
 #game-clock { display: block; margin: 2px auto 0; width: fit-content; font: 600 12px/1.2 Consolas, monospace; letter-spacing: 0.07em; text-shadow: 0 1px 4px #102221; }
+#weather-banner { margin: 5px auto 0; width: fit-content; max-width: 240px; padding: 3px 8px; border: 1px solid #ffb85d88; background: #20201ee6; color: #ffd492; font-size: 11px; text-align: center; }
+#weather-banner.sheltered { border-color: #7de0d088; color: #b5fff2; }
 
 .camera-button {
   position: absolute;

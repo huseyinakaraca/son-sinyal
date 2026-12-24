@@ -14,6 +14,8 @@ import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
 import { canWaitForDawn, dawnTick, detectChargeSource, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
 import { ENERGY_CONFIG } from './game/energyConfig';
+import { createWeatherState, stepWeather, weatherEffects } from './game/weather';
+import { WEATHER_SPECS, WEATHER_TIMING } from './game/weatherConfig';
 import { Radar } from './radar';
 import { clockText, nextTick, solarPower } from './game/clock';
 
@@ -51,6 +53,7 @@ function start(): void {
   const obstacles = new NearbyObstacles(seed);
   const rover = createRoverState(savedPose);
   const combat = createCombatState(seed, supplies.defeated);
+  const weather = createWeatherState(seed, rover.x, rover.z);
   obstacles.update(rover.x, rover.z);
   recoverRoverPose(rover, obstacles.footprints);
   obstacles.update(rover.x, rover.z);
@@ -68,6 +71,7 @@ function start(): void {
   const durabilityText = document.querySelector('#durability-value')!;
   const biomeLabel = document.querySelector<HTMLElement>('#biome-name')!;
   const waypointEl = document.querySelector<HTMLElement>('#waypoint-readout')!;
+  const weatherBanner = document.querySelector<HTMLElement>('#weather-banner')!;
   const powerMode = document.querySelector<HTMLElement>('#power-mode')!;
   const chargePointEl = document.querySelector<HTMLElement>('#charge-point')!;
   const waitDawnButton = document.querySelector<HTMLButtonElement>('#wait-dawn')!;
@@ -95,7 +99,17 @@ function start(): void {
 
   const updateTelemetry = (now: number) => {
     clock.textContent = clockText(tick);
-    radar.update(rover, supplies, resources.sites, combat.enemies, seed);
+    const fx = weatherEffects(weather);
+    radar.update(rover, supplies, resources.sites, combat.enemies, seed, fx.radarScale);
+    const showWeather = weather.phase !== 'clear';
+    weatherBanner.hidden = !showWeather;
+    if (showWeather) {
+      const spec = WEATHER_SPECS[weather.kind];
+      weatherBanner.classList.toggle('sheltered', weather.sheltered);
+      weatherBanner.textContent = weather.sheltered
+        ? `${spec.name} · Sığınakta`
+        : weather.phase === 'warning' ? spec.warningText : spec.activeText;
+    }
     energy.value = supplies.energy;
     durability.value = supplies.durability;
     energyText.textContent = `%${Math.ceil(supplies.energy)}`;
@@ -306,7 +320,9 @@ function start(): void {
       Object.assign(previous, rover);
       obstacles.update(rover.x, rover.z);
       drivePower(supplies, drive, poweredDrive);
-      const traction = biomeTraction(rover.x, rover.z, seed);
+      stepWeather(weather, rover, seed, DRIVE_STEP);
+      const wFx = weatherEffects(weather);
+      const traction = biomeTraction(rover.x, rover.z, seed) * wFx.tractionScale;
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints, traction);
       const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
       const inCombat = isInActiveCombat(combat);
@@ -320,11 +336,11 @@ function start(): void {
         canSolar,
         Math.abs(rover.speed) / TOP_SPEED,
         activeChargeSource,
-        biomeEnergyMultiplier(rover.x, rover.z, seed),
+        biomeEnergyMultiplier(rover.x, rover.z, seed) * wFx.energyMult,
       );
-      const lavaDmg = biomeLavaHazard(rover.x, rover.z, seed);
-      if (lavaDmg > 0 && supplies.durability > 10) {
-        supplies.durability = Math.max(10, supplies.durability - lavaDmg * DRIVE_STEP);
+      const lavaDmg = biomeLavaHazard(rover.x, rover.z, seed) + wFx.hullDps;
+      if (lavaDmg > 0 && supplies.durability > WEATHER_TIMING.durabilityFloor) {
+        supplies.durability = Math.max(WEATHER_TIMING.durabilityFloor, supplies.durability - lavaDmg * DRIVE_STEP);
       }
       if (isBeyondFrontier(rover.x, rover.z)) {
         const dist = Math.hypot(rover.x, rover.z);
@@ -404,7 +420,7 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none');
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);

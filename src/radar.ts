@@ -34,7 +34,8 @@ export class Radar {
   private readonly proximity = document.querySelector<HTMLElement>('#landmark-proximity')!;
   private readonly hint = document.querySelector<HTMLElement>('#repair-hint')!;
 
-  update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038): void {
+  update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038, rangeScale = 1): void {
+    const activeRange = RANGE * Math.max(0.35, rangeScale);
     const relay = nearestRelay(pose, state);
     const distance = relay ? distanceTo(pose, relay) : Infinity;
     const ready = state.cargo[0] > 0 && state.cargo[2] > 0;
@@ -126,9 +127,9 @@ export class Radar {
     for (const site of sites) {
       const dx = site.x - pose.x;
       const dz = site.z - pose.z;
-      if (dx * dx + dz * dz > RANGE ** 2 || state.collected.has(site.id)) continue;
-      const x = (dx * cos - dz * sin) * 45 / RANGE;
-      const y = (dz * cos + dx * sin) * 45 / RANGE;
+      if (dx * dx + dz * dz > activeRange ** 2 || state.collected.has(site.id)) continue;
+      const x = (dx * cos - dz * sin) * 45 / activeRange;
+      const y = (dz * cos + dx * sin) * 45 / activeRange;
       ctx.fillStyle = COLORS[site.kind];
       ctx.fillRect(x - 1.75, y - 1.75, 3.5, 3.5);
     }

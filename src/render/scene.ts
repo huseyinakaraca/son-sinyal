@@ -13,7 +13,10 @@ import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
 import { DroneModel } from './drones';
 import { CombatFx } from './combatFx';
+import { WeatherFx } from './weatherFx';
 import type { CombatEvent, CombatState } from '../game/combat';
+import type { WeatherState } from '../game/weather';
+import { WEATHER_SPECS } from '../game/weatherConfig';
 import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
 import { createStructureModel, setStructureNight } from './structures';
@@ -46,6 +49,10 @@ export class GameScene {
   private readonly props: RoadsideProps;
   private readonly drones = new Map<string, DroneModel>();
   private readonly combatFx = new CombatFx();
+  private readonly weatherFx: WeatherFx;
+  private lowQuality = false;
+  private baseFogNear = 69;
+  private baseFogFar = 190;
   private activeCount = -1;
   private readonly rover: RoverModel;
   private readonly resources: ResourceModels;
@@ -95,7 +102,11 @@ export class GameScene {
     this.canvas.setAttribute('aria-label', 'Üç boyutlu Kızıl Düzlük arazisi');
     mount.append(this.canvas);
 
-    this.scene.fog = new Fog(horizon, compact ? 85 : 69, compact ? 128 : 190);
+    this.baseFogNear = compact ? 85 : 69;
+    this.baseFogFar = compact ? 128 : 190;
+    this.scene.fog = new Fog(horizon, this.baseFogNear, this.baseFogFar);
+    this.weatherFx = new WeatherFx(compact ? 120 : 240);
+    this.scene.add(this.weatherFx.points);
     this.fill.position.set(0.66, 0.42, 0.82);
     this.scene.add(this.ambient, this.fill, this.sun, this.sun.target);
     this.sun.castShadow = true;
@@ -155,6 +166,7 @@ export class GameScene {
   }
 
   setQuality(quality: Quality): void {
+    this.lowQuality = quality === 'low';
     this.renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio, this.compact ? 1.35 : 1.65));
     this.sun.castShadow = quality === 'high';
     this.refit();
@@ -222,7 +234,7 @@ export class GameScene {
     this.combatFx.emit(events);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -268,6 +280,17 @@ export class GameScene {
     this.dust.update(rover, dt);
     const anchor = this.rover.group.position;
     this.updateLighting(tick, anchor);
+    if (weather && this.scene.fog instanceof Fog) {
+      const spec = WEATHER_SPECS[weather.kind];
+      const fogScale = 1 - (1 - spec.fogScale) * weather.intensity;
+      this.scene.fog.near = this.baseFogNear * fogScale;
+      this.scene.fog.far = this.baseFogFar * fogScale;
+      if (weather.intensity > 0.05) {
+        biomeTemp.setHex(spec.colorHex);
+        this.scene.fog.color.lerp(biomeTemp, weather.intensity * 0.45);
+      }
+      this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality || this.compact);
+    }
     this.resources.setNight(this.nightFactor);
     setStructureNight(this.structures, this.nightFactor);
 
