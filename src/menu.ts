@@ -30,7 +30,16 @@ export function setupMenu(hooks: MenuHooks) {
   const masterInput = root.querySelector<HTMLInputElement>('#audio-master')!;
   const sfxInput = root.querySelector<HTMLInputElement>('#audio-sfx')!;
   const ambInput = root.querySelector<HTMLInputElement>('#audio-ambience')!;
+  const masterVal = root.querySelector<HTMLElement>('#audio-master-val');
+  const sfxVal = root.querySelector<HTMLElement>('#audio-sfx-val');
+  const ambVal = root.querySelector<HTMLElement>('#audio-ambience-val');
   const muteInput = root.querySelector<HTMLInputElement>('#audio-mute')!;
+
+  const syncAudioLabels = () => {
+    if (masterVal) masterVal.textContent = `${masterInput.value}%`;
+    if (sfxVal) sfxVal.textContent = `${sfxInput.value}%`;
+    if (ambVal) ambVal.textContent = `${ambInput.value}%`;
+  };
 
   const refresh = () => {
     const saved = hooks.hasSave();
@@ -45,6 +54,7 @@ export function setupMenu(hooks: MenuHooks) {
     sfxInput.value = String(Math.round(a.sfx * 100));
     ambInput.value = String(Math.round(a.ambience * 100));
     muteInput.checked = a.muted;
+    syncAudioLabels();
   };
 
   const setInert = (inert: boolean) => {
@@ -94,12 +104,15 @@ export function setupMenu(hooks: MenuHooks) {
     hooks.onAutoDefense(radio.value === 'on');
     refresh();
   }));
-  const pushAudio = () => hooks.onAudio({
-    master: Number(masterInput.value) / 100,
-    sfx: Number(sfxInput.value) / 100,
-    ambience: Number(ambInput.value) / 100,
-    muted: muteInput.checked,
-  });
+  const pushAudio = () => {
+    syncAudioLabels();
+    hooks.onAudio({
+      master: Number(masterInput.value) / 100,
+      sfx: Number(sfxInput.value) / 100,
+      ambience: Number(ambInput.value) / 100,
+      muted: muteInput.checked,
+    });
+  };
   for (const el of [masterInput, sfxInput, ambInput, muteInput]) {
     el.addEventListener('input', pushAudio);
     el.addEventListener('change', pushAudio);

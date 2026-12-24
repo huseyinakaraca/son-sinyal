@@ -143,6 +143,15 @@
           <button type="button" id="map-close" class="close-btn" aria-label="Haritayı kapat">×</button>
         </div>
         <canvas id="world-map-canvas" width="320" height="320" aria-label="Biyom ve keşif haritası"></canvas>
+        <div class="map-legend" aria-label="Harita açıklamaları">
+          <span><i style="background:#c97852"></i>Kızıl</span>
+          <span><i style="background:#7e6bc4"></i>Kristal</span>
+          <span><i style="background:#4e3733"></i>Kara Vadi</span>
+          <span><i style="background:#99bfd6"></i>Kuzey</span>
+          <span>▲ Kule</span>
+          <span>■ Yapı</span>
+          <span>◎ İşaret</span>
+        </div>
         <p id="map-info" role="status"></p>
         <div class="dialog-actions">
           <button id="map-clear-wp" type="button" hidden>İşareti kaldır</button>
@@ -170,7 +179,7 @@
             <button id="menu-new" type="button"><span>Yeni Oyun</span><small>Baştan başla</small></button>
             <button id="menu-settings" type="button" aria-haspopup="dialog"><span>Ayarlar</span><small id="menu-quality-note"></small></button>
           </nav>
-          <p class="menu-foot"><span>v0.3.3</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
+          <p class="menu-foot"><span id="menu-version">v0.9.2</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
         </div>
 
         <dialog id="new-game-dialog" class="menu-dialog" aria-labelledby="new-game-title">
@@ -195,10 +204,10 @@
             <label><input type="radio" name="autoDefense" value="off"><span>Kapalı<small>Yalnızca Space veya Ateş düğmesiyle ateş edilir</small></span></label>
           </fieldset>
           <fieldset class="quality-options audio-options">
-            <legend>Ses (altyapı hazır · varsayılan sessiz)</legend>
-            <div class="audio-row"><span>Ana ses</span><input id="audio-master" type="range" min="0" max="100" value="70"></div>
-            <div class="audio-row"><span>Efektler</span><input id="audio-sfx" type="range" min="0" max="100" value="80"></div>
-            <div class="audio-row"><span>Ambiyans</span><input id="audio-ambience" type="range" min="0" max="100" value="55"></div>
+            <legend>Ses ayarları</legend>
+            <div class="audio-row"><span>Ana ses</span><input id="audio-master" type="range" min="0" max="100" value="70"><strong id="audio-master-val">70%</strong></div>
+            <div class="audio-row"><span>Efektler</span><input id="audio-sfx" type="range" min="0" max="100" value="80"><strong id="audio-sfx-val">80%</strong></div>
+            <div class="audio-row"><span>Ambiyans</span><input id="audio-ambience" type="range" min="0" max="100" value="55"><strong id="audio-ambience-val">55%</strong></div>
             <label class="audio-mute"><input id="audio-mute" type="checkbox"><span>Sessize al</span></label>
           </fieldset>
           <div class="dialog-actions"><button id="settings-close" type="button">Kapat</button></div>

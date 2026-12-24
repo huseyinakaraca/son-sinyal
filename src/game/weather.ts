@@ -21,14 +21,20 @@ export function createWeatherState(seed: number, x = 0, z = 0): WeatherState {
   };
 }
 
-export function isSheltered(pose: Pose, seed: number): boolean {
-  if (Math.hypot(pose.x, pose.z) <= WEATHER_TIMING.safeShelterRadius) return true;
+export type ShelterStatus = 'structure' | 'safezone' | 'none';
+
+export function shelterStatus(pose: Pose, seed: number): ShelterStatus {
   for (const s of structuresForSeed(seed)) {
     if (Math.hypot(s.x - pose.x, s.z - pose.z) <= s.clearanceRadius + WEATHER_TIMING.shelterPad * 0.25) {
-      return true;
+      return 'structure';
     }
   }
-  return false;
+  if (Math.hypot(pose.x, pose.z) <= WEATHER_TIMING.safeShelterRadius) return 'safezone';
+  return 'none';
+}
+
+export function isSheltered(pose: Pose, seed: number): boolean {
+  return shelterStatus(pose, seed) !== 'none';
 }
 
 export function stepWeather(state: WeatherState, pose: Pose, seed: number, dt: number): void {

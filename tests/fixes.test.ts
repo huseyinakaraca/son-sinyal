@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createCombatState, stepCombat } from '../src/game/combat';
 import { DRIVE_STEP } from '../src/game/drive';
 import { isAtServiceStation } from '../src/game/mission';
-import { currentStoryStep } from '../src/game/story';
+import { currentStoryStep, sideQuests } from '../src/game/story';
+import { shelterStatus } from '../src/game/weather';
 import { capacityPercent, createSupplies } from '../src/game/supplies';
 import { TerrainChunks } from '../src/render/chunks';
 import { structuresForSeed } from '../src/world/structures';
@@ -95,5 +96,17 @@ describe('v0.9.1 critical regression fixes', () => {
     expect(currentStoryStep(state).targetId).toBe('kuzey-1');
     state.kuzeySynced = true;
     expect(currentStoryStep(state).targetId).toBe('sinyal-merkezi');
+  });
+
+  it('distinguishes physical structure shelter from open safe zone and reports side quest progress', () => {
+    const station = structuresForSeed(DEFAULT_SEED).find(s => s.kind === 'station')!;
+    expect(shelterStatus({ x: station.x, z: station.z + 5, yaw: 0 }, DEFAULT_SEED)).toBe('structure');
+    expect(shelterStatus({ x: 0, z: 0, yaw: 0 }, DEFAULT_SEED)).toBe('safezone');
+    expect(shelterStatus({ x: 180, z: 0, yaw: 0 }, DEFAULT_SEED)).toBe('none');
+
+    const state = createSupplies(100, 100, [0, 1, 2]);
+    const salvager = sideQuests(state).find(q => q.id === 'salvager')!;
+    expect(salvager.progress).toBe(3);
+    expect(salvager.target).toBe(10);
   });
 });

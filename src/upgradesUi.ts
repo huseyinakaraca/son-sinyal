@@ -26,6 +26,11 @@ export function setupUpgradesUi(
     }
     listEl.innerHTML = '';
 
+    const trackHeading = document.createElement('h3');
+    trackHeading.className = 'upgrade-section-title';
+    trackHeading.textContent = 'Sistem Yükseltmeleri';
+    listEl.append(trackHeading);
+
     for (const track of UPGRADE_TRACKS) {
       const lv = state.upgrades[track.key];
       const maxed = lv >= MAX_UPGRADE_LEVEL;
@@ -52,6 +57,11 @@ export function setupUpgradesUi(
       });
       listEl.append(btn);
     }
+
+    const modHeading = document.createElement('h3');
+    modHeading.className = 'upgrade-section-title';
+    modHeading.textContent = 'Modüler Ekipmanlar';
+    listEl.append(modHeading);
 
     for (const mod of MODULE_SPECS) {
       const installed = state.modules[mod.key];

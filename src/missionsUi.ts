@@ -36,7 +36,7 @@ export function setupMissionsUi(
       btn.disabled = !quest.ready || quest.claimed;
       btn.className = 'side-quest-btn';
       const left = document.createElement('span');
-      left.textContent = quest.title;
+      left.textContent = `${quest.title} (${quest.progress}/${quest.target})`;
       const small = document.createElement('small');
       small.textContent = `${quest.description} · Ödül: ${quest.reward[0]}M ${quest.reward[1]}K ${quest.reward[2]}E`;
       left.append(small);

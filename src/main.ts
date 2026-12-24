@@ -18,7 +18,7 @@ import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
 import { canWaitForDawn, dawnTick, detectChargeSource, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
 import { ENERGY_CONFIG } from './game/energyConfig';
-import { createWeatherState, stepWeather, weatherEffects } from './game/weather';
+import { createWeatherState, shelterStatus, stepWeather, weatherEffects } from './game/weather';
 import { WEATHER_SPECS, WEATHER_TIMING } from './game/weatherConfig';
 import { Radar } from './radar';
 import { clockText, nextTick, solarPower } from './game/clock';
@@ -55,6 +55,8 @@ function start(): void {
   const savedPose = readCheckpoint(storage);
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
+  const versionEl = document.querySelector<HTMLElement>('#menu-version');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.9.2');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -125,10 +127,13 @@ function start(): void {
     weatherBanner.hidden = !showWeather;
     if (showWeather) {
       const spec = WEATHER_SPECS[weather.kind];
-      weatherBanner.classList.toggle('sheltered', weather.sheltered);
-      weatherBanner.textContent = weather.sheltered
-        ? `${spec.name} · Sığınakta`
-        : weather.phase === 'warning' ? spec.warningText : spec.activeText;
+      const shelter = shelterStatus(rover, seed);
+      weatherBanner.classList.toggle('sheltered', shelter !== 'none');
+      weatherBanner.textContent = shelter === 'structure'
+        ? `${spec.name} · Yapı sığınağında`
+        : shelter === 'safezone'
+          ? `${spec.name} · Güvenli alan`
+          : weather.phase === 'warning' ? spec.warningText : spec.activeText;
     }
     const maxE = maxEnergyFor(supplies.upgrades, supplies.modules);
     const maxD = maxDurabilityFor(supplies.upgrades);

@@ -12,6 +12,8 @@ export interface SideQuest {
   id: 'salvager' | 'hunter' | 'engineer';
   title: string;
   description: string;
+  progress: number;
+  target: number;
   reward: readonly [number, number, number];
   ready: boolean;
   claimed: boolean;
@@ -58,6 +60,8 @@ export function sideQuests(state: SupplyState): SideQuest[] {
       id: 'salvager',
       title: 'Hurda Uzmanı',
       description: 'Toplam 10 veya daha fazla kaynak topla',
+      progress: Math.min(10, state.collected.size),
+      target: 10,
       reward: [2, 2, 1],
       ready: state.collected.size >= 10,
       claimed: claimed.has('salvager'),
@@ -66,6 +70,8 @@ export function sideQuests(state: SupplyState): SideQuest[] {
       id: 'hunter',
       title: 'Devriye Avcısı',
       description: 'En az 5 drone etkisiz hale getir',
+      progress: Math.min(5, state.defeated.size),
+      target: 5,
       reward: [2, 1, 2],
       ready: state.defeated.size >= 5,
       claimed: claimed.has('hunter'),
@@ -74,6 +80,8 @@ export function sideQuests(state: SupplyState): SideQuest[] {
       id: 'engineer',
       title: 'Saha Mühendisi',
       description: 'En az 3 araç geliştirmesi satın al',
+      progress: Math.min(3, upgradeCount),
+      target: 3,
       reward: [3, 2, 2],
       ready: upgradeCount >= 3,
       claimed: claimed.has('engineer'),
