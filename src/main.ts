@@ -1,5 +1,5 @@
 import './style.css';
-import { DRIVE_STEP, TOP_SPEED, createRoverState, recoverRoverPose, stepDrive, wrapAngle, type DriveInput } from './game/drive';
+import { DRIVE_STEP, TOP_SPEED, applySoftRockContacts, createRoverState, recoverRoverPose, stepDrive, wrapAngle, type DriveInput } from './game/drive';
 import { Controls } from './game/input';
 import { clearCheckpoint, hasCheckpoint, readCheckpoint, writeCheckpoint } from './game/save';
 import { readSettings, writeSettings } from './game/settings';
@@ -7,14 +7,14 @@ import { setupMenu } from './menu';
 import { GameScene } from './render/scene';
 import { NearbyObstacles, RELAYS } from './world/obstacles';
 import { groundHeight } from './world/terrain';
-import { biomeAt, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTraction, isBeyondFrontier } from './world/biomes';
+import { biomeAt, biomeEmAnomaly, biomeEnergyMultiplier, biomeInfo, biomeLavaHazard, biomeTraction, isBeyondFrontier } from './world/biomes';
 import { setupWorldMap, type Waypoint } from './worldMap';
 import { setupUpgradesUi } from './upgradesUi';
 import { setupMissionsUi } from './missionsUi';
 import { setupTerminalUi } from './terminalUi';
 import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
-import { capacityPercent, cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
+import { capacityPercent, cargoCapacity, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
 import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, openNearbyCrate, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
@@ -103,7 +103,7 @@ function start(): void {
   const waitDawnButton = document.querySelector<HTMLButtonElement>('#wait-dawn')!;
   const cargo = document.querySelector('#cargo-size')!;
   const counts = document.querySelectorAll('[data-cargo]');
-  const status = document.querySelector('#supply-status')!;
+  const status = document.querySelector<HTMLElement>('#supply-status')!;
   const unload = document.querySelector<HTMLButtonElement>('#make-room')!;
   const tutorialTip = document.querySelector<HTMLElement>('#tutorial-tip')!;
   const tutorialSkip = document.querySelector<HTMLButtonElement>('#tutorial-skip')!;
@@ -138,8 +138,9 @@ function start(): void {
   const updateTelemetry = (now: number) => {
     clock.textContent = clockText(tick);
     const fx = weatherEffects(weather, hazardMultiplier(supplies.modules));
-    const radarScale = (radarRangeFor(supplies.upgrades, supplies.modules) / 60) * fx.radarScale;
-    radar.update(rover, supplies, resources.sites, combat.enemies, seed, radarScale);
+    const emStrength = biomeEmAnomaly(rover.x, rover.z, seed) * hazardMultiplier(supplies.modules);
+    const radarScale = (radarRangeFor(supplies.upgrades, supplies.modules) / 60) * fx.radarScale * (1 - emStrength * 0.42);
+    radar.update(rover, supplies, resources.sites, combat.enemies, seed, radarScale, (now * 0.0022) % (Math.PI * 2));
     const showWeather = weather.phase !== 'clear';
     weatherBanner.hidden = !showWeather;
     if (showWeather) {
@@ -158,7 +159,14 @@ function start(): void {
     if (bossNear && boss) {
       bossFill.style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
       bossBar.classList.toggle('shielded', boss.shieldActive);
-      bossPhase.textContent = boss.shieldActive ? `Faz ${boss.phase} · Kalkan Aktif` : `Faz ${boss.phase}`;
+      bossBar.classList.toggle('vulnerable', boss.vulnerableTimer > 0);
+      bossPhase.textContent = boss.shieldActive
+        ? `Faz ${boss.phase}/3 · Kalkan Aktif`
+        : boss.vulnerableTimer > 0
+          ? `Faz ${boss.phase}/3 · ÇEKİRDEK AÇIK!`
+          : boss.phase === 3
+            ? 'Faz 3/3 · AŞIRI YÜK'
+            : `Faz ${boss.phase}/3`;
     }
     if (hitFlashAlpha > 0.01) {
       hitFlashAlpha = Math.max(0, hitFlashAlpha - 0.16);
@@ -195,7 +203,11 @@ function start(): void {
 
     const nearestCharge = nearestChargePoint(rover, supplies, seed);
     const chargeDir = DIRECTIONS[Math.round(nearestCharge.bearing / 45) % DIRECTIONS.length];
-    chargePointEl.textContent = `Şarj: ${nearestCharge.kind === 'station' ? 'Servis' : nearestCharge.name} · ${Math.round(nearestCharge.distance)} m ${chargeDir}`;
+    const showChargeHint = !isDay || supplies.energy < maxE * 0.9 || activeChargeSource !== 'none';
+    chargePointEl.hidden = !showChargeHint;
+    if (showChargeHint) {
+      chargePointEl.textContent = `⚡ ${nearestCharge.kind === 'station' ? 'Servis' : nearestCharge.name} · ${Math.round(nearestCharge.distance)} m ${chargeDir}`;
+    }
     biomeLabel.textContent = biomeInfo(biomeAt(rover.x, rover.z, seed)).name;
     waypointEl.hidden = !waypoint;
     if (waypoint) {
@@ -216,12 +228,8 @@ function start(): void {
     const message = now < pickupUntil ? pickupMessage
       : supplies.energy < ENERGY_CONFIG.autoDefenseReserve ? 'Kritik enerji · Oto savunma durdu'
       : critical ? 'Uyarı: Enerji kritik seviyede'
-      : activeChargeSource === 'station' ? 'Servis istasyonunda hızlı şarj'
-      : activeChargeSource === 'relay' ? 'Aktif kuleden yavaş şarj'
-      : supplies.energy < FULL && !isDay ? 'Gece · Şarj için kule veya servise dön'
-      : supplies.energy < 4 && drive.throttle !== 0 ? 'Şarj için gazı bırak'
-      : supplies.energy < FULL && drive.throttle === 0 ? 'Güneş enerjisiyle şarj'
-      : cargoSize(supplies) === capacity ? 'Envanter dolu' : 'Toplamak için kaynağa yaklaş';
+      : '';
+    status.hidden = !message;
     if (status.textContent !== message) status.textContent = message;
     const degrees = (Math.round(-rover.yaw * 180 / Math.PI) + 360) % 360;
     speed.textContent = String(Math.round(Math.abs(rover.speed) * 3.6)).padStart(2, '0');
@@ -453,6 +461,7 @@ function start(): void {
   });
 
   let accumulator = 0;
+  let bumpAmount = 0;
   let telemetryAt = -Infinity;
   let checkpointAt = lastTime;
   const frame = (now: number) => {
@@ -485,6 +494,8 @@ function start(): void {
       const hBehind = groundHeight(rover.x - fwdX * 1.1, rover.z - fwdZ * 1.1, seed);
       const slope = (hAhead - hBehind) / 2.2;
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints, traction, slope);
+      bumpAmount = Math.max(bumpAmount * 0.9, applySoftRockContacts(rover, obstacles.softRocks, DRIVE_STEP));
+      const emDrain = biomeEmAnomaly(rover.x, rover.z, seed) * hazardMult;
       const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
       const inCombat = isInActiveCombat(combat);
       const canSolar = solarPower(tick) && !fired && combat.turret.cooldown <= 0;
@@ -498,7 +509,7 @@ function start(): void {
         canSolar,
         Math.abs(rover.speed) / TOP_SPEED,
         activeChargeSource,
-        biomeEnergyMultiplier(rover.x, rover.z, seed) * wFx.energyMult * engineDrainMultiplier(supplies.upgrades),
+        biomeEnergyMultiplier(rover.x, rover.z, seed) * wFx.energyMult * engineDrainMultiplier(supplies.upgrades) + emDrain * 1.6,
       );
       if (solarBoost > 0 && drive.throttle === 0 && activeChargeSource === 'solar') {
         supplies.energy = Math.min(maxEnergyFor(supplies.upgrades, supplies.modules), supplies.energy + ENERGY_CONFIG.solarChargeRate * solarBoost * DRIVE_STEP);
@@ -526,7 +537,11 @@ function start(): void {
             hitFlashAlpha = 0.85;
             if (settings.cameraShake) scene.addShake(0.24);
           }
-          else if (ev.type === 'destroyed') {
+          else if (ev.type === 'phase') {
+            audio.play('warning');
+            if (settings.cameraShake) scene.addShake(0.32);
+            showToast(`Final Muhafızı · Faz ${ev.phase}/3!`, 'warn', 3200);
+          } else if (ev.type === 'destroyed') {
             audio.play('explosion');
             if (settings.cameraShake) scene.addShake(ev.kind === 'boss' ? 0.42 : 0.18);
             const label = ev.kind === 'guardian' ? 'Muhafız' : 'Gözcü';
@@ -606,7 +621,8 @@ function start(): void {
       weather.intensity,
       weather.kind,
     );
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies, bumpAmount);
+    bumpAmount = Math.max(0, bumpAmount - delta * 2.5);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);

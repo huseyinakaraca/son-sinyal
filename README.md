@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.10.0 (Professional Visual & Gameplay Polish)** sürümünde dört özgün biyom, topoğrafik 2D dünya haritası, açılabilir erzak kasaları, yön gösteren tabelalar, merkezî bilim kurgu veri terminali, yeniden tasarlanmış 3D kaynak modelleri, gelişmiş çatışma/şarj efektleri, katmanlı prosedürel Web Audio sentezleyici, 12 drone devriyesi + iki fazlı Final Muhafızı boss, 7 seviyeli araç geliştirme sistemi, 5 görsel modül, 8 aşamalı hikâye ve Sinyal Merkezi finali yer alır.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.11.0 (Real Player Feedback & Gameplay Quality Pass)** sürümünde yeniden tasarlanan kokpit HUD ve yüksek çözünürlüklü taktik mini harita, 3 kademeli kaya çarpışması, 4 biyoma özgü devasa yapılar/anomaliler, aktif kule gökyüzü ışınları, 3 fazlı kalkanlı/aşırı ısınmalı Final Muhafızı boss, merkezî veri terminali, topoğrafik dünya haritası, erzak kasaları ve katmanlı Web Audio sentezleyici yer alır.
 
 Three.js · TypeScript · Vite · Vitest
 

@@ -315,6 +315,9 @@ export class DroneModel {
     const nightBoost = 1 + nightFactor * 1.15;
     if (enemy.hitFlash > 0) {
       this.lamps.color.setRGB(1.8 + enemy.hitFlash * 2.2, 1.0 * enemy.hitFlash, 1.0 * enemy.hitFlash);
+    } else if (enemy.vulnerableTimer > 0) {
+      const gp = 1.6 + Math.sin(this.time * 12) * 0.6;
+      this.lamps.color.setRGB(gp * 1.4, gp, 0.25);
     } else if (enemy.telegraphTimer > 0) {
       this.lamps.color.setRGB(2.6, 1.4, 0.35);
     } else {

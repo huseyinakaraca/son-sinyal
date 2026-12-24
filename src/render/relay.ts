@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { AdditiveBlending, CylinderGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { RELAY_BASE, type Relay } from '../world/obstacles';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p, type Point } from './parts';
@@ -118,5 +118,22 @@ export function createRelay(seed: number, site: Relay): Group {
   tower.traverse(part => {
     if (part instanceof Mesh && part.material instanceof MeshBasicMaterial) part.material = signal;
   });
+  // Skyward turquoise signal beam activated once this relay is repaired.
+  const beam = new Mesh(
+    new CylinderGeometry(0.18, 0.72, 48, 8, 1, true),
+    new MeshBasicMaterial({
+      color: 0x66ffda,
+      toneMapped: false,
+      transparent: true,
+      opacity: 0.22,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: 2,
+    }),
+  );
+  beam.name = 'relay-sky-beam';
+  beam.position.y = 39;
+  beam.visible = false;
+  tower.add(beam);
   return tower;
 }

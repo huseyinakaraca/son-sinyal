@@ -19,6 +19,7 @@ import type { WeatherState } from '../game/weather';
 import { WEATHER_SPECS } from '../game/weatherConfig';
 import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
+import { createBiomeLandmarks } from './landmarks';
 import { createStructureModel, setStructureNight, syncStructureStates } from './structures';
 import { RoadsideProps } from './props';
 import { RoverModel } from './rover';
@@ -47,6 +48,7 @@ export class GameScene {
   private readonly relayBounds: Box3[] = [];
   private readonly relays: Group[];
   private readonly structures: Group[];
+  private readonly landmarks: Group[];
   private readonly props: RoadsideProps;
   private readonly drones = new Map<string, DroneModel>();
   private readonly combatFx = new CombatFx();
@@ -143,13 +145,14 @@ export class GameScene {
       return model;
     });
     this.props = new RoadsideProps(seed);
+    this.landmarks = createBiomeLandmarks(seed);
     const droneGroups: Group[] = [];
     ENEMY_SPAWNS.forEach((spawn, index) => {
       const model = new DroneModel(spawn.kind, index * 1.15);
       this.drones.set(spawn.id, model);
       droneGroups.push(model.group);
     });
-    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...this.structures, this.props.group, ...droneGroups, this.combatFx.group, this.dust.points);
+    this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...this.structures, ...this.landmarks, this.props.group, ...droneGroups, this.combatFx.group, this.dust.points);
     this.chunks = new TerrainChunks(terrain, seed, compact ? 2 : 3);
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1);
@@ -254,13 +257,14 @@ export class GameScene {
     this.combatFx.spawnPickupBurst(x, y, z, kind);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState, bump = 0): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
         const active = repaired.has(RELAYS[i].id);
         relay.traverse(part => {
-          if (part instanceof Mesh && part.material.isMeshBasicMaterial) part.material.color.setHex(active ? 0x66ffda : 0xff691b);
+          if (part.name === 'relay-sky-beam') part.visible = active;
+          else if (part instanceof Mesh && part.material.isMeshBasicMaterial) part.material.color.setHex(active ? 0x66ffda : 0xff691b);
         });
       });
     }
@@ -268,6 +272,12 @@ export class GameScene {
       const dx = relay.position.x - rover.x;
       const dz = relay.position.z - rover.z;
       relay.visible = dx * dx + dz * dz < (this.scene.fog instanceof Fog ? this.scene.fog.far + 16 : this.camera.far) ** 2;
+    }
+    const landmarkCullSq = (this.scene.fog instanceof Fog ? this.scene.fog.far + 45 : this.camera.far) ** 2;
+    for (const lm of this.landmarks) {
+      const dx = lm.position.x - rover.x;
+      const dz = lm.position.z - rover.z;
+      lm.visible = dx * dx + dz * dz < landmarkCullSq;
     }
     const structureCullSq = (this.scene.fog instanceof Fog ? this.scene.fog.far + 28 : this.camera.far) ** 2;
     for (const structure of this.structures) {
@@ -297,7 +307,7 @@ export class GameScene {
     this.chargeTime += dt;
     this.resources.update(sites, collected, this.chargeTime);
     this.chunks.update(rover.x, rover.z, rover.yaw);
-    this.rover.update(rover, this.seed, dt);
+    this.rover.update(rover, this.seed, dt, bump);
     if (modules) this.rover.syncModules(modules);
     this.rover.setCharging(charging, this.chargeTime);
     this.dust.update(rover, dt);

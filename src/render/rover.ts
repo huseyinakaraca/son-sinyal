@@ -328,6 +328,7 @@ export class RoverModel {
   }[] = [];
   private readonly strutDirection = new Vector3();
   private firstFrame = true;
+  private bumpOffset = 0;
 
   constructor(compact = false) {
     const headlights = new Parts();
@@ -487,7 +488,7 @@ export class RoverModel {
     this.chargeMotes.instanceMatrix.needsUpdate = true;
   }
 
-  update(rover: RoverState, seed: number, dt: number): void {
+  update(rover: RoverState, seed: number, dt: number, bump = 0): void {
     const { x, z, yaw, speed, steering, acceleration, yawRate } = rover;
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
@@ -524,8 +525,9 @@ export class RoverModel {
     const loadPitch = Math.max(-0.14, Math.min(0.115, acceleration * 0.0115));
     const loadRoll = Math.max(-0.14, Math.min(0.14, -yawRate * speed * 0.018));
     const bodyHeight = Math.max((left + right) / 6 - centerHeight, -0.18);
-    this.body.position.y += (bodyHeight - this.body.position.y) * blend;
-    this.body.rotation.x += (pitch + loadPitch - this.body.rotation.x) * blend;
+    this.bumpOffset = Math.max(this.bumpOffset * Math.exp(-9 * dt), bump * 0.22);
+    this.body.position.y += (bodyHeight + this.bumpOffset - this.body.position.y) * blend;
+    this.body.rotation.x += (pitch + loadPitch + this.bumpOffset * 0.25 - this.body.rotation.x) * blend;
     this.body.rotation.z += (roll + loadRoll - this.body.rotation.z) * blend;
     this.body.updateMatrix();
     for (const wheel of this.wheels) {

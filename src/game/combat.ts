@@ -48,9 +48,11 @@ export interface Enemy {
   strafeDir: 1 | -1;
   hitFlash: number;
   telegraphTimer: number;
-  phase: 1 | 2;
+  phase: 1 | 2 | 3;
   shieldActive: boolean;
   shieldTimer: number;
+  vulnerableTimer: number;
+  barrageCount: number;
 }
 
 export interface Projectile {
@@ -79,6 +81,7 @@ export interface TurretState {
 export type CombatEvent =
   | { type: 'shot'; fromPlayer: boolean; x: number; y: number; z: number; barrel?: 0 | 1 }
   | { type: 'hit'; isPlayer: boolean; x: number; y: number; z: number }
+  | { type: 'phase'; enemyId: string; phase: 2 | 3; x: number; y: number; z: number }
   | { type: 'destroyed'; enemyId: string; kind: EnemyKind; x: number; y: number; z: number; loot: number[] };
 
 export interface CombatState {
@@ -263,7 +266,9 @@ export function createCombatState(seed: number, defeatedIds: ReadonlySet<string>
       telegraphTimer: 0,
       phase: 1,
       shieldActive: false,
-      shieldTimer: 4.5,
+      shieldTimer: 3.8,
+      vulnerableTimer: 0,
+      barrageCount: 0,
     };
   });
 
@@ -601,15 +606,36 @@ export function stepCombat(
     enemy.hitFlash = Math.max(0, enemy.hitFlash - dt * 5);
     enemy.telegraphTimer = Math.max(0, enemy.telegraphTimer - dt);
     if (enemy.kind === 'boss') {
-      enemy.phase = enemy.hp <= enemy.maxHp * 0.5 ? 2 : 1;
-      if (enemy.phase === 2) {
-        enemy.shieldTimer -= dt;
-        if (enemy.shieldTimer <= 0) {
-          enemy.shieldActive = !enemy.shieldActive;
-          enemy.shieldTimer = enemy.shieldActive ? 3.5 : 5.0;
+      const hpRatio = enemy.hp / enemy.maxHp;
+      const nextPhase: 1 | 2 | 3 = hpRatio <= 0.33 ? 3 : hpRatio <= 0.66 ? 2 : 1;
+      if (nextPhase > enemy.phase) {
+        enemy.phase = nextPhase;
+        enemy.shieldActive = true;
+        enemy.vulnerableTimer = 0;
+        enemy.shieldTimer = nextPhase === 3 ? 3.0 : 3.8;
+        enemy.telegraphTimer = 0.7;
+        combat.events.push({ type: 'phase', enemyId: enemy.id, phase: nextPhase as 2 | 3, x: enemy.x, y: enemy.y, z: enemy.z });
+      }
+      if (enemy.phase >= 2) {
+        if (enemy.vulnerableTimer > 0) {
+          enemy.vulnerableTimer = Math.max(0, enemy.vulnerableTimer - dt);
+          enemy.shieldActive = false;
+          if (enemy.vulnerableTimer <= 0) {
+            enemy.shieldActive = true;
+            enemy.shieldTimer = enemy.phase === 3 ? 3.0 : 3.8;
+          }
+        } else if (enemy.shieldActive) {
+          enemy.shieldTimer -= dt;
+          if (enemy.shieldTimer <= 0) {
+            enemy.shieldActive = false;
+            enemy.vulnerableTimer = enemy.phase === 3 ? 4.0 : 3.5;
+            enemy.telegraphTimer = 0.9;
+            enemy.fireCooldown = Math.min(enemy.fireCooldown, 0.55);
+          }
         }
       } else {
         enemy.shieldActive = false;
+        enemy.vulnerableTimer = 0;
       }
     }
     const dRoverX = rover.x - enemy.x;
@@ -724,8 +750,13 @@ export function stepCombat(
           const dirY = aimY / aimLen;
           const dirZ = aimZ / aimLen;
           const angles = enemy.kind === 'boss'
-            ? (enemy.phase === 2 ? [-0.12, 0, 0.12] : [((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035])
+            ? (enemy.phase === 3
+              ? [-0.36, -0.21, -0.07, 0.07, 0.21, 0.36]
+              : enemy.phase === 2
+                ? [-0.26, -0.13, 0, 0.13, 0.26]
+                : ((enemy.barrageCount + 1) % 3 === 0 ? [-0.15, 0, 0.15] : [((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035]))
             : [((enemy.spawnIndex + enemy.nextPod) % 2 === 0 ? 1 : -1) * 0.035];
+          enemy.barrageCount++;
           for (const spread of angles) {
             const cosS = Math.cos(spread);
             const sinS = Math.sin(spread);
@@ -742,7 +773,9 @@ export function stepCombat(
               spec.projectileLife,
             );
           }
-          enemy.fireCooldown = enemy.kind === 'boss' && enemy.phase === 2 ? spec.fireCooldown * 0.82 : spec.fireCooldown;
+          enemy.fireCooldown = enemy.kind === 'boss'
+            ? spec.fireCooldown * (enemy.phase === 3 ? 0.68 : enemy.phase === 2 ? 0.8 : 1)
+            : spec.fireCooldown;
           enemy.nextPod = enemy.nextPod === 0 ? 1 : 0;
           combat.events.push({ type: 'shot', fromPlayer: false, x: muzzleX, y: muzzleY, z: muzzleZ });
         }
@@ -798,7 +831,12 @@ export function stepCombat(
         const hitR = enemy.radius + 0.55;
         if (segmentDistSqToPoint(prevX, prevY, prevZ, p.x, p.y, p.z, enemy.x, enemy.y, enemy.z) <= hitR * hitR) {
           p.active = false;
-          const appliedDamage = enemy.shieldActive ? p.damage * 0.25 : p.damage;
+          const dmgMult = enemy.shieldActive
+            ? 0.15
+            : enemy.vulnerableTimer > 0
+              ? (enemy.phase === 3 ? 2.0 : 1.75)
+              : 1;
+          const appliedDamage = p.damage * dmgMult;
           enemy.hp = Math.max(0, enemy.hp - appliedDamage);
           enemy.hitFlash = 1;
           if (enemy.ai === 'patrol' || enemy.ai === 'return') {

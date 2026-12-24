@@ -36,7 +36,7 @@ export class Radar {
   private readonly proximity = document.querySelector<HTMLElement>('#landmark-proximity')!;
   private readonly hint = document.querySelector<HTMLElement>('#repair-hint')!;
 
-  update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038, rangeScale = 1): void {
+  update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038, rangeScale = 1, sweepAngle = 0): void {
     const activeRange = RANGE * Math.max(0.35, rangeScale);
     const relay = nearestRelay(pose, state);
     const distance = relay ? distanceTo(pose, relay) : Infinity;
@@ -138,11 +138,35 @@ export class Radar {
     const ctx = this.context;
     const sin = Math.sin(pose.yaw);
     const cos = Math.cos(pose.yaw);
-    ctx.setTransform(2, 0, 0, 2, 100, 100);
+    ctx.setTransform(2.4, 0, 0, 2.4, 120, 120);
     ctx.clearRect(-50, -50, 100, 100);
-    ctx.lineWidth = 0.8;
-    ctx.strokeStyle = '#a4dfc261';
-    for (const radius of [22, 45]) {
+    // Subtle dark cockpit disk + rotating radar sweep wedge.
+    ctx.fillStyle = '#0c1a18b8';
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.rotate(sweepAngle);
+    const sweep = ctx.createRadialGradient(0, 0, 4, 0, 0, 45);
+    sweep.addColorStop(0, '#7de0d028');
+    sweep.addColorStop(1, '#7de0d004');
+    ctx.fillStyle = sweep;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 45, -0.55, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#7de0d066';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(45, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.lineWidth = 0.65;
+    ctx.strokeStyle = '#8adbc544';
+    for (const radius of [22.5, 45]) {
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.stroke();
@@ -153,6 +177,26 @@ export class Radar {
     ctx.moveTo(0, -45);
     ctx.lineTo(0, 45);
     ctx.stroke();
+
+    // Rotating cardinal labels (K / D / G / B) around outer rim.
+    ctx.font = 'bold 6.8px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const cardLabels: Array<[string, number, string]> = [
+      ['K', 0, '#ffc47a'],
+      ['D', Math.PI * 0.5, '#b6d5cd'],
+      ['G', Math.PI, '#b6d5cd'],
+      ['B', -Math.PI * 0.5, '#b6d5cd'],
+    ];
+    for (const [label, angle, color] of cardLabels) {
+      const a = angle + pose.yaw;
+      const lx = Math.sin(a) * 41.5;
+      const ly = -Math.cos(a) * 41.5;
+      ctx.fillStyle = color;
+      ctx.fillText(label, lx, ly);
+    }
+
+    // Distinct shape per resource kind: square (Metal), diamond (Crystal), circle (Electronics).
     for (const site of sites) {
       const dx = site.x - pose.x;
       const dz = site.z - pose.z;
@@ -160,7 +204,21 @@ export class Radar {
       const x = (dx * cos - dz * sin) * 45 / activeRange;
       const y = (dz * cos + dx * sin) * 45 / activeRange;
       ctx.fillStyle = COLORS[site.kind];
-      ctx.fillRect(x - 1.75, y - 1.75, 3.5, 3.5);
+      if (site.kind === 1) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 2.6);
+        ctx.lineTo(x + 2.3, y);
+        ctx.lineTo(x, y + 2.6);
+        ctx.lineTo(x - 2.3, y);
+        ctx.closePath();
+        ctx.fill();
+      } else if (site.kind === 2) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x - 1.75, y - 1.75, 3.5, 3.5);
+      }
     }
     for (const tower of RELAYS) {
       const d = distanceTo(pose, tower);
@@ -258,10 +316,21 @@ export class Radar {
       if (d > RANGE) continue;
       const x = (dx * cos - dz * sin) * 45 / RANGE;
       const y = (dz * cos + dx * sin) * 45 / RANGE;
-      const size = enemy.kind === 'boss' ? 5.2 : enemy.kind === 'guardian' ? 4.2 : 2.8;
-      ctx.fillStyle = '#ff4b3e';
+      const size = enemy.kind === 'boss' ? 4.8 : enemy.kind === 'guardian' ? 3.8 : 2.8;
+      if (enemy.kind === 'boss') {
+        ctx.strokeStyle = enemy.shieldActive ? '#66e8ffaa' : '#ff4b3ebb';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, size + 2.4 + Math.sin(sweepAngle * 3) * 0.8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = enemy.kind === 'boss' && enemy.vulnerableTimer > 0 ? '#ffd866' : '#ff4b3e';
       ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x + size * 0.9, y + size * 0.8);
+      ctx.lineTo(x, y + size * 0.35);
+      ctx.lineTo(x - size * 0.9, y + size * 0.8);
+      ctx.closePath();
       ctx.fill();
     }
     if (defenseUnlocked && !state.defenseRewarded && nearestEnemy && nearestEnemyDist > RANGE) {

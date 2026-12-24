@@ -1,5 +1,5 @@
 import { WORLD_LIMIT } from '../world/terrain';
-import type { Footprint } from '../world/obstacles';
+import { SMALL_ROCK_SIZE, type Footprint, type Rock } from '../world/obstacles';
 
 export const DRIVE_STEP = 1 / 60;
 export const TOP_SPEED = 16;
@@ -145,4 +145,31 @@ export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obst
   rover.acceleration = (rover.speed - speed) / dt;
   rover.yawRate = wrapAngle(rover.yaw - yaw) / dt;
   return targetX === rover.x && targetZ === rover.z ? 0 : speedBeforeContact - Math.abs(rover.speed);
+}
+
+// Small rocks pass smoothly underneath with a suspension ripple; medium rocks apply gentle drag and nudge.
+export function applySoftRockContacts(rover: RoverState, softRocks: readonly Rock[], dt: number): number {
+  if (Math.abs(rover.speed) < 0.15) return 0;
+  let bump = 0;
+  for (const rock of softRocks) {
+    const dx = rover.x - rock.x;
+    const dz = rover.z - rock.z;
+    const reach = ROVER_RADIUS + rock.radius * 0.78;
+    const distSq = dx * dx + dz * dz;
+    if (distSq > reach * reach) continue;
+    const isMedium = rock.size >= SMALL_ROCK_SIZE;
+    if (isMedium) {
+      rover.speed *= Math.max(0.4, 1 - 1.8 * dt);
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.01) {
+        rover.x += (dx / dist) * 0.9 * dt;
+        rover.z += (dz / dist) * 0.9 * dt;
+      }
+      bump = Math.max(bump, 0.85);
+    } else {
+      rover.speed *= Math.max(0.85, 1 - 0.15 * dt);
+      bump = Math.max(bump, 0.45);
+    }
+  }
+  return bump;
 }

@@ -31,7 +31,7 @@
 
       <section class="navigation" aria-label="Radar ve görev takibi">
         <div class="scan">
-          <canvas id="radar" width="200" height="200" aria-label="Araç yönüne göre kaynak ve kule radarı"></canvas>
+          <canvas id="radar" width="240" height="240" aria-label="Araç yönüne göre kaynak ve kule radarı"></canvas>
           <span>60 m</span>
         </div>
         <div class="objective-info">
@@ -47,27 +47,37 @@
       </section>
 
       <section class="supplies" aria-label="Araç sistemleri ve envanter">
-        <label id="energy-row" class="supply-level"><span>Enerji</span><span id="energy-value">%100</span><meter id="energy" min="0" max="100" low="20" optimum="100" value="100"></meter></label>
-        <label class="supply-level"><span>Dayanıklılık</span><span id="durability-value">%100</span><meter id="durability" min="0" max="100" low="25" optimum="100" value="100"></meter></label>
-        <div id="power-mode">Gündüz</div>
+        <label id="energy-row" class="supply-level">
+          <span class="bar-label"><svg class="ui-ico" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 2 4 11h5l-1 7 8-10h-5l0-6Z"/></svg>Enerji</span>
+          <span id="energy-value">%100</span>
+          <meter id="energy" min="0" max="100" low="20" optimum="100" value="100"></meter>
+        </label>
+        <label class="supply-level">
+          <span class="bar-label"><svg class="ui-ico" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.8-6 8-3.4-1.2-6-4-6-8V5l6-2.5Z"/></svg>Zırh</span>
+          <span id="durability-value">%100</span>
+          <meter id="durability" min="0" max="100" low="25" optimum="100" value="100"></meter>
+        </label>
+        <div class="power-strip">
+          <span id="power-mode">Gündüz</span>
+          <span id="cargo-size" class="cargo-pill">0/18</span>
+        </div>
         <div id="charge-point"></div>
-        <div class="cargo-title"><span>Envanter</span><span id="cargo-size">0/18</span></div>
-        <dl class="cargo-counts">
-          <dt>Metal</dt><dd data-cargo>0</dd>
-          <dt>Enerji kristali</dt><dd data-cargo>0</dd>
-          <dt>Elektronik parça</dt><dd data-cargo>0</dd>
-        </dl>
-        <p id="supply-status" role="status">Toplamak için kaynağa yaklaş</p>
+        <div class="cargo-tray" aria-label="Envanter">
+          <div class="tray-cell" title="Metal"><span class="tray-dot metal"></span><b data-cargo>0</b></div>
+          <div class="tray-cell" title="Enerji kristali"><span class="tray-dot crystal"></span><b data-cargo>0</b></div>
+          <div class="tray-cell" title="Elektronik parça"><span class="tray-dot elec"></span><b data-cargo>0</b></div>
+        </div>
+        <p id="supply-status" role="status" hidden></p>
         <button id="wait-dawn" type="button" hidden>Sabaha kadar bekle · 06:00</button>
         <button id="make-room" type="button" hidden>Yer aç</button>
       </section>
 
       <nav class="hud-toolbar" aria-label="Hızlı erişim">
-        <button id="maintenance-open" type="button" aria-haspopup="dialog">Bakım <kbd>B</kbd></button>
-        <button id="upgrades-open" type="button" aria-haspopup="dialog">Geliştir <kbd>U</kbd></button>
-        <button id="missions-open" type="button" aria-haspopup="dialog">Görevler <kbd>J</kbd></button>
-        <button id="map-open" type="button" aria-haspopup="dialog">Harita <kbd>M</kbd></button>
-        <button id="menu-open" type="button">Menü <kbd>Esc</kbd></button>
+        <button id="maintenance-open" type="button" aria-haspopup="dialog"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 3a4 4 0 0 0-3.8 5.2L3.5 14l2.5 2.5 5.8-5.7A4 4 0 0 0 17 7l-2.5 2.5-2-2L15 5A4 4 0 0 0 13 3Z"/></svg>Bakım <kbd>B</kbd></button>
+        <button id="upgrades-open" type="button" aria-haspopup="dialog"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>Geliştir <kbd>U</kbd></button>
+        <button id="missions-open" type="button" aria-haspopup="dialog"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h12M4 10h9M4 15h6"/></svg>Görevler <kbd>J</kbd></button>
+        <button id="map-open" type="button" aria-haspopup="dialog"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 5 5-2 4 2 5-2v12l-5 2-4-2-5 2V5Z"/></svg>Harita <kbd>M</kbd></button>
+        <button id="menu-open" type="button"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>Menü <kbd>Esc</kbd></button>
       </nav>
 
       <dialog id="maintenance" aria-labelledby="maintenance-title">

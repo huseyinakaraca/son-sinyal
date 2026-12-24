@@ -124,6 +124,26 @@ export function biomeLavaHazard(x: number, z: number, seed: number): number {
   return 0;
 }
 
+// Deterministic EM anomaly pylon positions inside Kristal Havzası.
+export const EM_ANOMALIES = [
+  { x: 300, z: -8, radius: 22 },
+  { x: 368, z: 32, radius: 24 },
+  { x: 356, z: -82, radius: 22 },
+] as const;
+
+export function biomeEmAnomaly(x: number, z: number, seed: number): number {
+  const w = biomeWeights(x, z, seed);
+  if (w.kristal < 0.25) return 0;
+  let strength = 0;
+  for (const pylon of EM_ANOMALIES) {
+    const d = Math.hypot(x - pylon.x, z - pylon.z);
+    if (d < pylon.radius) {
+      strength = Math.max(strength, (1 - d / pylon.radius) * w.kristal);
+    }
+  }
+  return strength;
+}
+
 export function isBeyondFrontier(x: number, z: number): boolean {
   return Math.hypot(x, z) > MAP_RADIUS;
 }

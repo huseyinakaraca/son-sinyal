@@ -2,6 +2,8 @@ import { CHUNK_SIZE, chunkCoordinate, coordinateRandom, groundHeight, trailCente
 import { isNearStructure, structuresForSeed } from './structures';
 
 export const ROCKS_PER_CHUNK = 22;
+export const SMALL_ROCK_SIZE = 0.85;
+export const MEDIUM_ROCK_SIZE = 1.15;
 const RELAY_Z = -105;
 export const RELAY_X = trailCenter(RELAY_Z) + 7;
 
@@ -51,6 +53,7 @@ export function rocksInChunk(chunkX: number, chunkZ: number, seed: number): Rock
 
 export class NearbyObstacles {
   readonly rocks: Rock[] = [];
+  readonly softRocks: Rock[] = [];
   readonly footprints: Footprint[] = [];
   private chunkX = Infinity;
   private chunkZ = Infinity;
@@ -65,12 +68,18 @@ export class NearbyObstacles {
     this.chunkX = chunkX;
     this.chunkZ = chunkZ;
     this.rocks.length = 0;
+    this.softRocks.length = 0;
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
         this.rocks.push(...rocksInChunk(chunkX + dx, chunkZ + dz, this.seed));
       }
     }
+    const largeRocks: Rock[] = [];
+    for (const rock of this.rocks) {
+      if (rock.size >= MEDIUM_ROCK_SIZE) largeRocks.push(rock);
+      else this.softRocks.push(rock);
+    }
     this.footprints.length = 0;
-    this.footprints.push(...RELAYS, ...structuresForSeed(this.seed), ...this.rocks);
+    this.footprints.push(...RELAYS, ...structuresForSeed(this.seed), ...largeRocks);
   }
 }

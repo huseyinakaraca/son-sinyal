@@ -9,16 +9,16 @@ export interface SupplyCrate {
   y: number;
   z: number;
   yaw: number;
-  loot: readonly [number, number];
+  loot: readonly number[];
 }
 
 export const CRATE_INTERACT_RANGE = 5.5;
 
-function crateLootFor(x: number, z: number, seed: number, idx: number): readonly [number, number] {
+function crateLootFor(x: number, z: number, seed: number, idx: number): readonly number[] {
   const b = biomeAt(x, z, seed);
-  if (b === 'kristal') return idx % 2 === 0 ? [1, 1] : [1, 2];
-  if (b === 'kara') return idx % 2 === 0 ? [0, 0] : [0, 2];
-  if (b === 'kuzey') return idx % 2 === 0 ? [2, 2] : [1, 2];
+  if (b === 'kristal') return idx % 2 === 0 ? [1, 1, 2] : [1, 2];
+  if (b === 'kara') return idx % 2 === 0 ? [0, 0, 2] : [0, 2];
+  if (b === 'kuzey') return idx % 2 === 0 ? [2, 2, 1] : [1, 2];
   return idx % 3 === 0 ? [0, 2] : idx % 3 === 1 ? [0, 1] : [1, 2];
 }
 
