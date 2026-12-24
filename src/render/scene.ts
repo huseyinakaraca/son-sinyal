@@ -19,11 +19,11 @@ import type { WeatherState } from '../game/weather';
 import { WEATHER_SPECS } from '../game/weatherConfig';
 import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
-import { createStructureModel, setStructureNight } from './structures';
+import { createStructureModel, setStructureNight, syncStructureStates } from './structures';
 import { RoadsideProps } from './props';
 import { RoverModel } from './rover';
 import { ResourceModels } from './resources';
-import type { Resource } from '../game/supplies';
+import type { Resource, SupplyState } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 import { sunAngle } from '../game/clock';
 import type { Quality } from '../game/settings';
@@ -249,7 +249,7 @@ export class GameScene {
     this.combatFx.emit(events);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -308,6 +308,7 @@ export class GameScene {
       this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality || this.compact);
     }
     this.resources.setNight(this.nightFactor);
+    if (supplies) syncStructureStates(this.structures, supplies);
     setStructureNight(this.structures, this.nightFactor);
 
     if (this.cinematic) {

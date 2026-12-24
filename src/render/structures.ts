@@ -1,3 +1,4 @@
+import type { SupplyState } from '../game/supplies';
 import { Group, Mesh, MeshBasicMaterial } from 'three';
 import type { Structure } from '../world/structures';
 import { Parts, paint as p } from './parts';
@@ -343,6 +344,8 @@ export function createStructureModel(structure: Structure): Group {
   group.position.set(structure.x, structure.y, structure.z);
   group.rotation.y = structure.yaw;
   const beaconMat = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  group.userData.beaconMat = beaconMat;
+  group.userData.structureId = structure.id;
   group.traverse(part => {
     if (part instanceof Mesh && part.material instanceof MeshBasicMaterial) {
       part.material = beaconMat;
@@ -354,10 +357,25 @@ export function createStructureModel(structure: Structure): Group {
 export function setStructureNight(structures: readonly Group[], nightFactor: number): void {
   const boost = 1 + nightFactor * 0.65;
   for (const structure of structures) {
-    structure.traverse(part => {
-      if (part instanceof Mesh && part.material instanceof MeshBasicMaterial) {
-        part.material.color.setScalar(boost);
-      }
-    });
+    const mat = structure.userData.beaconMat as MeshBasicMaterial | undefined;
+    if (!mat) continue;
+    const done = Boolean(structure.userData.completed);
+    if (done) mat.color.setRGB(0.45 * boost, 1.05 * boost, 0.9 * boost);
+    else mat.color.setScalar(boost);
+  }
+}
+
+export function syncStructureStates(structures: readonly Group[], state: SupplyState): void {
+  for (const structure of structures) {
+    const id = structure.userData.structureId as string | undefined;
+    if (!id) continue;
+    structure.userData.completed =
+      (id === 'arastirma-1' && state.terminalRead) ||
+      (id === 'enkaz-1' && state.wreckSalvaged) ||
+      (id === 'maden-1' && state.mineHarvested) ||
+      (id === 'kristal-1' && state.kristalSolved) ||
+      (id === 'kara-1' && state.karaCoreFound) ||
+      (id === 'kuzey-1' && state.kuzeySynced) ||
+      (id === 'sinyal-merkezi' && state.signalSent);
   }
 }

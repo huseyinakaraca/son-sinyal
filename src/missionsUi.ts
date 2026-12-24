@@ -1,4 +1,5 @@
 import { claimSideQuestReward, evaluateAchievements, sideQuests, storySteps } from './game/story';
+import { LORE_LOGS } from './world/structures';
 import type { SupplyState } from './game/supplies';
 
 export function setupMissionsUi(
@@ -66,6 +67,31 @@ export function setupMissionsUi(
       achWrap.append(badge);
     }
     body.append(achWrap);
+
+    const loreHeading = document.createElement('h3');
+    loreHeading.textContent = 'Hikâye Kayıtları';
+    body.append(loreHeading);
+    const unlockedCount =
+      (state.terminalRead ? 2 : 0) +
+      (state.wreckSalvaged ? 1 : 0) +
+      (state.kristalSolved ? 1 : 0) +
+      (state.karaCoreFound ? 1 : 0) +
+      (state.kuzeySynced ? 2 : 0) +
+      (state.signalSent ? 1 : 0);
+    const loreWrap = document.createElement('ul');
+    loreWrap.className = 'lore-list';
+    if (unlockedCount === 0) {
+      const li = document.createElement('li');
+      li.textContent = 'Henüz kayıt açılmadı. Araştırma üssü terminalini oku.';
+      loreWrap.append(li);
+    } else {
+      for (const entry of LORE_LOGS.slice(0, Math.min(LORE_LOGS.length, unlockedCount))) {
+        const li = document.createElement('li');
+        li.textContent = entry;
+        loreWrap.append(li);
+      }
+    }
+    body.append(loreWrap);
   }
 
   function toggle(): void {

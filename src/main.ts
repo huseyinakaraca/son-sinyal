@@ -193,7 +193,7 @@ function start(): void {
 
     const capacity = cargoCapacity(supplies);
     cargo.textContent = `${cargoSize(supplies)}/${capacity}`;
-    unload.hidden = cargoSize(supplies) < capacity || Boolean(supplies.cargo[0] && supplies.cargo[2]) || supplies.repaired.size === RELAYS.length;
+    unload.hidden = cargoSize(supplies) < capacity;
     if (!unload.hidden) unload.textContent = RESOURCE_NAMES[supplies.cargo[1] ? 1 : supplies.cargo[0] ? 0 : 2] + ' bırak';
     counts.forEach((count, kind) => { count.textContent = String(supplies.cargo[kind]); });
     const message = now < pickupUntil ? pickupMessage
@@ -356,6 +356,11 @@ function start(): void {
       document.querySelector<HTMLButtonElement>('#maintenance-open')!.click();
     }
     if (result.finaleTriggered && !finaleDialog.open) {
+      const summary = document.querySelector('#finale-summary');
+      if (summary) {
+        const upgTotal = Object.values(supplies.upgrades).reduce((a, b) => a + b, 0);
+        summary.textContent = `Aktif kule: ${supplies.repaired.size}/3 · Etkisiz dron: ${supplies.defeated.size} · Keşfedilen yapı: ${supplies.discoveredSites.size} · Geliştirme: ${upgTotal} · Başarım: ${supplies.achievements.size}`;
+      }
       controls.clear();
       finaleDialog.showModal();
     }
@@ -527,7 +532,7 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies);
 
     if (now - telemetryAt >= 80) {
       updateTelemetry(now);
