@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.2** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap ve üç iletişim kulesini yeniden devreye al.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.3.3** sürümünde altı tekerlekli keşif aracınla Kızıl Düzlük'te kaynak topla, aracına bakım yap ve üç iletişim kulesini yeniden devreye al.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -16,6 +16,15 @@ npm run dev
 ```
 
 Vite'ın gösterdiği yerel adresi aç. Telefonda denemek için bilgisayar ve telefonu aynı ağa bağla, `npm run dev -- --host 0.0.0.0` komutunu çalıştır ve Vite'ın gösterdiği ağ adresini telefonda aç.
+
+## Ana menü
+
+Oyun, aracın ve çölün yavaş bir kamera hareketiyle gösterildiği ana menüyle açılır. Menü açıkken simülasyon ve oyun saati ilerlemez, kayıt yazılmaz.
+
+- **Devam Et** kayıtlı yolculuğu sürdürür. Kayıt yoksa devre dışıdır.
+- **Yeni Oyun** kayıt varsa önce onay ister. Onaylarsan kayıt silinir ve oyun baştan başlar.
+- **Ayarlar** grafik kalitesini seçtirir. *Düşük* gölgeleri kapatır ve çözünürlüğü 1× ile sınırlar, *Yüksek* mevcut görünümü korur. Seçim ayrı bir `son-sinyal:settings` kaydında tutulur.
+- Oyun içinde **Esc** tuşu veya envanter panelindeki **Menü** düğmesi menüyü açar. Menüde Esc oyuna döner.
 
 ## Oynanış
 

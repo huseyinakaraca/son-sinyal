@@ -15,6 +15,7 @@ import { ResourceModels } from './resources';
 import type { Resource } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 import { sunAngle } from '../game/clock';
+import type { Quality } from '../game/settings';
 
 const nightHaze = new Color(0x394669);
 const morning = new Color(0xff884a);
@@ -52,15 +53,25 @@ export class GameScene {
   private cameraDistance = 0;
   private cameraPadding = 0.34;
   private firstFrame = true;
+  private compact = false;
+  private reduced = false;
+  private cinematic = false;
+  private menuTime = 0;
+  private menuShift = 0;
+  private settle = 0;
+  private viewWidth = 1;
+  private viewHeight = 1;
+  private refit = () => {};
 
-  constructor(mount: HTMLElement, private readonly seed: number) {
+  constructor(mount: HTMLElement, private readonly seed: number, quality: Quality = 'high') {
     const compact = matchMedia('(any-pointer: coarse)').matches;
+    this.compact = compact;
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.rover = new RoverModel(compact);
     this.resources = new ResourceModels(seed);
     this.scene.add(this.resources.group);
     this.sky = makeSky(seed);
     this.renderer = new WebGLRenderer({ antialias: !compact, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, compact ? 1.35 : 1.65));
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
@@ -100,13 +111,33 @@ export class GameScene {
       this.camera.aspect = width / height;
       this.camera.fov = this.camera.aspect < 1 ? 66 : 56;
       this.camera.updateProjectionMatrix();
+      this.viewWidth = width;
+      this.viewHeight = height;
       this.renderer.setSize(width, height, false);
       const spread = Math.tan(MathUtils.degToRad(this.camera.fov) / 2);
       this.cameraPadding = Math.max(0.34, this.camera.near * spread * Math.hypot(1, this.camera.aspect) + 0.08);
       this.dust.resize(height * this.renderer.getPixelRatio() / (2 * spread));
     };
     new ResizeObserver(resize).observe(mount);
-    resize();
+    this.refit = resize;
+    this.setQuality(quality);
+  }
+
+  setQuality(quality: Quality): void {
+    this.renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio, this.compact ? 1.35 : 1.65));
+    this.sun.castShadow = quality === 'high';
+    this.refit();
+  }
+
+  // The menu keeps the scene running as a slow establishing shot, with the rover framed off-centre.
+  setCinematic(on: boolean): void {
+    this.cinematic = on;
+    this.settle = 1.6;
+    if (on && this.reduced) {
+      this.orbitYaw = 0.95;
+      this.orbitPitch = 0.2;
+    }
+    if (!on) this.centerCamera();
   }
 
   orbit(dx: number, dy: number): void {
@@ -166,7 +197,20 @@ export class GameScene {
     const anchor = this.rover.group.position;
     this.updateLighting(tick, anchor);
 
-    const damping = this.firstFrame ? 1 : 1 - Math.exp(-11 * dt);
+    if (this.cinematic) {
+      this.menuTime += dt;
+      if (!this.reduced) {
+        this.orbitYaw = wrapAngle(0.95 + Math.sin(this.menuTime * 0.11) * 0.32);
+        this.orbitPitch = 0.2 + Math.sin(this.menuTime * 0.17) * 0.035;
+      }
+    }
+    this.settle = Math.max(0, this.settle - dt);
+    const shift = this.cinematic && this.camera.aspect > 1.15 ? 0.2 : 0;
+    this.menuShift += (shift - this.menuShift) * (this.firstFrame ? 1 : 1 - Math.exp(-3 * dt));
+    if (this.menuShift > 0.0005) {
+      this.camera.setViewOffset(this.viewWidth, this.viewHeight, -this.menuShift * this.viewWidth, 0, this.viewWidth, this.viewHeight);
+    } else if (this.camera.view?.enabled) this.camera.clearViewOffset();
+    const damping = this.firstFrame ? 1 : 1 - Math.exp(-(this.cinematic || this.settle > 0 ? 2.4 : 11) * dt);
     this.viewYaw = wrapAngle(this.viewYaw + wrapAngle(rover.yaw + this.orbitYaw - this.viewYaw) * damping);
     this.viewPitch += (this.orbitPitch - this.viewPitch) * damping;
     const yaw = this.viewYaw;

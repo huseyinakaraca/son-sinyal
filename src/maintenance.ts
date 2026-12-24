@@ -1,6 +1,6 @@
 import { RESOURCE_NAMES, SERVICES, cargoCapacity, cargoSize, maintain, type SupplyState } from './game/supplies';
 
-export function setupMaintenance(state: SupplyState, clearInput: () => void, save: () => void): HTMLDialogElement {
+export function setupMaintenance(state: SupplyState, clearInput: () => void, save: () => void, allowed: () => boolean = () => true): HTMLDialogElement {
   const menu = document.querySelector<HTMLDialogElement>('#maintenance')!;
   const cargo = document.querySelector('#service-cargo')!;
   const actions = document.querySelector('#service-actions')!;
@@ -43,6 +43,7 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
       menu.close();
       return;
     }
+    if (!allowed()) return;
     clearInput();
     refresh();
     message.textContent = '';

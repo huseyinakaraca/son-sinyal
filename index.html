@@ -46,6 +46,7 @@
         </dl>
         <p id="supply-status" role="status">Toplamak için kaynağa yaklaş</p>
         <button id="maintenance-open" type="button" aria-haspopup="dialog">Bakım <kbd>B</kbd></button>
+        <button id="menu-open" type="button">Menü <kbd>Esc</kbd></button>
         <button id="make-room" type="button" hidden>Yer aç</button>
       </section>
 
@@ -90,6 +91,42 @@
           <button type="button" data-drive="reverse" aria-label="Geri"><span class="arrow down" aria-hidden="true"></span></button>
         </div>
       </div>
+
+      <section id="menu" class="menu" aria-labelledby="menu-title" hidden>
+        <div class="menu-panel">
+          <div class="menu-kicker">Kızıl Düzlük · Hat 03</div>
+          <div class="menu-brand">
+            <h2 id="menu-title"><span>SON</span> <span>SİNYAL</span></h2>
+            <div class="menu-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <p class="menu-tagline">Çökmüş ağın son sesini yeniden duyur.</p>
+          <nav class="menu-actions" aria-label="Ana menü">
+            <button id="menu-continue" class="primary" type="button"><span>Devam Et</span><small id="menu-continue-note"></small></button>
+            <button id="menu-new" type="button"><span>Yeni Oyun</span><small>Baştan başla</small></button>
+            <button id="menu-settings" type="button" aria-haspopup="dialog"><span>Ayarlar</span><small id="menu-quality-note"></small></button>
+          </nav>
+          <p class="menu-foot"><span>v0.3.3</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
+        </div>
+
+        <dialog id="new-game-dialog" class="menu-dialog" aria-labelledby="new-game-title">
+          <h2 id="new-game-title">Yeni oyun başlatılsın mı?</h2>
+          <p>Mevcut kaydın kalıcı olarak silinir: konum, kaynaklar, onarılan kuleler ve oyun saati sıfırlanır.</p>
+          <div class="dialog-actions">
+            <button id="new-game-cancel" type="button" autofocus>Vazgeç</button>
+            <button id="new-game-confirm" class="danger" type="button">Kaydı sil ve başla</button>
+          </div>
+        </dialog>
+
+        <dialog id="settings-dialog" class="menu-dialog" aria-labelledby="settings-title">
+          <h2 id="settings-title">Ayarlar</h2>
+          <fieldset class="quality-options">
+            <legend>Grafik kalitesi</legend>
+            <label><input type="radio" name="quality" value="low"><span>Düşük<small>Gölgesiz · 1× çözünürlük · daha akıcı</small></span></label>
+            <label><input type="radio" name="quality" value="high"><span>Yüksek<small>Gerçek zamanlı gölgeler · keskin görüntü</small></span></label>
+          </fieldset>
+          <div class="dialog-actions"><button id="settings-close" type="button">Kapat</button></div>
+        </dialog>
+      </section>
 
       <div id="game-error" class="game-error" role="alert" hidden></div>
     </main>

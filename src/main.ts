@@ -1,7 +1,9 @@
 import './style.css';
 import { DRIVE_STEP, TOP_SPEED, createRoverState, recoverRoverPose, stepDrive, wrapAngle, type DriveInput } from './game/drive';
 import { Controls } from './game/input';
-import { readCheckpoint, writeCheckpoint } from './game/save';
+import { clearCheckpoint, hasCheckpoint, readCheckpoint, writeCheckpoint } from './game/save';
+import { readSettings, writeSettings } from './game/settings';
+import { setupMenu } from './menu';
 import { GameScene } from './render/scene';
 import { NearbyObstacles, RELAYS } from './world/obstacles';
 import { cargoCapacity, FULL, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, stepSupplies } from './game/supplies';
@@ -10,6 +12,7 @@ import { discoverRelay, repairRelay } from './game/mission';
 import { Radar } from './radar';
 import { clockText, nextTick, solarPower } from './game/clock';
 
+const AUTOSTART = 'son-sinyal:autostart';
 const DIRECTIONS = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 
 function coordinate(axis: string, value: number): string {
@@ -24,6 +27,17 @@ function start(): void {
   } catch {
     // Driving is also available when the browser blocks storage access.
   }
+  const settings = readSettings(storage);
+  let autostart = false;
+  try {
+    autostart = sessionStorage.getItem(AUTOSTART) === '1';
+    sessionStorage.removeItem(AUTOSTART);
+  } catch {
+    // Without session storage a new game returns to the menu.
+  }
+  // Nothing is written until a game is running, so a first visit leaves no save behind.
+  let persist = autostart || hasCheckpoint(storage);
+  let resetting = false;
   const savedPose = readCheckpoint(storage);
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
@@ -36,7 +50,7 @@ function start(): void {
   obstacles.update(rover.x, rover.z);
   const previous = { ...rover };
   const drawn = { ...rover };
-  const scene = new GameScene(document.querySelector<HTMLElement>('#viewport')!, seed);
+  const scene = new GameScene(document.querySelector<HTMLElement>('#viewport')!, seed, settings.quality);
   const controls = new Controls(scene.canvas, (dx, dy) => scene.orbit(dx, dy));
   const radar = new Radar();
   const drive: DriveInput = { throttle: 0, steer: 0 };
@@ -87,10 +101,44 @@ function start(): void {
     coordinateZ.textContent = coordinate('Z', rover.z);
   };
 
-  const checkpoint = () => writeCheckpoint(storage, seed, rover, supplies, tick);
+  const checkpoint = () => {
+    if (persist && !resetting) writeCheckpoint(storage, seed, rover, supplies, tick);
+  };
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
+  }, () => !menu.open);
+  const menu = setupMenu({
+    hasSave: () => persist,
+    quality: () => settings.quality,
+    onQuality: quality => {
+      settings.quality = quality;
+      writeSettings(storage, settings);
+      scene.setQuality(quality);
+    },
+    onNewGame: () => {
+      if (!persist) {
+        menu.hide();
+        return;
+      }
+      resetting = true;
+      clearCheckpoint(storage);
+      try {
+        sessionStorage.setItem(AUTOSTART, '1');
+      } catch {
+        // The reload then opens the menu with no save.
+      }
+      location.reload();
+    },
+    onOpen: () => {
+      controls.clear();
+      scene.setCinematic(true);
+    },
+    onClose: () => {
+      persist = true;
+      scene.setCinematic(false);
+      lastTime = performance.now();
+    },
   });
   unload.addEventListener('click', () => {
     if (makeRoom(supplies, resources.sites, rover) === undefined) return;
@@ -106,7 +154,7 @@ function start(): void {
   };
   radar.button.addEventListener('click', repair);
   window.addEventListener('keydown', event => {
-    if (!maintenance.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
+    if (!maintenance.open && !menu.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) repair();
   });
   let lastTime = performance.now();
   window.addEventListener('pagehide', checkpoint);
@@ -125,9 +173,11 @@ function start(): void {
       requestAnimationFrame(frame);
       return;
     }
-    accumulator += delta;
-    controls.sample(drive);
-    while (accumulator >= DRIVE_STEP) {
+    if (!menu.open) {
+      accumulator += delta;
+      controls.sample(drive);
+    }
+    while (!menu.open && accumulator >= DRIVE_STEP) {
       Object.assign(previous, rover);
       obstacles.update(rover.x, rover.z);
       drivePower(supplies, drive, poweredDrive);
@@ -166,6 +216,7 @@ function start(): void {
     }
     requestAnimationFrame(frame);
   };
+  if (!autostart) menu.show();
   requestAnimationFrame(frame);
 }
 

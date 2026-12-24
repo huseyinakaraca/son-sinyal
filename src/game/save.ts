@@ -64,6 +64,25 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
   }
 }
 
+export function hasCheckpoint(storage: Pick<Storage, 'getItem'> | undefined): boolean {
+  try {
+    const raw = storage?.getItem(SLOT);
+    if (!raw) return false;
+    const saved: unknown = JSON.parse(raw);
+    return typeof saved === 'object' && saved !== null && [1, 2, 3, 4].includes((saved as { version?: number }).version as number);
+  } catch {
+    return false;
+  }
+}
+
+export function clearCheckpoint(storage: Pick<Storage, 'removeItem'> | undefined): void {
+  try {
+    storage?.removeItem(SLOT);
+  } catch {
+    // A blocked store has nothing to clear.
+  }
+}
+
 function readLevel(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(FULL, Math.max(0, value)) : FULL;
 }

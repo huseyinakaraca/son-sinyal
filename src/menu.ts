@@ -1,0 +1,82 @@
+import type { Quality } from './game/settings';
+
+const LABELS: Record<Quality, string> = { low: 'Düşük', high: 'Yüksek' };
+
+export interface MenuHooks {
+  hasSave(): boolean;
+  quality(): Quality;
+  onQuality(quality: Quality): void;
+  onNewGame(): void;
+  onOpen(): void;
+  onClose(): void;
+}
+
+export function setupMenu(hooks: MenuHooks) {
+  const game = document.querySelector<HTMLElement>('.game')!;
+  const root = document.querySelector<HTMLElement>('#menu')!;
+  const resume = document.querySelector<HTMLButtonElement>('#menu-continue')!;
+  const resumeNote = document.querySelector('#menu-continue-note')!;
+  const fresh = document.querySelector<HTMLButtonElement>('#menu-new')!;
+  const qualityNote = document.querySelector('#menu-quality-note')!;
+  const confirm = document.querySelector<HTMLDialogElement>('#new-game-dialog')!;
+  const settings = document.querySelector<HTMLDialogElement>('#settings-dialog')!;
+  const radios = root.querySelectorAll<HTMLInputElement>('input[name="quality"]');
+
+  const refresh = () => {
+    const saved = hooks.hasSave();
+    resume.disabled = !saved;
+    resumeNote.textContent = saved ? 'Kayıtlı yolculuğa dön' : 'Kayıt bulunamadı';
+    qualityNote.textContent = 'Grafik · ' + LABELS[hooks.quality()];
+    radios.forEach(radio => { radio.checked = radio.value === hooks.quality(); });
+  };
+
+  const setInert = (inert: boolean) => {
+    for (const element of game.children) if (element !== root) (element as HTMLElement).inert = inert;
+  };
+
+  const api = {
+    get open(): boolean { return !root.hidden; },
+    show(): void {
+      refresh();
+      root.hidden = false;
+      game.classList.add('menu-open');
+      setInert(true);
+      hooks.onOpen();
+      (hooks.hasSave() ? resume : fresh).focus();
+    },
+    hide(): void {
+      root.hidden = true;
+      game.classList.remove('menu-open');
+      setInert(false);
+      hooks.onClose();
+    },
+  };
+
+  resume.addEventListener('click', api.hide);
+  fresh.addEventListener('click', () => {
+    if (hooks.hasSave()) confirm.showModal();
+    else hooks.onNewGame();
+  });
+  document.querySelector('#new-game-cancel')!.addEventListener('click', () => confirm.close());
+  document.querySelector('#new-game-confirm')!.addEventListener('click', () => {
+    confirm.close();
+    hooks.onNewGame();
+  });
+  document.querySelector('#menu-settings')!.addEventListener('click', () => {
+    refresh();
+    settings.showModal();
+  });
+  document.querySelector('#settings-close')!.addEventListener('click', () => settings.close());
+  radios.forEach(radio => radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    hooks.onQuality(radio.value as Quality);
+    refresh();
+  }));
+  document.querySelector('#menu-open')!.addEventListener('click', api.show);
+  window.addEventListener('keydown', event => {
+    if (event.code !== 'Escape' || event.repeat || document.querySelector('dialog[open]')) return;
+    if (root.hidden) api.show();
+    else if (hooks.hasSave()) api.hide();
+  });
+  return api;
+}
