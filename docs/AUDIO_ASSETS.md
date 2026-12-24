@@ -1,18 +1,8 @@
-# Ses Varlıkları (v0.8.0)
+# Prosedürel Ses Sistemi (v0.9.6)
 
-Bu sürümde modüler `AudioManager` altyapısı (`src/audio.ts`, `src/game/audioConfig.ts`) eklendi. Telifli veya doğrulanmamış hiçbir ses dosyası indirilmedi; **oyun şu an güvenli biçimde sessiz çalışır**.
+SON SİNYAL artık hiçbir harici `.ogg` veya telifli ses dosyasına ihtiyaç duymadan **Web Audio API** ile tamamen kod tabanlı özgün ses üretir (`src/audio.ts`, `src/game/audioConfig.ts`).
 
-Kullanım hakkı açık veya kendi ürettiğin ses dosyalarını `public/audio/` dizinine aşağıdaki adlarla eklediğinde altyapı doğrudan kullanılmaya hazırdır:
-
-| Dosya | Kategori | Döngü |
-| --- | --- | --- |
-| `public/audio/engine.ogg` | Motor ve tekerlek | Evet |
-| `public/audio/weather.ogg` | Fırtına ve çevre ambiyansı | Evet |
-| `public/audio/pickup.ogg` | Kaynak toplama | Hayır |
-| `public/audio/charge.ogg` | Şarj başlangıcı | Hayır |
-| `public/audio/turret.ogg` | Taret atışı | Hayır |
-| `public/audio/drone.ogg` | Drone atışı ve imha | Hayır |
-| `public/audio/damage.ogg` | Hasar darbesi | Hayır |
-| `public/audio/ui.ogg` | Menü etkileşimi | Hayır |
-| `public/audio/quest.ogg` | Görev başarısı | Hayır |
-| `public/audio/warning.ogg` | Kritik uyarı | Hayır |
+- Hıza ve biyoma göre değişen motor ve zemin (kum, bazalt, buz, kristal) döngüsü.
+- Fırtına ve biyom ortam ambiyansı.
+- Filtreli lazer atışı, drone atışı, alt frekanslı patlama, metalik hasar darbesi, kaynak toplama chimesı, şarj ve görev/final akorları.
+- Sıfır ağ isteği, sıfır ek bağımlılık, 8 eşzamanlı ses sınırı ve sekme gizlendiğinde otomatik duraklatma.

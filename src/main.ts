@@ -356,6 +356,7 @@ function start(): void {
       document.querySelector<HTMLButtonElement>('#maintenance-open')!.click();
     }
     if (result.finaleTriggered && !finaleDialog.open) {
+      audio.play('finale');
       const summary = document.querySelector('#finale-summary');
       if (summary) {
         const upgTotal = Object.values(supplies.upgrades).reduce((a, b) => a + b, 0);
@@ -463,7 +464,7 @@ function start(): void {
             if (settings.cameraShake) scene.addShake(0.24);
           }
           else if (ev.type === 'destroyed') {
-            audio.play('drone');
+            audio.play('explosion');
             if (settings.cameraShake) scene.addShake(ev.kind === 'boss' ? 0.42 : 0.18);
             const label = ev.kind === 'guardian' ? 'Muhafız' : 'Gözcü';
             const lootText = ev.loot.length
@@ -532,6 +533,12 @@ function start(): void {
     drawn.steering = previous.steering + (rover.steering - previous.steering) * alpha;
     drawn.acceleration = rover.acceleration;
     drawn.yawRate = rover.yawRate;
+    audio.updateContinuous(
+      Math.abs(rover.speed) / TOP_SPEED,
+      biomeAt(rover.x, rover.z, seed),
+      weather.intensity,
+      weather.kind,
+    );
     scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies);
 
     if (now - telemetryAt >= 80) {
