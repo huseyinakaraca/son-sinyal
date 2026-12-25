@@ -252,9 +252,11 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   white-space: nowrap;
 }
 .touch-tip { display: none; }
-@media (any-pointer: coarse) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) {
+@media (any-pointer: coarse) {
   .kb-tip { display: none; }
   .touch-tip { display: inline; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
   #tutorial-tip { display: none; }
 }
 
@@ -570,7 +572,20 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   .menu-actions button { min-height: 44px; }
 }
 
-@media (any-pointer: coarse) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) {
+@media (any-pointer: coarse) {
+  .touch-controls { display: flex; }
+  .touch-controls button { width: 48px; height: 48px; min-width: 48px; min-height: 48px; }
+  .touch-controls .fire-button { width: 54px; height: 54px; font-size: 10.5px; }
+  .keyboard-guide { display: none; }
+  #repair kbd, #site-action kbd { display: none; }
+  .instrument {
+    left: var(--left);
+    right: auto;
+    bottom: calc(var(--bottom) + 64px);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
   :root { --inset: 8px; }
   .touch-controls { display: flex; }
   .keyboard-guide { display: none; }
@@ -823,7 +838,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 }
 #charge-point.critical-charge { color: #ff9375; font-weight: 700; }
 .side-quest-btn.ready strong { color: #ffd485; }
-@media (any-pointer: coarse) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) {
   #radio-banner {
     left: 50%;
     transform: translateX(-50%);
@@ -1036,7 +1051,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .cargo-confirm-actions .danger { background: #ff6e42; border-color: #ff6e42; color: #16221f; font-weight: 700; }
 #cargo-message { min-height: 1.1em; margin: 8px 0 0; font-size: 12px; color: #89e6d0; }
 #cargo-message:empty { display: none; }
-@media (any-pointer: coarse) and (orientation: landscape), (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) {
   .cargo-dialog { padding: 10px 14px; }
   .cargo-row { padding: 6px 8px; }
   .cargo-stepper button { min-width: 40px; min-height: 40px; }

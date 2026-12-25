@@ -136,6 +136,8 @@ export function setupCargoUi(
   });
 
   confirmYes.addEventListener('click', () => {
+    if (!confirming || totalSelected() <= 0) return;
+    confirming = false;
     let total = 0;
     for (let k = 0; k < RESOURCE_NAMES.length; k++) {
       if (selected[k] > 0) total += discardResource(state, k, selected[k]);
