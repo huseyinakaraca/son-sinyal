@@ -41,7 +41,7 @@ export const RADIO_BROADCASTS: readonly RadioBroadcast[] = [
     id: 'first-enemy',
     sender: 'SAVUNMA SENSÖRÜ',
     title: 'Dron Tehdidi',
-    text: 'Eski güvenlik dronları herkesi düşman sayıyor. Otomatik savunma aktif; Space ile destek ateşi açabilirsin.',
+    text: 'Eski güvenlik dronları herkesi düşman sayıyor. Otomatik savunma aktif; Space veya Ateş düğmesiyle destek ateşi açabilirsin.',
     priority: 2,
   },
   {

@@ -156,8 +156,8 @@ export const SERVICES = [
 export function maintain(state: SupplyState, action: number): string {
   const service = SERVICES[action];
   if (!service) return 'Geçersiz işlem';
-  if (action === 0 && state.durability >= maxDurabilityFor(state.upgrades)) return 'Zırh zaten tam.';
-  if (action === 1 && state.energy >= maxEnergyFor(state.upgrades, state.modules)) return 'Enerji zaten dolu.';
+  if (action === 0 && state.durability >= maxDurabilityFor(state.upgrades) - 0.5) return 'Zırh zaten tam.';
+  if (action === 1 && state.energy >= maxEnergyFor(state.upgrades, state.modules) - 0.5) return 'Enerji zaten dolu.';
   if (action === 2 && state.upgraded) return 'Kargo zaten yükseltildi.';
   const missing: string[] = [];
   service.cost.forEach((amount, kind) => {

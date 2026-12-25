@@ -4,7 +4,7 @@ import { claimDefenseReward, completeExplorationMission, repairRelay } from '../
 import { clearCheckpoint, hasCheckpoint, readCheckpoint, writeCheckpoint } from '../src/game/save';
 import { readSettings, writeSettings } from '../src/game/settings';
 import { claimSideQuestReward } from '../src/game/story';
-import { createSupplies } from '../src/game/supplies';
+import { createSupplies, maintain } from '../src/game/supplies';
 import { RELAYS } from '../src/world/obstacles';
 import { structuresForSeed } from '../src/world/structures';
 import { DEFAULT_SEED } from '../src/world/terrain';
@@ -99,5 +99,13 @@ describe('v0.14.0 playability, mobile input and save security', () => {
     expect(s.uiScale).toBe('large');
     expect(s.radioMode).toBe('manual');
     expect(s.audio.sfx).toBe(0.9);
+  });
+
+  it('refuses maintenance spend when durability or energy rounds to 100%', () => {
+    const state = createSupplies(99.6, 99.7, []);
+    state.cargo = [2, 1, 0];
+    expect(maintain(state, 0)).toContain('tam');
+    expect(maintain(state, 1)).toContain('dolu');
+    expect(state.cargo).toEqual([2, 1, 0]);
   });
 });

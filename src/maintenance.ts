@@ -69,8 +69,10 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
   function refresh(): void {
     const maxD = maxDurabilityFor(state.upgrades);
     const maxE = maxEnergyFor(state.upgrades, state.modules);
-    const dPct = capacityPercent(state.durability, maxD);
-    const ePct = capacityPercent(state.energy, maxE);
+    const dFull = state.durability >= maxD - 0.5;
+    const eFull = state.energy >= maxE - 0.5;
+    const dPct = dFull ? 100 : Math.min(99, capacityPercent(state.durability, maxD));
+    const ePct = eFull ? 100 : Math.min(99, capacityPercent(state.energy, maxE));
     const nextD = capacityPercent(Math.min(maxD, state.durability + 25), maxD);
     const nextE = capacityPercent(Math.min(maxE, state.energy + ENERGY_CONFIG.crystalGain), maxE);
 
@@ -78,18 +80,16 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
       .map((amount, kind) => `<span class="cargo-chip">${RESOURCE_ICONS[kind]} <b>${amount}</b> ${RESOURCE_NAMES[kind]}</span>`)
       .join('');
     meters.innerHTML = `
-      <div class="svc-meter"><span>Enerji</span><strong>%${ePct} (${Math.ceil(state.energy)}/${maxE})</strong><div><i style="width:${ePct}%;background:#7de0d0"></i></div></div>
-      <div class="svc-meter"><span>Zırh</span><strong>%${dPct} (${Math.ceil(state.durability)}/${maxD})</strong><div><i style="width:${dPct}%;background:#ffc77d"></i></div></div>
+      <div class="svc-meter"><span>Enerji</span><strong>%${ePct} (${eFull ? maxE : Math.floor(state.energy)}/${maxE})</strong><div><i style="width:${ePct}%;background:#7de0d0"></i></div></div>
+      <div class="svc-meter"><span>Zırh</span><strong>%${dPct} (${dFull ? maxD : Math.floor(state.durability)}/${maxD})</strong><div><i style="width:${dPct}%;background:#ffc77d"></i></div></div>
     `;
 
-    const dFull = state.durability >= maxD;
     const dDef = deficitSummary(state, SERVICES[0].cost);
     rows[0].preview.textContent = dFull ? 'Zırh tam kapasitede' : dDef ? `Etki: %${dPct} → %${nextD} · ${dDef}` : `Etki: %${dPct} → %${nextD}`;
     renderCostChips(rows[0].cost, SERVICES[0].cost);
     rows[0].badge.textContent = dFull ? 'TAM' : dDef ? 'YETERSİZ' : 'ONAR';
     rows[0].button.disabled = dFull || Boolean(dDef);
 
-    const eFull = state.energy >= maxE;
     const eDef = deficitSummary(state, SERVICES[1].cost);
     rows[1].preview.textContent = eFull ? 'Batarya tam kapasitede' : eDef ? `Etki: %${ePct} → %${nextE} · ${eDef}` : `Etki: %${ePct} → %${nextE}`;
     renderCostChips(rows[1].cost, SERVICES[1].cost);
@@ -124,8 +124,8 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
     }
     if (!allowed()) return;
     clearInput();
-    refresh();
     message.textContent = '';
+    refresh();
     menu.showModal();
   }
 

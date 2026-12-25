@@ -25,13 +25,20 @@
 | v0.11.0 | 3 kademeli kaya çarpışması + süspansiyon tepkisi, kokpit HUD & yüksek çözünürlüklü taktik radar, 4 biyom mega-yapıları (kemer, dev kristal, EM anomali, bazalt, buzul), aktif kule gökyüzü ışınları ve 3 fazlı Final Muhafızı boss | 100/100 | 721,2 kB |
 | v0.12.0 | Erken radyo yayınları (`RadioQueue` + telsiz arşivi), `sahip/gerekli (-eksik)` maliyet şeffaflığı, ortak `Zırh` terminolojisi, görev/servis işaretleme, görece yön okları, röle dalgası + kademeli ışın, hız FOV ve isabet türü ses/efekt ayrımı | 103/103 | 733,5 kB |
 | v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), okunmamış `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita | 107/107 | 739,4 kB |
-| v0.14.0 | Mobil girdi dayanıklılığı (`orientationchange`, `pagehide`, `contextmenu`, `<dialog open>` sürükleme koruması), sürüm fallback temizliği, kayıt/ödül güvenliği + çoklu dokunma testleri ve yerel Wi-Fi (`0.0.0.0:5173`) telefon test desteği | 110/110 | 739,6 kB |
+| v0.14.0 | Mobil girdi dayanıklılığı (`orientationchange`, `pagehide`, `contextmenu`, `<dialog open>` sürükleme koruması), sürüm fallback temizliği, kayıt/ödül güvenliği testleri, canlı Chrome QA + UI/bakım düzeltmeleri ve yerel Wi-Fi (`0.0.0.0:5173`) telefon test desteği | 111/111 | 740,2 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
-- **v0.12.0–v0.14.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) `v0.12.0–v0.14.0` otomatik tarayıcı denetimi **yapılamadı** (`v0.11.0` ve öncesi canlı doğrulandı; kullanıcının paylaştığı `v0.13.0` gece ana menü ekran görüntüsü görsel olarak sağlam görünüyor).
-- **Otomatik ses doğrulaması:** Prosedürel Web Audio motoru kod ve birim testleriyle doğrulandı (`tests/audio.test.ts`). Gerçek hoparlör çıkışı ve ses kalitesi otomatik ortamda fiziksel olarak dinlenerek doğrulanmamıştır.
-- **Sayısal FPS ve bellek:** Chrome DevTools `evaluate_script` aracı kullanıcı politikası gereği kapalı olduğundan anlık JS FPS döngüsü ve `performance.memory` değerleri sayısal olarak ölçülemez; yalnızca görsel akıcılık ve trace bulguları raporlanır.
-- **Fiziksel mobil cihaz:** Mobil düzenler Chrome emülasyonunda (`390×844`, `360×640`, `740×360`) doğrulanmıştır; fiziksel telefon testi yapılmamıştır.
+- **v0.14.0 canlı Chrome denetimi ve düzeltmeleri (tamamlandı):** İzole tarayıcı bağlamlarında (`qa-v0140`, `qa-v0140-reverify`, `qa-v0140-radio`; kullanıcının `127.0.0.1:5173` ve `localhost:5173` kayıtlarına dokunulmadı) `1920×1080`, `1366×768`, `390×844`, `375×667`, `360×640`, `667×375` ve `740×360` çözünürlükleri, `Ayarlar`, `Bakım (B)`, `Geliştir (U)`, `Görevler (J)`, `Harita (M)` ve `Arayüz ölçeği: Büyük` modu **0 konsol hatası, 0 uyarı, 0 404** ile doğrulandı. Tespit edilen sorunlar giderilip yeniden doğrulandı:
+  - `Bakım (B)`: Yuvarlanmış `%100` zırh/enerjide (`max - değer ≤ 0.5`) `ONAR`/`ŞARJ` ile gereksiz kaynak harcanması engellendi (`src/game/supplies.ts`, `src/maintenance.ts`, `tests/v014.test.ts`); açılışta `Nerede bulunur?` ipucunun silinmesi düzeltildi.
+  - Masaüstü HUD & `Ayarlar`: `#radio-banner` `WASD Sürüş` ipucunun üstüne alındı, pusula `K 000°` için koyu arka plan eklendi, `Ayarlar` `1080p` kaydırma çubuğu kaldırıldı.
+  - Mobil emülasyon & metinler: Dokunmatik cihazlar için `#tutorial-tip` ve `first-enemy` radyo metni güncellendi; `390×844` / `360×640` ekranlarda `#tutorial-tip` ve `#radio-banner` `00 KM/SA` göstergesinden ayrıldı; üst araç çubuğu altına (~8 px) ve yatay radar–görev kartı arasına (8 px) boşluk eklendi.
+- **Doğrulanamayan / kısmen doğrulanan noktalar:**
+  - `360×640` / `375×667` gece görünümünde `Sabaha kadar bekle · 06:00` satırının araç anteniyle etkileşimi (izole yeni oyun gündüz başladı; kullanıcının gece kaydına dokunulmadı).
+  - `Bakım (B)` `2/2 metal` ile `%100`'e yuvarlanan zırh durumu birim testiyle doğrulandı (`tests/v014.test.ts`), yeniden doğrulama oturumunda `0/2 metal` olduğu için canlıda tekrar tetiklenmedi.
+  - `Telsiz mesaj süresi: Manuel kapat` (`×` / `R`) bekleme akışı uçtan uca canlı denenmedi.
+  - `360×640` ekranında canlı `#radio-banner` açıkken kısa süreli olarak aracın arka tekerleklerinin önünden geçer (HUD-to-HUD çakışma yoktur).
+  - Gerçek hoparlör çıkışı / ses kalitesi, sayısal FPS/bellek (`evaluate_script` kapalı) ve fiziksel telefon dokunmatiği/performansı doğrulanmamıştır (mobil kontroller Chrome emülasyonudur).
+  - Tam yeni oyundan finale manuel sürüş/boss oturumu bu QA turunda yürütülmemiştir.
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
