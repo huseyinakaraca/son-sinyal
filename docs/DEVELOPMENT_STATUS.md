@@ -27,12 +27,13 @@
 | v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), okunmamış `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita | 107/107 | 739,4 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
-- **v0.12.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) bu oturumda `v0.12.0` ekran görüntüleri ve canlı tarayıcı UX denetimi **yapılamadı** (`v0.11.0` ve öncesi canlı doğrulandı).
+- **v0.12.0–v0.13.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) `v0.12.0` ve `v0.13.0` ekran görüntüleri ile canlı tarayıcı UX denetimi henüz **tamamlanmadı** (`v0.11.0` ve öncesi canlı doğrulandı).
 - **Otomatik ses doğrulaması:** Prosedürel Web Audio motoru kod ve birim testleriyle doğrulandı (`tests/audio.test.ts`). Gerçek hoparlör çıkışı ve ses kalitesi otomatik ortamda fiziksel olarak dinlenerek doğrulanmamıştır.
 - **Sayısal FPS ve bellek:** Chrome DevTools `evaluate_script` aracı kullanıcı politikası gereği kapalı olduğundan anlık JS FPS döngüsü ve `performance.memory` değerleri sayısal olarak ölçülemez; yalnızca görsel akıcılık ve trace bulguları raporlanır.
 - **Fiziksel mobil cihaz:** Mobil düzenler Chrome emülasyonunda (`390×844`, `360×640`, `740×360`) doğrulanmıştır; fiziksel telefon testi yapılmamıştır.
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
-- Tüm commitler `huseyinakaraca <184144819+huseyinakaraca@users.noreply.github.com>` kimliğiyle yalnızca yerelde oluşturuldu.
-- `main` dalı ve `v1.0.0` etiketi kullanıcı onayı olmadan GitHub'a **push edilmedi** ve **yayınlanmadı**.
+- Tüm commitler `huseyinakaraca <184144819+huseyinakaraca@users.noreply.github.com>` kimliğiyle oluşturuldu.
+- `main` dalı kullanıcı onayıyla `v0.13.0` olarak GitHub'a normal fast-forward push için hazırlandı.
+- `v1.0.0` etiketi ve GitHub Release **oluşturulmadı**; `backup/local-pre-publish-v0.4.1` dalı yalnızca yerelde tutuldu.
