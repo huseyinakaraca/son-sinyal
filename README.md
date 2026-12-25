@@ -1,100 +1,74 @@
-# SON SİNYAL (Last Signal)
+# SON SİNYAL
 
-Çökmüş bir iletişim ağının izini sürdüğün, sıfır harici varlıkla tamamen prosedürel olarak üretilmiş üçüncü şahıs 3D keşif, hayatta kalma ve savaş tarayıcı oyunu.
+Çökmüş bir iletişim ağını yeniden ayağa kaldırmaya çalıştığın, harici model veya ses dosyası kullanmadan prosedürel olarak üretilmiş 3D bir keşif ve hayatta kalma tarayıcı oyunu.
 
-**[Canlı Oyna → https://huseyinakaraca.github.io/son-sinyal/](https://huseyinakaraca.github.io/son-sinyal/)**
+**[Canlı Oyna → huseyinakaraca.github.io/son-sinyal](https://huseyinakaraca.github.io/son-sinyal/)**
 
-> **Sürüm:** `v0.19.0` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
->
-> *Otomatik dağıtım: `main` dalına yapılan her push `.github/workflows/deploy.yml` ile test edilip derlenir ve GitHub Pages üzerinden yayınlanır.*
+`v0.19.0` · TypeScript · Three.js · Vite · Web Audio API · [MIT](LICENSE)
 
-![SON SİNYAL ana menü ekranı](docs/screenshots/ana-menu.jpg)
+![SON SİNYAL ana menü](docs/screenshots/ana-menu.jpg)
+
+## Özellikler
+
+- **Arazi ve sürüş:** Altı tekerlekli keşif aracı, eğime duyarlı fizik, üç kademeli kaya çarpışması ve dinamik takip kamerası.
+- **Dört bağlı biyom:** Yükleme ekranı olmadan bağlanan Kızıl Düzlük, Kristal Havzası, Kara Vadi ve Donmuş Kuzey; her bölgede farklı yüzey, tehlike ve hava olayı.
+- **Enerji ve gece döngüsü:** Gündüz güneş şarjı, aktif kulelerde ve servis istasyonunda şarj, ekonomik sürüş, sabaha kadar bekleme ve mahsur kalmaya karşı kurtarma.
+- **Savaş ve keşif:** Devriye gezen drone'lar, isteğe bağlı otomatik veya manuel savunma tareti, araştırma yapıları, kargo yönetimi ve kademeli araç geliştirmeleri.
+- **Prosedürel üretim:** Tüm 3D modeller, arazi dokuları ve katmanlı Web Audio sesleri çalışma zamanında kodla üretilir; kayıtlar yalnızca tarayıcının yerel depolama alanında tutulur.
 
 ## Ekran Görüntüleri
 
-| Gündüz Oynanış ve Kokpit HUD (Masaüstü) | Yatay Mobil Görünüm (Chrome Emülasyonu) |
-| --- | --- |
-| ![Gündüz oynanış HUD ekran görüntüsü](docs/screenshots/oynanis-hud.jpg) | ![Yatay mobil oynanış ekran görüntüsü](docs/screenshots/mobil-yatay.jpg) |
+Masaüstü oynanış ve kokpit arayüzü:
 
-*(Ekran görüntüleri gerçek çalışan oyundan alınmıştır; `docs/` altındadır ve üretim `dist/` paketine dahil edilmez.)*
+![Masaüstü oynanış ekranı](docs/screenshots/oynanis-hud.jpg)
 
-## Temel Oyun Mekanikleri
+Yatay mobil kontroller *(Chrome mobil emülasyonu — fiziksel telefon görüntüsü değildir)*:
 
-- **Altı tekerlekli keşif aracı:** Eğim fiziği, bağımsız süspansiyon tepkisi, 3 kademeli kaya çarpışmaları, hızlanmaya duyarlı tekerlek/fren/geri lambaları, gece farları ve dinamik hız FOV'u.
-- **Enerji ve gece hayatta kalma:** Gündüz güneş şarjı, aktif iletişim kulelerinde yavaş şarj (**%60** sınırı), Güvenli Servis İstasyonu'nda hızlı şarj (**%100**), ekonomik düşük hız sürüşü, sabaha kadar bekleme (`06:00`), `%10` otomatik savunma rezervi ve mahsur kalmaya karşı güvenli alana çekme kurtarması.
-- **Çatışma ve otomatik savunma:** Çift namlulu taret (`0,8` enerji/atış), otomatik savunma ayarı, aktif manuel atış avantajı (`×1.25` hasar), yönlü hasar flaşı, normal/kalkan/kritik isabet ayrımı ve **3 fazlı kalkanlı Final Muhafızı** boss karşılaşması.
-- **Keşif ve kaynak yönetimi:** Dişli metal, çok yüzeyli kristal kümesi ve devre kartı (elektronik parça) modelleri, açılabilir erzak kasaları, yönlü yol tabelaları, topoğrafik **2D Dünya Haritası (`M`)** ve kalıcı manuel waypoint işaretleme.
-- **Dinamik hava olayları:** Her biyoma özgü fırtına, kademeli başlangıç/bitiş, uyarı mesajları, görüş/radar/sürüş etkisi ve fiziksel sığınak koruması.
+![Yatay mobil oynanış ekranı](docs/screenshots/mobil-yatay.jpg)
 
-## Dört Bağlı Biyom
+Dört bağlı biyomu gösteren 2D dünya haritası:
 
-Yükleme ekranı olmadan tek bir seed tabanlı dünya içinde birbirine bağlı dört bölge:
-
-| Biyom | Karakteristik Çevre & Mekanikler | Hava Olayı |
-| --- | --- | --- |
-| **Kızıl Düzlük** | Doğal kaya kemerleri, kum tepeleri, güvenli başlangıç alanı, 3 iletişim kulesi ve ilk keşif yapıları | Kum fırtınası |
-| **Kristal Havzası** | Dev kristal koruları, hareketli EM anomali pilonları, enerji aktarımı gerektiren araştırma tesisi | Elektromanyetik parazit |
-| **Kara Vadi** | Yüksek bazalt sütunları, nabız gibi atan lav çatlakları, çevresel ısı hasarı ve güç çekirdeği | Kül fırtınası |
-| **Donmuş Kuzey** | Buzul duvarları, kaygan kar/buz sürüş fiziği, artan soğuk enerji tüketimi ve son veri istasyonu | Tipi |
-
-## Hikâye, Görevler ve Araç Geliştirmeleri
-
-- **8 aşamalı ana hikâye:** İletişim kulelerini onar → drone devriyelerini aş → araştırma üssü ve uzay gemisi enkazı → Kristal Havzası enerji sorunu → Kara Vadi güç çekirdeği → Donmuş Kuzey veri istasyonu → Sinyal Merkezi keşfi → Final Muhafızı ve son iletişim sinyali. Final sonrası serbest keşif devam eder.
-- **Anlatım ve arşiv (`J`):** Merkezî veri terminalleri, öncelik kuyruklu ve duraklatmaya duyarlı erken telsiz yayınları (`Normal`/`Uzun`/`Manuel kapat`), okunmamış `YENİ` arşivi, 3 yan görev ve yerel başarımlar.
-- **Araç geliştirme (`U`):** Güvenli Servis İstasyonu'nda **7 seviyeli yükseltme** (batarya, motor, zırh, kargo, radar, güneş paneli, taret) ve araç üzerinde görünen **5 modüler ekipman** (ek batarya, yan zırh, gelişmiş radar anteni, gece görüşü, çevre kalkanı). İstasyon dışında önizleme ve istasyon işaretleme sunulur.
+![Dört biyomlu dünya haritası](docs/screenshots/dunya-haritasi.jpg)
 
 ## Kontroller
 
-> **Mobil yönlendirme:** Mobil cihazlarda oyun **yalnızca yatay (landscape)** modda oynanır. Telefon dikey tutulduğunda simülasyon duraklatılır ve animasyonlu döndürme ekranı gösterilir; yatay çevrildiğinde oyun kaldığı yerden devam eder. Destekleyen tarayıcılarda tam ekran ve yatay kilit (`screen.orientation.lock`) isteğe bağlı olarak denenir.
-
 | İşlem | Masaüstü | Mobil (Yatay) |
 | --- | --- | --- |
-| İleri ve geri | `W` / `S` veya `↑` / `↓` | Sağda **Gaz / İleri** ve **Fren / Geri** |
-| Direksiyon | `A` / `D` veya `←` / `→` | Solda **Sola / Sağa** yön düğmeleri |
-| Ateş | `Space` | Sağda **Ateş** düğmesi |
-| Kamerayı döndür / ortala | Fare sürükle / sağ üst düğme | Parmağınla sürükle / sağ üst simge |
-| Etkileşim / Onarım | `E` | Yaklaşınca beliren etkileşim düğmesi |
+| Sürüş | `W` `A` `S` `D` / Yön tuşları | Solda yön, sağda gaz ve fren |
+| Ateş | `Space` | Sağda ateş düğmesi |
+| Kamera | Fare sürükle | Parmağınla sürükle |
+| Etkileşim | `E` | Yaklaşınca beliren düğme |
 | Bakım / Geliştir | `B` / `U` | Alt araç çubuğu |
 | Görevler / Harita / Menü | `J` / `M` / `Esc` | Alt araç çubuğu |
 
-## Prosedürel Üretim ve Teknik Mimari
+Mobil cihazlarda oyun yatay modda oynanır; telefon dikey tutulduğunda otomatik olarak duraklatılır.
 
-- **Tek çalışma zamanı bağımlılığı:** `Three.js` (sıfır harici doku, 3D model, font veya ses dosyası).
-- **Katman ayrımı ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)):**
-  - `src/world/` — Deterministik seed tabanlı arazi, biyom yükseklik formülleri, kaya/yapı/kasa ve anıt yerleşimi (`landmarks.ts`).
-  - `src/game/` — Three.js ve DOM'dan bağımsız 60 Hz sabit zaman adımlı simülasyon, sürüş/eğim fiziği, savaş, enerji, hava, yükseltme, hikâye, yön algılama ve sürümlü `localStorage` kayıtları.
-  - `src/render/` — Prosedürel araç, taret, drone/boss, yapılar, biyom mega-yapıları, chunk yöneticisi, GPU `InstancedMesh` ve parçacık havuzları.
-  - `src/audio/` — `DynamicsCompressorNode`, eşzamanlı ses sınırı (`MAX_CONCURRENT_VOICES = 8`) ve kategori soğuma süreli (`CATEGORY_COOLDOWN_MS`) katmanlı Web Audio API sentezleyici (`audioManager.ts`, `audioConfig.ts`).
-  - `src/ui/` ve `src/styles/` — Arayüz modülleri (menü, radar, dünya haritası, bakım, kargo, geliştirme, görevler, terminal, telsiz) ve ortak CSS tasarım sistemi (`main.css`).
-  - `tests/` — `unit/` (20), `integration/` (2) ve `regression/` (13) olarak sınıflandırılmış 35 test dosyası.
-- **Gizlilik ve veri güvenliği:** Analitik, reklam, takip kodu veya harici sunucu iletişimi yoktur. Tüm ayarlar ve kayıtlar yalnızca tarayıcının yerel `localStorage` alanında saklanır.
+## Mimari ve Teknik Özet
 
-> **Kayıt uyarısı:** Tarayıcılar `localStorage` verilerini *origin* bazında ayırır. `https://huseyinakaraca.github.io/son-sinyal/` adresi `http://localhost:5173/` adresinden farklı bir origin olduğu için yerel geliştirme kayıtları canlı demoya otomatik olarak taşınmaz.
+Simülasyon ve dünya üretimi Three.js ve DOM'dan ayrı tutulmuştur; bu sayede çekirdek mantık Vitest altında doğrudan test edilir.
 
-## Testler ve Üretim Boyutu
-
-- **Otomatik testler:** `npm test` — **35 dosya, 146/146 test geçti** (Vitest).
-- **Üretim derlemesi:** `dist/` toplam **~777,3 kB** sıkıştırılmamış (**~215,5 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
-- **Otomatik dağıtım:** `.github/workflows/deploy.yml` her `main` push işleminde (veya manuel tetiklemede) `npm ci` → `npm test` → `VITE_BASE_PATH=/son-sinyal/ npm run build` adımlarını çalıştırır ve yalnızca `dist/` çıktısını resmi GitHub Pages Actions ile yayınlar.
+- **Otomatik testler:** `146/146` geçti (`35` dosya)
+- **Üretim paketi:** `~777 kB` sıkıştırılmamış (`~216 kB` gzip)
+- **Ayrıntılı belgeler:** [Mimari Rehberi](docs/ARCHITECTURE.md) · [Tasarım Belgesi](docs/oyun-tasarimi.md) · [Geliştirme Durumu](docs/DEVELOPMENT_STATUS.md) · [Geliştirici Kuralları](AGENTS.md)
 
 ## Yerel Kurulum
 
-Node.js **20.19+** veya **22.12+** ve WebGL 2 destekli bir tarayıcı gerekir.
+Node.js 20.19+ veya 22.12+ ve WebGL 2 destekli bir tarayıcı gerekir.
 
 ```sh
 npm ci
-npm run dev       # Yerel geliştirme sunucusu
-npm test          # Otomatik testleri çalıştır
-npm run build     # TypeScript kontrolü ve üretim derlemesi (dist/)
-npm run preview   # Üretim derlemesini yerelde önizle
+npm run dev       # Geliştirme sunucusu
+npm test          # Otomatik testler
+npm run build     # TypeScript kontrolü ve üretim derlemesi
+npm run preview   # Üretim paketini yerelde önizle
 ```
 
 ## Bilinen Sınırlamalar
 
-- Mobil düzen ve yatay döndürme ekranı Chrome DevTools emülasyonunda doğrulanmıştır; fiziksel telefon dokunmatiği, çentik/Safe Area ve `screen.orientation.lock` davranışı yayın sonrasında gerçek cihazda test edilmelidir.
-- Prosedürel Web Audio sentezleyici kod ve birim testleriyle doğrulanmıştır; gerçek hoparlörden miks ve duyum kalitesi otomatik ortamda fiziksel olarak dinlenmemiştir.
-- Sayısal FPS ve bellek değerleri otomatik tarayıcı politikası nedeniyle ölçülmemiş ve raporlarda uydurulmamıştır.
+- Tarayıcılar `localStorage` verilerini *origin* bazında ayırdığı için yerel geliştirme kayıtları canlı GitHub Pages adresine otomatik taşınmaz.
+- Mobil arayüz görseli Chrome emülasyonundan alınmıştır; gerçek cihaz ergonomisi ve hoparlör ses dengesi tarayıcıya ve cihaza göre değişebilir.
+- Görseller ve sesler tamamen prosedürel üretildiğinden detay seviyesi ve ses zenginliği harici varlık kullanan ticari yapımlarla kıyaslanmamalıdır.
 
 ## Lisans
 
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+[MIT Lisansı](LICENSE)
