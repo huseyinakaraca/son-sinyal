@@ -148,16 +148,43 @@ export function completeExplorationMission(pose: Pose, state: SupplyState, seed:
   return EXPLORATION_REWARD.map((amount, kind) => grantResource(state, kind, amount));
 }
 
+export function terminalButtonLabel(readCount: number, total = LORE_LOGS.length): string | null {
+  if (readCount >= total) return null;
+  if (readCount <= 0) return `Terminali oku (0/${total})`;
+  if (readCount === total - 1) return `Son kaydı oku (${readCount}/${total})`;
+  return `Sonraki kaydı oku (${readCount}/${total})`;
+}
+
+export function archivedLoreIndices(state: SupplyState): number[] {
+  const archived = new Set<number>();
+  for (const idx of state.readLogs) {
+    if (Number.isInteger(idx) && idx >= 0 && idx < LORE_LOGS.length) archived.add(idx);
+  }
+  if (state.terminalRead && state.readLogs.size === 0) archived.add(0);
+  if (state.wreckSalvaged) archived.add(2);
+  if (state.kristalSolved) archived.add(3);
+  if (state.karaCoreFound) archived.add(4);
+  if (state.kuzeySynced) {
+    archived.add(5);
+    archived.add(6);
+  }
+  if (state.signalSent) archived.add(7);
+  return [...archived].sort((a, b) => a - b);
+}
+
 export function interactWithStructure(
   pose: Pose,
   state: SupplyState,
   seed: number,
-  logIndex: number,
+  _logIndex = 0,
 ): {
   kind: StructureKind;
   structure: Structure;
   message: string;
+  logNum?: number;
   nextLogIndex?: number;
+  allLogsRead?: boolean;
+  justCompletedAll?: boolean;
   openMaintenance?: boolean;
   completedExploration?: boolean;
   finaleTriggered?: boolean;
@@ -167,9 +194,33 @@ export function interactWithStructure(
   state.discoveredSites.add(structure.id);
 
   if (structure.kind === 'research') {
+    let nextIdx = -1;
+    for (let i = 0; i < LORE_LOGS.length; i++) {
+      if (!state.readLogs.has(i)) {
+        nextIdx = i;
+        break;
+      }
+    }
+    if (nextIdx === -1) {
+      return {
+        kind: 'research',
+        structure,
+        message: `Tüm kayıtlar arşivlendi · ${LORE_LOGS.length}/${LORE_LOGS.length}`,
+        allLogsRead: true,
+      };
+    }
+    state.readLogs.add(nextIdx);
     state.terminalRead = true;
-    const msg = LORE_LOGS[logIndex % LORE_LOGS.length];
-    return { kind: 'research', structure, message: msg, nextLogIndex: (logIndex + 1) % LORE_LOGS.length };
+    const justCompletedAll = state.readLogs.size >= LORE_LOGS.length;
+    return {
+      kind: 'research',
+      structure,
+      message: LORE_LOGS[nextIdx],
+      logNum: nextIdx + 1,
+      nextLogIndex: state.readLogs.size,
+      allLogsRead: false,
+      justCompletedAll,
+    };
   }
   if (structure.kind === 'wreck') {
     if (state.wreckSalvaged) {

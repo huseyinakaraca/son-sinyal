@@ -1,4 +1,5 @@
 import { RESOURCE_ICONS } from './icons';
+import { archivedLoreIndices } from '../game/mission';
 import { getRadioBroadcast, getRadioText } from '../game/radio';
 import { claimSideQuestReward, currentStoryStep, evaluateAchievements, sideQuests, storySteps } from '../game/story';
 import { RESOURCE_NAMES, type SupplyState } from '../game/supplies';
@@ -115,29 +116,23 @@ export function setupMissionsUi(
       body.append(radioWrap);
     }
 
+    const archived = archivedLoreIndices(state);
     const loreHeading = document.createElement('h3');
-    loreHeading.textContent = 'Hikâye Kayıtları';
+    loreHeading.textContent = `Arşiv · Hikâye Kayıtları (${archived.length}/${LORE_LOGS.length})`;
     body.append(loreHeading);
-    const unlockedCount =
-      (state.terminalRead ? 2 : 0) +
-      (state.wreckSalvaged ? 1 : 0) +
-      (state.kristalSolved ? 1 : 0) +
-      (state.karaCoreFound ? 1 : 0) +
-      (state.kuzeySynced ? 2 : 0) +
-      (state.signalSent ? 1 : 0);
     const loreWrap = document.createElement('ul');
     loreWrap.className = 'lore-list';
-    if (unlockedCount === 0) {
+    if (archived.length === 0) {
       const li = document.createElement('li');
       li.className = 'lore-empty';
       li.textContent = 'Henüz terminal kaydı açılmadı. Araştırma üssü terminalini oku.';
       loreWrap.append(li);
     } else {
-      LORE_LOGS.slice(0, Math.min(LORE_LOGS.length, unlockedCount)).forEach((entry, idx) => {
+      for (const idx of archived) {
         const li = document.createElement('li');
-        li.innerHTML = `<span class="lore-num">KAYIT ${String(idx + 1).padStart(2, '0')}</span><p>${entry}</p>`;
+        li.innerHTML = `<span class="lore-num">KAYIT ${String(idx + 1).padStart(2, '0')}</span><p>${LORE_LOGS[idx]}</p>`;
         loreWrap.append(li);
-      });
+      }
     }
     body.append(loreWrap);
   }

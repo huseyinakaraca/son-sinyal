@@ -66,7 +66,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.18.1');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.18.2');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -80,7 +80,7 @@ function start(): void {
   const drawn = { ...rover };
   const scene = new GameScene(document.querySelector<HTMLElement>('#viewport')!, seed, settings.quality);
   const controls = new Controls(scene.canvas, (dx, dy) => scene.orbit(dx, dy));
-  const radar = new Radar();
+  const radar = new Radar(isTouch);
   const drive: DriveInput = { throttle: 0, steer: 0 };
   const poweredDrive: DriveInput = { throttle: 0, steer: 0 };
   const gameEl = document.querySelector<HTMLElement>('.game')!;
@@ -179,7 +179,6 @@ function start(): void {
   const recoveryConfirm = document.querySelector<HTMLButtonElement>('#recovery-confirm')!;
   let pickupMessage = '';
   let pickupUntil = 0;
-  let loreLogIndex = 0;
   let activeChargeSource: ChargeSource = 'none';
   let bossEngaged = false;
   let lastBossPhase = 1;
@@ -324,6 +323,7 @@ function start(): void {
       controls.clear();
       lastTime = performance.now();
     },
+    isTouch,
   );
   const cargoUi = setupCargoUi(
     supplies,
@@ -553,19 +553,26 @@ function start(): void {
       updateTelemetry(performance.now());
       return true;
     }
-    const result = interactWithStructure(rover, supplies, seed, loreLogIndex);
+    const result = interactWithStructure(rover, supplies, seed, supplies.readLogs.size);
     if (!result) return false;
     if (result.kind === 'research') {
-      const shownNum = (loreLogIndex % LORE_LOGS.length) + 1;
-      if (result.nextLogIndex !== undefined) loreLogIndex = result.nextLogIndex;
+      if (result.allLogsRead) {
+        showToast(`Tüm kayıtlar arşivlendi · ${LORE_LOGS.length}/${LORE_LOGS.length}`, 'teal', 2800);
+        return true;
+      }
       checkpoint();
       updateTelemetry(performance.now());
       audio.play('quest');
-      showToast('Veri kaydı arşive eklendi', 'teal', 2200);
-      terminalUi.show(result.structure.name, shownNum, LORE_LOGS.length, result.message);
+      showToast(
+        result.justCompletedAll
+          ? `Tüm kayıtlar arşivlendi · ${LORE_LOGS.length}/${LORE_LOGS.length}`
+          : `Veri kaydı arşive eklendi (${supplies.readLogs.size}/${LORE_LOGS.length})`,
+        'teal',
+        result.justCompletedAll ? 3400 : 2200,
+      );
+      terminalUi.show(result.structure.name, result.logNum ?? supplies.readLogs.size, LORE_LOGS.length, result.message);
       return true;
     }
-    if (result.nextLogIndex !== undefined) loreLogIndex = result.nextLogIndex;
     checkpoint();
     pickupMessage = result.message;
     pickupUntil = performance.now() + 3200;

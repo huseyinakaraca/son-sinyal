@@ -8,13 +8,14 @@ export interface TerminalController {
   close(): void;
 }
 
-export function setupTerminalUi(onOpen: () => void, onClose: () => void): TerminalController {
+export function setupTerminalUi(onOpen: () => void, onClose: () => void, isTouch = false): TerminalController {
   const dialog = document.querySelector<HTMLDialogElement>('#terminal-dialog')!;
   const titleEl = document.querySelector<HTMLElement>('#terminal-title')!;
   const metaEl = document.querySelector<HTMLElement>('#terminal-meta')!;
   const bodyEl = document.querySelector<HTMLElement>('#terminal-body')!;
   const barEl = document.querySelector<HTMLElement>('#terminal-timer-fill')!;
   const closeBtn = document.querySelector<HTMLButtonElement>('#terminal-close')!;
+  closeBtn.innerHTML = isTouch ? 'Kapat' : 'Kapat <kbd>E</kbd>';
 
   let timerId: number | undefined;
   let closing = false;

@@ -3,13 +3,13 @@ import type { Enemy } from '../game/combat';
 import {
   bearingTo, defenseProgress, distanceTo, explorationProgress,
   isDefenseUnlocked, isExplorationUnlocked, nearestRelay, nearestStructure,
-  DISCOVERY_RANGE, REPAIR_RANGE,
+  terminalButtonLabel, DISCOVERY_RANGE, REPAIR_RANGE,
 } from '../game/mission';
 import { currentStoryStep, storySteps } from '../game/story';
 import type { Resource, SupplyState } from '../game/supplies';
 import { RELAYS } from '../world/obstacles';
 import { CRATE_INTERACT_RANGE, cratesForSeed, nearestUnopenedCrate } from '../world/crates';
-import { structuresForSeed, type StructureKind } from '../world/structures';
+import { LORE_LOGS, structuresForSeed, type StructureKind } from '../world/structures';
 
 const RANGE = 60;
 const COLORS = ['#e3ded3', '#7de0d0', '#d2a1ff'];
@@ -53,10 +53,11 @@ export class Radar {
   private readonly sweepGradient: CanvasGradient;
   private lastSiteHtml = '';
 
-  constructor() {
+  constructor(private readonly isTouch = false) {
     this.sweepGradient = this.context.createRadialGradient(0, 0, 4, 0, 0, 45);
     this.sweepGradient.addColorStop(0, '#7de0d028');
     this.sweepGradient.addColorStop(1, '#7de0d004');
+    this.button.innerHTML = isTouch ? 'Onar' : 'Onar <kbd>E</kbd>';
   }
 
   update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038, rangeScale = 1, sweepAngle = 0): void {
@@ -88,7 +89,9 @@ export class Radar {
         this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}° · ${relativeCue(pose.yaw, goal.x - pose.x, goal.z - pose.z)}`;
       }
       this.hint.hidden = state.signalSent;
-      this.hint.textContent = storyStep.id === 8 ? 'Final Muhafızını yen ve E ile gönder' : 'Harita (M) ve Görevler (J)';
+      this.hint.textContent = storyStep.id === 8
+        ? (this.isTouch ? 'Final Muhafızını yen ve sinyali gönder' : 'Final Muhafızını yen ve E ile gönder')
+        : (this.isTouch ? 'Harita ve Görevler' : 'Harita (M) ve Görevler (J)');
     } else if (explorationUnlocked) {
       const exp = explorationProgress(state);
       const goal = worldSites.find(s => s.id === exp.targetId);
@@ -139,27 +142,40 @@ export class Radar {
       this.proximity.textContent = `${closestSite.structure.name}\u00A0·\u00A0${Math.round(closestSite.distance)}\u00A0m`;
     }
     const canInteractSite = !near && closestSite.distance <= closestSite.structure.interactRange;
-    this.siteButton.hidden = !canInteractSite && !canOpenCrate;
+    const isResearchDone = canInteractSite && closestSite.structure.kind === 'research' && state.readLogs.size >= LORE_LOGS.length;
+    this.siteButton.hidden = (!canInteractSite && !canOpenCrate) || isResearchDone;
     if (canOpenCrate) {
-      const html = 'Kasayı aç <kbd>E</kbd>';
+      const html = this.isTouch ? 'Kasayı aç' : 'Kasayı aç <kbd>E</kbd>';
       if (html !== this.lastSiteHtml) {
         this.lastSiteHtml = html;
         this.siteButton.innerHTML = html;
       }
     } else if (canInteractSite) {
       const k = closestSite.structure.kind;
-      const label = k === 'research' ? 'Terminal oku'
-        : k === 'wreck' ? (state.wreckSalvaged ? 'Enkaz incelendi' : 'Modülü al')
-        : k === 'mine' ? (state.mineHarvested ? 'Maden incelendi' : 'Kaynak çıkar')
-        : k === 'crystalLab' ? (state.kristalSolved ? 'Dengelendi' : 'Enerjiyi dengele')
-        : k === 'lavaCore' ? (state.karaCoreFound ? 'Alındı' : 'Çekirdeği al')
-        : k === 'northStation' ? (state.kuzeySynced ? 'Senkronlandı' : 'Veriyi senkronla')
-        : k === 'signalCenter' ? (state.signalSent ? 'Sinyal aktif' : 'Son sinyali gönder')
-        : 'Servis aç';
-      const html = `${label} <kbd>E</kbd>`;
-      if (html !== this.lastSiteHtml) {
-        this.lastSiteHtml = html;
-        this.siteButton.innerHTML = html;
+      if (k === 'research') {
+        const termLabel = terminalButtonLabel(state.readLogs.size, LORE_LOGS.length);
+        if (termLabel === null) {
+          this.siteButton.hidden = true;
+        } else {
+          const html = this.isTouch ? termLabel : `${termLabel} <kbd>E</kbd>`;
+          if (html !== this.lastSiteHtml) {
+            this.lastSiteHtml = html;
+            this.siteButton.innerHTML = html;
+          }
+        }
+      } else {
+        const label = k === 'wreck' ? (state.wreckSalvaged ? 'Enkaz incelendi' : 'Modülü al')
+          : k === 'mine' ? (state.mineHarvested ? 'Maden incelendi' : 'Kaynak çıkar')
+          : k === 'crystalLab' ? (state.kristalSolved ? 'Dengelendi' : 'Enerjiyi dengele')
+          : k === 'lavaCore' ? (state.karaCoreFound ? 'Alındı' : 'Çekirdeği al')
+          : k === 'northStation' ? (state.kuzeySynced ? 'Senkronlandı' : 'Veriyi senkronla')
+          : k === 'signalCenter' ? (state.signalSent ? 'Sinyal aktif' : 'Son sinyali gönder')
+          : 'Servis aç';
+        const html = this.isTouch ? label : `${label} <kbd>E</kbd>`;
+        if (html !== this.lastSiteHtml) {
+          this.lastSiteHtml = html;
+          this.siteButton.innerHTML = html;
+        }
       }
     }
 

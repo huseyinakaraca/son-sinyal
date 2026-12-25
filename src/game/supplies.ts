@@ -51,6 +51,7 @@ export interface SupplyState {
   achievements: Set<string>;
   openedCrates: Set<string>;
   seenRadio: Set<string>;
+  readLogs: Set<number>;
 }
 
 export interface Resource {
@@ -76,7 +77,7 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
     discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false,
     upgrades: defaultUpgrades(), modules: defaultModules(),
     kristalSolved: false, karaCoreFound: false, kuzeySynced: false, signalSent: false,
-    sideRewards: new Set(), achievements: new Set(), openedCrates: new Set(), seenRadio: new Set() };
+    sideRewards: new Set(), achievements: new Set(), openedCrates: new Set(), seenRadio: new Set(), readLogs: new Set() };
 }
 
 export function grantResource(state: SupplyState, kind: number, amount = 1): number {
