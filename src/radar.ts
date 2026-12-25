@@ -25,6 +25,12 @@ const SITE_COLORS: Record<StructureKind, string> = {
 };
 const cardinal = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
 const REL_ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+const CARD_LABELS: ReadonlyArray<readonly [string, number, string]> = [
+  ['K', 0, '#ffc47a'],
+  ['D', Math.PI * 0.5, '#b6d5cd'],
+  ['G', Math.PI, '#b6d5cd'],
+  ['B', -Math.PI * 0.5, '#b6d5cd'],
+];
 
 function relativeCue(poseYaw: number, dx: number, dz: number): string {
   const worldBearing = Math.atan2(dx, -dz);
@@ -44,6 +50,14 @@ export class Radar {
   readonly siteButton = document.querySelector<HTMLButtonElement>('#site-action')!;
   private readonly proximity = document.querySelector<HTMLElement>('#landmark-proximity')!;
   private readonly hint = document.querySelector<HTMLElement>('#repair-hint')!;
+  private readonly sweepGradient: CanvasGradient;
+  private lastSiteHtml = '';
+
+  constructor() {
+    this.sweepGradient = this.context.createRadialGradient(0, 0, 4, 0, 0, 45);
+    this.sweepGradient.addColorStop(0, '#7de0d028');
+    this.sweepGradient.addColorStop(1, '#7de0d004');
+  }
 
   update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038, rangeScale = 1, sweepAngle = 0): void {
     const activeRange = RANGE * Math.max(0.35, rangeScale);
@@ -127,7 +141,11 @@ export class Radar {
     const canInteractSite = !near && closestSite.distance <= closestSite.structure.interactRange;
     this.siteButton.hidden = !canInteractSite && !canOpenCrate;
     if (canOpenCrate) {
-      this.siteButton.innerHTML = 'Kasayı aç <kbd>E</kbd>';
+      const html = 'Kasayı aç <kbd>E</kbd>';
+      if (html !== this.lastSiteHtml) {
+        this.lastSiteHtml = html;
+        this.siteButton.innerHTML = html;
+      }
     } else if (canInteractSite) {
       const k = closestSite.structure.kind;
       const label = k === 'research' ? 'Terminal oku'
@@ -138,7 +156,11 @@ export class Radar {
         : k === 'northStation' ? (state.kuzeySynced ? 'Senkronlandı' : 'Veriyi senkronla')
         : k === 'signalCenter' ? (state.signalSent ? 'Sinyal aktif' : 'Son sinyali gönder')
         : 'Servis aç';
-      this.siteButton.innerHTML = `${label} <kbd>E</kbd>`;
+      const html = `${label} <kbd>E</kbd>`;
+      if (html !== this.lastSiteHtml) {
+        this.lastSiteHtml = html;
+        this.siteButton.innerHTML = html;
+      }
     }
 
     this.button.hidden = !near;
@@ -156,10 +178,7 @@ export class Radar {
     ctx.fill();
     ctx.save();
     ctx.rotate(sweepAngle);
-    const sweep = ctx.createRadialGradient(0, 0, 4, 0, 0, 45);
-    sweep.addColorStop(0, '#7de0d028');
-    sweep.addColorStop(1, '#7de0d004');
-    ctx.fillStyle = sweep;
+    ctx.fillStyle = this.sweepGradient;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, 45, -0.55, 0);
@@ -191,13 +210,7 @@ export class Radar {
     ctx.font = 'bold 6.8px ui-monospace, Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const cardLabels: Array<[string, number, string]> = [
-      ['K', 0, '#ffc47a'],
-      ['D', Math.PI * 0.5, '#b6d5cd'],
-      ['G', Math.PI, '#b6d5cd'],
-      ['B', -Math.PI * 0.5, '#b6d5cd'],
-    ];
-    for (const [label, angle, color] of cardLabels) {
+    for (const [label, angle, color] of CARD_LABELS) {
       const a = angle + pose.yaw;
       const lx = Math.sin(a) * 41.5;
       const ly = -Math.cos(a) * 41.5;

@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
+  ACESFilmicToneMapping, BufferGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Material, Mesh,
   PerspectiveCamera, Scene, Vector3, WebGLRenderer,
   PCFShadowMap, MathUtils, Box3,
 } from 'three';
@@ -83,6 +83,8 @@ export class GameScene {
   private cameraPadding = 0.34;
   private firstFrame = true;
   private nightFactor = 0;
+  private lastNightFactor = -1;
+  private lastStructureMask = -1;
   private chargeTime = 0;
   private compact = false;
   private reduced = false;
@@ -180,6 +182,29 @@ export class GameScene {
 
   dispose(): void {
     this.resizeObserver.disconnect();
+    const geometries = new Set<BufferGeometry>();
+    const materials = new Set<Material>();
+    this.scene.traverse(obj => {
+      if ('geometry' in obj && obj.geometry instanceof BufferGeometry) {
+        geometries.add(obj.geometry);
+      }
+      if ('material' in obj) {
+        const mat = obj.material;
+        if (Array.isArray(mat)) {
+          for (const m of mat) {
+            if (m instanceof Material) materials.add(m);
+          }
+        } else if (mat instanceof Material) {
+          materials.add(mat);
+        }
+      }
+    });
+    for (const geo of geometries) geo.dispose();
+    for (const mat of materials) mat.dispose();
+    if (this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
     this.renderer.dispose();
   }
 
@@ -380,11 +405,27 @@ export class GameScene {
         biomeTemp.setHex(spec.colorHex);
         this.scene.fog.color.lerp(biomeTemp, weather.intensity * 0.45);
       }
-      this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality || this.compact, curBiome);
+      this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality, curBiome);
     }
-    this.resources.setNight(this.nightFactor);
+    if (Math.abs(this.nightFactor - this.lastNightFactor) > 0.004) {
+      this.lastNightFactor = this.nightFactor;
+      this.resources.setNight(this.nightFactor);
+    }
     this.props.setNight(this.nightFactor, this.chargeTime);
-    if (supplies) syncStructureStates(this.structures, supplies);
+    if (supplies) {
+      const mask =
+        (supplies.terminalRead ? 1 : 0) |
+        (supplies.wreckSalvaged ? 2 : 0) |
+        (supplies.mineHarvested ? 4 : 0) |
+        (supplies.kristalSolved ? 8 : 0) |
+        (supplies.karaCoreFound ? 16 : 0) |
+        (supplies.kuzeySynced ? 32 : 0) |
+        (supplies.signalSent ? 64 : 0);
+      if (mask !== this.lastStructureMask) {
+        this.lastStructureMask = mask;
+        syncStructureStates(this.structures, supplies);
+      }
+    }
     setStructureNight(this.structures, this.nightFactor, this.chargeTime, charging);
 
     if (this.cinematic) {

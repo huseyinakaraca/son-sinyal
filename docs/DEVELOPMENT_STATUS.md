@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.17.2)
+# SON SİNYAL — Geliştirme Durumu (v0.18.0)
 
-**v0.5.2 → v0.17.2** planındaki tüm geliştirme aşamaları tamamlandı.
+**v0.5.2 → v0.18.0** planındaki tüm geliştirme aşamaları tamamlandı (yayın adayı / Release Candidate).
 
 ## Tamamlanan Sürümler
 
@@ -31,8 +31,10 @@
 | v0.17.0 | Kompakt kargo yönetimi (`src/cargoUi.ts`, `discardResource`, çift işlem koruması), tablet (`1280×800`) vs yatay telefon CSS ayrımı, `23/24` kargo ve 8 aşamalı tam akış regresyon testleri | 119/119 | 756,5 kB |
 | v0.17.1 | Fiziksel mobil kalite düzeltmesi: MSAA açık, 3 kademeli kalite profili (`Düşük`/`Orta`/`Yüksek`), DPR/gölge/sis/anizotropi iyileştirmesi, tam tekerlek detayı, dokunmatiğe duyarlı telsiz/ayar metinleri, üstte kompakt telsiz, kesilmeyen `#power-mode`, sıkı sağ panel ve cam dokunmatik kontroller | 122/122 | 759,0 kB |
 | v0.17.2 | Mobil kontrol ergonomisi: içeri/yukarı taşınmış yuvarlatılmış yarı saydam dokunmatik kontroller, kalıcı `touchSize`/`touchHeight` ayarları ve `getAppliedProfile()` profil doğrulaması | 125/125 | 761,5 kB |
+| v0.18.0 | Yayın adayı optimizasyonu: boş `CombatFx` havuz gizleme/upload kapısı, görünmeyen yapı ışık atlama, `resources.setNight`/`syncStructureStates` önbelleği, `scene.dispose()` GPU temizliği, mobil `Orta`/`Yüksek` hava yoğunluğu, `Radar` gradyan/etiket/DOM önbelleği ve regresyon testleri | 129/129 | 762,9 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
+- **v0.18.0 doğrulama notu:** `npm test` (`33/33` dosya, `129/129` test), `/son-sinyal/` üretim derlemesi (`762,9 kB` sıkıştırılmamış, `~210,4 kB` gzip), varsayılan derleme (`./`), gizli veri/e-posta taraması (`0` eşleşme) ve `dist/` takip kontrolü geçti. Bu oturumda Chrome uzaktan hata ayıklama portu kapalı (`DevToolsActivePort` bulunamadı) olduğu için canlı tarayıcı görsel QA, fiziksel cihaz FPS/bellek ölçümü ve gerçek hoparlör ses testi **çalıştırılamadı**. Sayısal FPS/bellek değerleri ölçülmediği için raporlanmamıştır.
 - **v0.17.2 doğrulama notu:** `npm test` (`125/125`), `/son-sinyal/` üretim derlemesi (`761,5 kB`) ve varsayılan derleme geçti; Chrome uzaktan hata ayıklama portu kapalı (`DevToolsActivePort` bulunamadı) olduğu için canlı aynı-açı `Düşük`/`Yüksek` ekran görüntüsü ve `844×390` / `740×360` dokunmatik yerleşim testi bu oturumda **çalıştırılamadı**. Kullanıcının paylaştığı fiziksel telefon ekran görüntülerinde `Yüksek` (keskin kenar, gerçek zamanlı gölge) ile `Düşük` (gölgesiz, tırtıklı kenar) farkı zaten görülmektedir.
 - **v0.17.1 doğrulama notu:** `npm test` (`122/122`), `/son-sinyal/` üretim derlemesi (`759,0 kB`) ve varsayılan derleme geçti; fiziksel telefonda yeni grafik profili/FPS/sıcaklık ve canlı Chrome görsel QA bu oturumda henüz çalıştırılmadı.
 - **v0.17.0 doğrulama notu:** `npm test` (`119/119`), `/son-sinyal/` alt dizin üretim derlemesi (`756,5 kB`) ve varsayılan derleme geçti; Chrome uzaktan hata ayıklama portu kapalı (`DevToolsActivePort` bulunamadı) ve `v0.16.0` henüz `origin/main` dalına push edilmediği için canlı GitHub Pages ile yerel `v0.17.0` Chrome görsel QA oturumu bu turda **çalıştırılamadı**.
@@ -53,4 +55,4 @@
 
 ## Yayın Durumu
 - `v0.17.1` (`7ecbf0e`) GitHub `origin/main` dalına push edilmiş ve GitHub Pages ([`run 51856866460`](https://github.com/huseyinakaraca/son-sinyal/actions/runs/51856866460)) üzerinden `https://huseyinakaraca.github.io/son-sinyal/` adresinde yayındadır.
-- `v0.17.2` commit'i yalnızca yerelde oluşturulmuştur; kullanıcı onayı olmadan push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
+- `v0.17.2` (`7de09dc`) ve `v0.18.0` commit'leri yalnızca yerelde oluşturulmuştur; kullanıcı onayı olmadan push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.

@@ -66,7 +66,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.17.2');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.18.0');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);

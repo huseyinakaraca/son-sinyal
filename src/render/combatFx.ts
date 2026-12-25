@@ -78,6 +78,10 @@ export class CombatFx {
   private readonly dir = new Vector3();
   private readonly quat = new Quaternion();
   private debrisCursor = 0;
+  private prevBolts = 0;
+  private prevDebris = 0;
+  private prevFlashes = 0;
+  private prevSmoke = 0;
   private flashCursor = 0;
   private smokeCursor = 0;
   private smokeTimer = 0;
@@ -98,6 +102,7 @@ export class CombatFx {
     this.bolts.instanceMatrix.setUsage(DynamicDrawUsage);
     this.bolts.frustumCulled = false;
     this.bolts.count = 0;
+    this.bolts.visible = false;
 
     const shardGeo = new BoxGeometry(0.24, 0.12, 0.34);
     const shardMat = new MeshStandardMaterial({ roughness: 0.72, metalness: 0.3, flatShading: true });
@@ -105,6 +110,7 @@ export class CombatFx {
     this.debrisMesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.debrisMesh.frustumCulled = false;
     this.debrisMesh.count = 0;
+    this.debrisMesh.visible = false;
 
     const flashGeo = new SphereGeometry(0.5, 8, 6);
     const flashMat = new MeshBasicMaterial({
@@ -119,6 +125,7 @@ export class CombatFx {
     this.flashMesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.flashMesh.frustumCulled = false;
     this.flashMesh.count = 0;
+    this.flashMesh.visible = false;
 
     this.debris = Array.from({ length: MAX_DEBRIS }, () => ({
       active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
@@ -138,6 +145,7 @@ export class CombatFx {
     this.smokeMesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.smokeMesh.frustumCulled = false;
     this.smokeMesh.count = 0;
+    this.smokeMesh.visible = false;
     this.smoke = Array.from({ length: MAX_SMOKE }, () => ({
       active: false, x: 0, y: 0, z: 0, scaleStart: 0.4, scaleEnd: 1.8, life: 0, maxLife: 0.9, color: new Color(SMOKE_COLOR),
     }));
@@ -326,8 +334,12 @@ export class CombatFx {
       boltCount++;
     }
     this.bolts.count = boltCount;
-    this.bolts.instanceMatrix.needsUpdate = true;
-    if (this.bolts.instanceColor) this.bolts.instanceColor.needsUpdate = true;
+    this.bolts.visible = boltCount > 0;
+    if (boltCount > 0 || this.prevBolts > 0) {
+      this.bolts.instanceMatrix.needsUpdate = true;
+      if (this.bolts.instanceColor) this.bolts.instanceColor.needsUpdate = true;
+    }
+    this.prevBolts = boltCount;
 
     let debrisCount = 0;
     for (let i = 0; i < MAX_DEBRIS; i++) {
@@ -359,7 +371,11 @@ export class CombatFx {
       this.debrisMesh.setMatrixAt(debrisCount++, this.dummy.matrix);
     }
     this.debrisMesh.count = debrisCount;
-    this.debrisMesh.instanceMatrix.needsUpdate = true;
+    this.debrisMesh.visible = debrisCount > 0;
+    if (debrisCount > 0 || this.prevDebris > 0) {
+      this.debrisMesh.instanceMatrix.needsUpdate = true;
+    }
+    this.prevDebris = debrisCount;
 
     let flashCount = 0;
     for (let i = 0; i < MAX_FLASHES; i++) {
@@ -381,8 +397,12 @@ export class CombatFx {
       flashCount++;
     }
     this.flashMesh.count = flashCount;
-    this.flashMesh.instanceMatrix.needsUpdate = true;
-    if (this.flashMesh.instanceColor) this.flashMesh.instanceColor.needsUpdate = true;
+    this.flashMesh.visible = flashCount > 0;
+    if (flashCount > 0 || this.prevFlashes > 0) {
+      this.flashMesh.instanceMatrix.needsUpdate = true;
+      if (this.flashMesh.instanceColor) this.flashMesh.instanceColor.needsUpdate = true;
+    }
+    this.prevFlashes = flashCount;
 
     let smokeCount = 0;
     for (let i = 0; i < MAX_SMOKE; i++) {
@@ -405,7 +425,11 @@ export class CombatFx {
       smokeCount++;
     }
     this.smokeMesh.count = smokeCount;
-    this.smokeMesh.instanceMatrix.needsUpdate = true;
-    if (this.smokeMesh.instanceColor) this.smokeMesh.instanceColor.needsUpdate = true;
+    this.smokeMesh.visible = smokeCount > 0;
+    if (smokeCount > 0 || this.prevSmoke > 0) {
+      this.smokeMesh.instanceMatrix.needsUpdate = true;
+      if (this.smokeMesh.instanceColor) this.smokeMesh.instanceColor.needsUpdate = true;
+    }
+    this.prevSmoke = smokeCount;
   }
 }

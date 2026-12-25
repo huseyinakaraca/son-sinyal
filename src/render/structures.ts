@@ -357,6 +357,7 @@ export function createStructureModel(structure: Structure): Group {
 export function setStructureNight(structures: readonly Group[], nightFactor: number, time = 0, stationCharging = false): void {
   const boost = 1 + nightFactor * 0.65;
   for (const structure of structures) {
+    if (!structure.visible) continue;
     const mat = structure.userData.beaconMat as MeshBasicMaterial | undefined;
     if (!mat) continue;
     const done = Boolean(structure.userData.completed);
