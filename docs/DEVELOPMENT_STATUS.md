@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.13.0)
+# SON SİNYAL — Geliştirme Durumu (v0.14.0)
 
-**v0.5.2 → v0.13.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.14.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
 
 ## Tamamlanan Sürümler
 
@@ -25,15 +25,15 @@
 | v0.11.0 | 3 kademeli kaya çarpışması + süspansiyon tepkisi, kokpit HUD & yüksek çözünürlüklü taktik radar, 4 biyom mega-yapıları (kemer, dev kristal, EM anomali, bazalt, buzul), aktif kule gökyüzü ışınları ve 3 fazlı Final Muhafızı boss | 100/100 | 721,2 kB |
 | v0.12.0 | Erken radyo yayınları (`RadioQueue` + telsiz arşivi), `sahip/gerekli (-eksik)` maliyet şeffaflığı, ortak `Zırh` terminolojisi, görev/servis işaretleme, görece yön okları, röle dalgası + kademeli ışın, hız FOV ve isabet türü ses/efekt ayrımı | 103/103 | 733,5 kB |
 | v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), okunmamış `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita | 107/107 | 739,4 kB |
+| v0.14.0 | Mobil girdi dayanıklılığı (`orientationchange`, `pagehide`, `contextmenu`, `<dialog open>` sürükleme koruması), sürüm fallback temizliği, kayıt/ödül güvenliği + çoklu dokunma testleri ve yerel Wi-Fi (`0.0.0.0:5173`) telefon test desteği | 110/110 | 739,6 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
-- **v0.12.0–v0.13.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) `v0.12.0` ve `v0.13.0` ekran görüntüleri ile canlı tarayıcı UX denetimi henüz **tamamlanmadı** (`v0.11.0` ve öncesi canlı doğrulandı).
+- **v0.12.0–v0.14.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) `v0.12.0–v0.14.0` otomatik tarayıcı denetimi **yapılamadı** (`v0.11.0` ve öncesi canlı doğrulandı; kullanıcının paylaştığı `v0.13.0` gece ana menü ekran görüntüsü görsel olarak sağlam görünüyor).
 - **Otomatik ses doğrulaması:** Prosedürel Web Audio motoru kod ve birim testleriyle doğrulandı (`tests/audio.test.ts`). Gerçek hoparlör çıkışı ve ses kalitesi otomatik ortamda fiziksel olarak dinlenerek doğrulanmamıştır.
 - **Sayısal FPS ve bellek:** Chrome DevTools `evaluate_script` aracı kullanıcı politikası gereği kapalı olduğundan anlık JS FPS döngüsü ve `performance.memory` değerleri sayısal olarak ölçülemez; yalnızca görsel akıcılık ve trace bulguları raporlanır.
 - **Fiziksel mobil cihaz:** Mobil düzenler Chrome emülasyonunda (`390×844`, `360×640`, `740×360`) doğrulanmıştır; fiziksel telefon testi yapılmamıştır.
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
-- Tüm commitler `huseyinakaraca <184144819+huseyinakaraca@users.noreply.github.com>` kimliğiyle oluşturuldu.
-- `main` dalı kullanıcı onayıyla `v0.13.0` olarak GitHub'a normal fast-forward push için hazırlandı.
-- `v1.0.0` etiketi ve GitHub Release **oluşturulmadı**; `backup/local-pre-publish-v0.4.1` dalı yalnızca yerelde tutuldu.
+- `v0.13.0` (`727b84a`) GitHub `origin/main` dalına push edilmiş durumdadır.
+- `v0.14.0` commitleri yalnızca yerelde oluşturulmuştur; push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.

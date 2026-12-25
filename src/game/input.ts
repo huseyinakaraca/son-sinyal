@@ -43,6 +43,8 @@ export class Controls {
     });
     window.addEventListener('keyup', (event) => this.held.delete(event.code));
     window.addEventListener('blur', () => this.clear());
+    window.addEventListener('orientationchange', () => this.clear());
+    window.addEventListener('pagehide', () => this.clear());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.clear();
     });
@@ -63,10 +65,11 @@ export class Controls {
       button.addEventListener('pointerup', release);
       button.addEventListener('pointercancel', release);
       button.addEventListener('lostpointercapture', release);
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
     }
 
     canvas.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || this.orbitPointer !== undefined) return;
+      if (event.button !== 0 || this.orbitPointer !== undefined || document.querySelector('dialog[open]')) return;
       canvas.setPointerCapture(event.pointerId);
       this.orbitPointer = event.pointerId;
       this.lastX = event.clientX;
