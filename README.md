@@ -4,7 +4,7 @@
 
 **[Canlı Oyna → huseyinakaraca.github.io/son-sinyal](https://huseyinakaraca.github.io/son-sinyal/)**
 
-`v0.19.0` · TypeScript · Three.js · Vite · Vitest · Web Audio API · [MIT](LICENSE)
+`v1.0.0` · TypeScript · Three.js · Vite · Vitest · Web Audio API · [MIT](LICENSE)
 
 ![SON SİNYAL ana menü](docs/screenshots/ana-menu.jpg)
 

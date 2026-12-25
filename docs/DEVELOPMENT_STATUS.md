@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.19.0)
+# SON SİNYAL — Geliştirme Durumu (v1.0.0)
 
-**v0.5.2 → v0.19.0** planındaki tüm geliştirme, mimari ve yayın hazırlığı aşamaları tamamlandı.
+**v0.5.2 → v1.0.0** planındaki tüm geliştirme, mimari ve yayın aşamaları tamamlandı.
 
 ## Tamamlanan Sürümler
 
@@ -35,8 +35,10 @@
 | v0.18.1 | Proje mimarisi ve depo temizliği: `src/{audio,ui,styles}`, `tests/{unit,integration,regression}`, kullanılmayan `docs/kizil-duzluk.webp` ve ölü import temizliği, `docs/ARCHITECTURE.md` ve güncellenen `AGENTS.md`/`README.md` | 133/133 | 772,6 kB |
 | v0.18.2 | Terminal etkileşim cilası: ilerlemeli terminal düğmesi (`0/8` → `7/8` → kaldırılır), `Tüm kayıtlar arşivlendi · 8/8`, kalıcı ve mükerrersiz `readLogs` / arşiv listesi ve mobil `<kbd>` temizliği | 138/138 | 774,5 kB |
 | v0.19.0 | Bağımsız son inceleme ve yayın hazırlığı: 3 P0 (biyom kaynak kayıt/harcama silinmesi, `earned` kaynaklı röle sıfırlanması, savunma/keşif kilitlenmesi), 9 P1 ve 4 P2 düzeltmesi (`146/146` test, `777,3 kB`) | 146/146 | 777,3 kB |
+| v1.0.0 | Resmî 1.0.0 sürümü: portföy README ve güncel ekran görüntüleri, sürüm senkronizasyonu (`package.json`, `package-lock.json`, arayüz ve belgeler) ve GitHub Pages / Release yayını | 146/146 | 777,3 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
+- **v1.0.0 doğrulama notu:** Yeni oyun özelliği, bağımlılık veya refactor eklenmedi; yalnızca portföy README/ekran görüntüleri (`9ed359c`, `eb1ed4d`) ve sürüm referansları (`v1.0.0`) eşitlendi. `npm test` (`35/35` dosya, `146/146` test), `/son-sinyal/` üretim derlemesi, varsayılan `./` derlemesi ve gizli veri/e-posta taraması (`0` eşleşme) ile doğrulandı. Fiziksel telefon, hoparlör ses çıkışı, sayısal FPS/bellek ve kesintisiz yeni oyundan finale manuel oynanış doğrulanmamıştır.
 - **v0.19.0 doğrulama notu:** `npm test` (`35/35` dosya, `146/146` test), `/son-sinyal/` üretim derlemesi (`777,3 kB` sıkıştırılmamış, `~215,5 kB` gzip), varsayılan `./` derlemesi ve gizli veri/e-posta taraması (`0` eşleşme) geçti. İzole Chrome oturumu (`qa-v0190-final`, kullanıcı kaydına dokunulmadı) ile `1920×1080` Ana Menü (`v0.19.0`), `Ayarlar` (çift ipucu ve iç içe çerçeve düzeltmesi), `Bakım` (`Zırh +25` / `Enerji +30`), `390×844` dikey `#rotate-overlay` / `#rotate-lock-btn` etkileşimi, `844×390` ve `667×375` yatay mobil HUD/Ayarlar/Harita/Geliştir/Görevler (`ARŞİV · HİKÂYE KAYITLARI (0/8)`) **0 konsol hatası, 0 uyarı** ile geçti. Fiziksel telefon, hoparlör ses çıkışı, sayısal FPS/bellek (`evaluate_script` kapalı) ve yeni oyundan finale kesintisiz manuel oynanış doğrulanmamıştır.
 - **v0.18.2 doğrulama notu:** `npm test` (`34/34` dosya, `138/138` test), `/son-sinyal/` üretim derlemesi (`774,5 kB` sıkıştırılmamış, `~214,7 kB` gzip) ve varsayılan `./` derlemesi geçti. Fiziksel telefonda `v0.18.2` terminal düğmesi metinleri, `8/8` tamamlanma akışı ve dokunmatik `Kapat` görünümü yayın sonrasında kontrol edilebilir.
 - **v0.18.1 doğrulama notu:** `npm test` (`33/33` dosya, `133/133` test), `/son-sinyal/` üretim derlemesi (`772,6 kB` sıkıştırılmamış, `~214,0 kB` gzip — `v0.18.0` ile bayt bazında aynı), varsayılan `./` derlemesi, döngüsüz katman bağımlılık taraması (`0` ihlal) ve gizli veri/e-posta taraması (`0` eşleşme) geçti. Chrome uzaktan hata ayıklama portu (`DevToolsActivePort`) bu oturumda kapalı olduğu için canlı tarayıcı regresyon kontrolü çalıştırılamadı.
@@ -60,5 +62,5 @@
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
-- `v0.18.1` (`82816ff`) GitHub `origin/main` dalına push edilmiş ve GitHub Pages ([`run 51860269407`](https://github.com/huseyinakaraca/son-sinyal/actions/runs/51860269407)) üzerinden `https://huseyinakaraca.github.io/son-sinyal/` adresinde yayındadır.
-- `v0.18.2` (`acc4a0f`) ve `v0.19.0` commit'leri yalnızca yerelde oluşturulmuştur; kullanıcı onayı olmadan push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
+- `v1.0.0` sürümü `origin/main` dalına normal fast-forward push ile gönderilmiş, `v1.0.0` etiketi oluşturulmuş ve GitHub Pages üzerinden `https://huseyinakaraca.github.io/son-sinyal/` adresinde yayınlanmıştır.
+- Proje `v1.0.0` ile tamamlanmıştır; yeni geliştirme aşaması planlanmamıştır.

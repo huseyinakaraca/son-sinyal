@@ -1,4 +1,4 @@
-# SON SİNYAL — Mimari Rehberi (`v0.19.0`)
+# SON SİNYAL — Mimari Rehberi (`v1.0.0`)
 
 Bu belge, SON SİNYAL kod tabanının katmanlı yapısını, bağımlılık yönlerini ve temel teknik kararlarını özetler.
 
