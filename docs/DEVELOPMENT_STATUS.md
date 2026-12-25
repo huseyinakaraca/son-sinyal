@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.15.0)
+# SON SİNYAL — Geliştirme Durumu (v0.16.0)
 
-**v0.5.2 → v0.15.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.16.0** planındaki tüm geliştirme ve dağıtım hazırlığı aşamaları tamamlandı.
 
 ## Tamamlanan Sürümler
 
@@ -27,8 +27,10 @@
 | v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), okunmamış `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita | 107/107 | 739,4 kB |
 | v0.14.0 | Mobil girdi dayanıklılığı (`orientationchange`, `pagehide`, `contextmenu`, `<dialog open>` sürükleme koruması), sürüm fallback temizliği, kayıt/ödül güvenliği testleri, canlı Chrome QA + UI/bakım düzeltmeleri ve yerel Wi-Fi (`0.0.0.0:5173`) telefon test desteği | 111/111 | 740,2 kB |
 | v0.15.0 | Dört biyom ortam parçacıkları ve toz/kar izleri, hareketli EM anomali pilonu ve lav parlaması, rover fren/geri vites lambaları, kritik zırh dumanı, boss ölçek/faz/final FX, `DynamicsCompressor` ve soğuma kontrollü katmanlı Web Audio, sadeleştirilmiş maliyet rozetleri ve mobilde yalnızca yatay (landscape-only) ekran kilidi/döndürme ekranı | 115/115 | 748,9 kB |
+| v0.16.0 | GitHub Pages alt dizin yapılandırması (`VITE_BASE_PATH`), `.github/workflows/deploy.yml`, meta etiketleri, gerçek ekran görüntülü portföy `README.md` ve `vite preview` (`/son-sinyal/`) doğrulaması | 115/115 | 749,0 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
+- **v0.16.0 `/son-sinyal/` üretim önizleme denetimi (tamamlandı):** İzole `qa-v0160-preview` bağlamında `http://127.0.0.1:4173/son-sinyal/` adresinde `1920×1080` Ana Menü (`v0.16.0`), `Ayarlar`, `Yeni Oyun`, kayıt/yeniden yükleme (`DEVAM ET`), `390×844` dikey döndürme ekranı ve `844×390` yatay HUD **0 konsol mesajı (0 hata/uyarı), 12/12 HTTP 200/304, 0 adet 404** ile doğrulandı.
 - **v0.15.0 canlı Chrome denetimi (tamamlandı):** İzole `qa-v0150` bağlamında (`127.0.0.1:5173` üzerinde, kullanıcı kaydına dokunulmadan) `1920×1080` Ana Menü (`v0.15.0`), `Ayarlar`, Yeni Oyun HUD, `1366×768` `Bakım`/`Geliştir`/`Görevler`/`Harita` ve `Büyük` ölçek ile `390×844` / `360×640` / `740×360` mobil emülasyon ekranları **0 konsol hatası, 0 uyarı, 0 WebGL/shader uyarısı, 0 adet 404** ile geçti. Canlı görüntü incelemesinde arka fren şeridinin 3'lü stop lambalarını örttüğü fark edilip üst kenara (`y = 1.505`) taşındı.
 - **v0.14.0 canlı Chrome denetimi ve düzeltmeleri (tamamlandı):** İzole tarayıcı bağlamlarında (`qa-v0140`, `qa-v0140-reverify`, `qa-v0140-radio`; kullanıcının `127.0.0.1:5173` ve `localhost:5173` kayıtlarına dokunulmadı) `1920×1080`, `1366×768`, `390×844`, `375×667`, `360×640`, `667×375` ve `740×360` çözünürlükleri **0 konsol hatası, 0 uyarı, 0 404** ile doğrulandı; yuvarlanmış `%100` bakım düzeltmesi ve HUD/mobil çakışmaları giderildi.
   - `Bakım (B)`: Yuvarlanmış `%100` zırh/enerjide (`max - değer ≤ 0.5`) `ONAR`/`ŞARJ` ile gereksiz kaynak harcanması engellendi (`src/game/supplies.ts`, `src/maintenance.ts`, `tests/v014.test.ts`); açılışta `Nerede bulunur?` ipucunun silinmesi düzeltildi.
@@ -45,5 +47,5 @@
 
 ## Yayın Durumu
 - `v0.13.0` (`727b84a`) GitHub `origin/main` dalına push edilmiş durumdadır.
-- `v0.14.0` (`497ff04`, `ac282af`) ve `v0.15.0` commitleri yalnızca yerelde oluşturulmuştur; push yapılmadı, GitHub Pages başlatılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
-- Yerel ağ telefon testi ertelendiği için Vite sunucusu yeniden yalnızca `http://127.0.0.1:5173/` üzerinde çalışır.
+- `v0.14.0` (`497ff04`, `ac282af`), `v0.15.0` (`05e0d1b`, `a9afb13`, `5d16f8b`) ve `v0.16.0` commitleri yalnızca yerelde oluşturulmuştur; push yapılmadı, GitHub Pages ayarları değiştirilmedi ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
+- Hedef canlı demo adresi: `https://huseyinakaraca.github.io/son-sinyal/` (kullanıcı push ve Pages onayı sonrası yayınlanacaktır).
