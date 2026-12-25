@@ -244,7 +244,7 @@
             <button id="menu-new" type="button"><span>Yeni Oyun</span><small>Baştan başla</small></button>
             <button id="menu-settings" type="button" aria-haspopup="dialog"><span>Ayarlar</span><small id="menu-quality-note"></small></button>
           </nav>
-          <p class="menu-foot"><span id="menu-version">v0.17.1</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
+          <p class="menu-foot"><span id="menu-version">v0.17.2</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
         </div>
 
         <dialog id="new-game-dialog" class="menu-dialog" aria-labelledby="new-game-title">
@@ -286,6 +286,17 @@
             <label><input type="radio" name="radioMode" value="normal"><span>Normal<small>Metin uzunluğuna göre 7–15 sn</small></span></label>
             <label><input type="radio" name="radioMode" value="long"><span>Uzun<small>Yaklaşık %45 daha uzun okuma süresi</small></span></label>
             <label><input type="radio" name="radioMode" value="manual"><span>Manuel kapat<small><span class="kb-tip">× veya R tuşuna basana kadar açık kalır</span><span class="touch-tip">× düğmesine dokunana kadar açık kalır</span></small></span></label>
+          </fieldset>
+          <fieldset class="quality-options">
+            <legend>Mobil kontrol boyutu</legend>
+            <label><input type="radio" name="touchSize" value="normal"><span>Normal<small>Standart başparmak boyutu</small></span></label>
+            <label><input type="radio" name="touchSize" value="large"><span>Büyük<small>Geniş dokunma alanı</small></span></label>
+          </fieldset>
+          <fieldset class="quality-options">
+            <legend>Mobil kontrol yüksekliği</legend>
+            <label><input type="radio" name="touchHeight" value="low"><span>Düşük<small>Alt kenara daha yakın</small></span></label>
+            <label><input type="radio" name="touchHeight" value="medium"><span>Orta<small>Dengeli başparmak konumu</small></span></label>
+            <label><input type="radio" name="touchHeight" value="high"><span>Yüksek<small>Daha yukarıda ve rahat erişim</small></span></label>
           </fieldset>
           <fieldset class="quality-options">
             <legend>Kamera ve geri bildirim</legend>

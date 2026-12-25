@@ -1,5 +1,5 @@
 import type { AudioSettings } from './game/audioConfig';
-import type { Quality, RadioMode, UiScale } from './game/settings';
+import type { Quality, RadioMode, TouchHeight, TouchSize, UiScale } from './game/settings';
 
 const LABELS: Record<Quality, string> = { low: 'Düşük', medium: 'Orta', high: 'Yüksek' };
 
@@ -15,6 +15,10 @@ export interface MenuHooks {
   onUiScale(scale: UiScale): void;
   radioMode(): RadioMode;
   onRadioMode(mode: RadioMode): void;
+  touchSize(): TouchSize;
+  onTouchSize(size: TouchSize): void;
+  touchHeight(): TouchHeight;
+  onTouchHeight(height: TouchHeight): void;
   audio(): AudioSettings;
   onAudio(next: AudioSettings): void;
   onNewGame(): void;
@@ -35,6 +39,8 @@ export function setupMenu(hooks: MenuHooks) {
   const defenseRadios = root.querySelectorAll<HTMLInputElement>('input[name="autoDefense"]');
   const uiScaleRadios = root.querySelectorAll<HTMLInputElement>('input[name="uiScale"]');
   const radioModeRadios = root.querySelectorAll<HTMLInputElement>('input[name="radioMode"]');
+  const touchSizeRadios = root.querySelectorAll<HTMLInputElement>('input[name="touchSize"]');
+  const touchHeightRadios = root.querySelectorAll<HTMLInputElement>('input[name="touchHeight"]');
   const shakeInput = root.querySelector<HTMLInputElement>('#camera-shake');
   const masterInput = root.querySelector<HTMLInputElement>('#audio-master')!;
   const sfxInput = root.querySelector<HTMLInputElement>('#audio-sfx')!;
@@ -60,6 +66,8 @@ export function setupMenu(hooks: MenuHooks) {
     defenseRadios.forEach(radio => { radio.checked = radio.value === (autoOn ? 'on' : 'off'); });
     uiScaleRadios.forEach(radio => { radio.checked = radio.value === hooks.uiScale(); });
     radioModeRadios.forEach(radio => { radio.checked = radio.value === hooks.radioMode(); });
+    touchSizeRadios.forEach(radio => { radio.checked = radio.value === hooks.touchSize(); });
+    touchHeightRadios.forEach(radio => { radio.checked = radio.value === hooks.touchHeight(); });
     if (shakeInput) shakeInput.checked = hooks.cameraShake();
     const a = hooks.audio();
     masterInput.value = String(Math.round(a.master * 100));
@@ -124,6 +132,16 @@ export function setupMenu(hooks: MenuHooks) {
   radioModeRadios.forEach(radio => radio.addEventListener('change', () => {
     if (!radio.checked) return;
     hooks.onRadioMode(radio.value as RadioMode);
+    refresh();
+  }));
+  touchSizeRadios.forEach(radio => radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    hooks.onTouchSize(radio.value as TouchSize);
+    refresh();
+  }));
+  touchHeightRadios.forEach(radio => radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    hooks.onTouchHeight(radio.value as TouchHeight);
     refresh();
   }));
   shakeInput?.addEventListener('change', () => hooks.onCameraShake(shakeInput.checked));

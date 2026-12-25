@@ -46,6 +46,8 @@ describe('v0.17.1 mobile graphics quality and touch copy', () => {
       cameraShake: true,
       uiScale: 'normal',
       radioMode: 'normal',
+      touchSize: 'normal',
+      touchHeight: 'medium',
       audio: DEFAULT_AUDIO_SETTINGS,
     });
     expect(readSettings(storage, false).quality).toBe('medium');

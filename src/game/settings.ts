@@ -3,6 +3,8 @@ import { DEFAULT_AUDIO_SETTINGS, clampVolume, type AudioSettings } from './audio
 export type Quality = 'low' | 'medium' | 'high';
 export type UiScale = 'normal' | 'large';
 export type RadioMode = 'normal' | 'long' | 'manual';
+export type TouchSize = 'normal' | 'large';
+export type TouchHeight = 'low' | 'medium' | 'high';
 
 export interface QualityProfile {
   pixelRatio: number;
@@ -51,6 +53,8 @@ export interface Settings {
   cameraShake: boolean;
   uiScale: UiScale;
   radioMode: RadioMode;
+  touchSize: TouchSize;
+  touchHeight: TouchHeight;
   audio: AudioSettings;
 }
 
@@ -75,13 +79,15 @@ export function readSettings(storage: SettingsStorage | undefined, isMobile = fa
     const raw = storage?.getItem(SLOT);
     const saved: unknown = raw ? JSON.parse(raw) : undefined;
     if (saved && typeof saved === 'object') {
-      const { quality, autoDefense, cameraShake, uiScale, radioMode, audio } = saved as Partial<Settings>;
+      const { quality, autoDefense, cameraShake, uiScale, radioMode, touchSize, touchHeight, audio } = saved as Partial<Settings>;
       return {
         quality: quality === 'low' || quality === 'medium' || quality === 'high' ? quality : defaultQuality,
         autoDefense: typeof autoDefense === 'boolean' ? autoDefense : true,
         cameraShake: typeof cameraShake === 'boolean' ? cameraShake : true,
         uiScale: uiScale === 'large' ? 'large' : 'normal',
         radioMode: radioMode === 'long' || radioMode === 'manual' ? radioMode : 'normal',
+        touchSize: touchSize === 'large' ? 'large' : 'normal',
+        touchHeight: touchHeight === 'low' || touchHeight === 'high' ? touchHeight : 'medium',
         audio: parseAudio(audio),
       };
     }
@@ -94,6 +100,8 @@ export function readSettings(storage: SettingsStorage | undefined, isMobile = fa
     cameraShake: true,
     uiScale: 'normal',
     radioMode: 'normal',
+    touchSize: 'normal',
+    touchHeight: 'medium',
     audio: { ...DEFAULT_AUDIO_SETTINGS },
   };
 }
@@ -106,6 +114,8 @@ export function writeSettings(storage: SettingsStorage | undefined, settings: Se
       cameraShake: settings.cameraShake,
       uiScale: settings.uiScale,
       radioMode: settings.radioMode,
+      touchSize: settings.touchSize,
+      touchHeight: settings.touchHeight,
       audio: settings.audio,
     }));
   } catch {

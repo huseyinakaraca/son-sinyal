@@ -93,6 +93,7 @@ describe('v0.14.0 playability, mobile input and save security', () => {
     writeSettings(storage, {
       quality: 'low', autoDefense: false, cameraShake: false,
       uiScale: 'large', radioMode: 'manual',
+      touchSize: 'normal', touchHeight: 'medium',
       audio: { master: 0.6, sfx: 0.9, ambience: 0.4, muted: false },
     });
     const s = readSettings(storage);

@@ -66,7 +66,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.17.1');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.17.2');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -85,6 +85,8 @@ function start(): void {
   const poweredDrive: DriveInput = { throttle: 0, steer: 0 };
   const gameEl = document.querySelector<HTMLElement>('.game')!;
   gameEl.dataset.uiScale = settings.uiScale;
+  gameEl.dataset.touchSize = settings.touchSize;
+  gameEl.dataset.touchHeight = settings.touchHeight;
   const energy = document.querySelector<HTMLMeterElement>('#energy')!;
   const energyRow = document.querySelector<HTMLElement>('#energy-row')!;
   const durabilityRow = document.querySelector<HTMLElement>('#durability-row')!;
@@ -427,6 +429,18 @@ function start(): void {
     radioMode: () => settings.radioMode,
     onRadioMode: mode => {
       settings.radioMode = mode;
+      writeSettings(storage, settings);
+    },
+    touchSize: () => settings.touchSize,
+    onTouchSize: size => {
+      settings.touchSize = size;
+      gameEl.dataset.touchSize = size;
+      writeSettings(storage, settings);
+    },
+    touchHeight: () => settings.touchHeight,
+    onTouchHeight: height => {
+      settings.touchHeight = height;
+      gameEl.dataset.touchHeight = height;
       writeSettings(storage, settings);
     },
     audio: () => settings.audio,

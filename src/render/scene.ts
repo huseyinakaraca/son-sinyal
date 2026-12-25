@@ -27,7 +27,7 @@ import { ResourceModels } from './resources';
 import type { Resource, SupplyState } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 import { sunAngle } from '../game/clock';
-import { resolveQualityProfile, type Quality } from '../game/settings';
+import { resolveQualityProfile, type Quality, type QualityProfile } from '../game/settings';
 import { maxDurabilityFor, type InstalledModules } from '../game/upgrades';
 
 const nightHaze = new Color(0x394669);
@@ -54,6 +54,7 @@ export class GameScene {
   private readonly combatFx = new CombatFx();
   private readonly weatherFx: WeatherFx;
   private lowQuality = false;
+  private appliedProfile: QualityProfile | null = null;
   private baseFogNear = 69;
   private baseFogFar = 190;
   private activeCount = -1;
@@ -182,8 +183,13 @@ export class GameScene {
     this.renderer.dispose();
   }
 
+  getAppliedProfile(): QualityProfile | null {
+    return this.appliedProfile ? { ...this.appliedProfile } : null;
+  }
+
   setQuality(quality: Quality): void {
     const profile = resolveQualityProfile(quality, window.devicePixelRatio || 1, this.compact);
+    this.appliedProfile = profile;
     this.lowQuality = profile.lowParticles;
     this.renderer.setPixelRatio(profile.pixelRatio);
     this.sun.castShadow = profile.shadows;

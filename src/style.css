@@ -178,40 +178,57 @@ button:focus-visible { outline: 2px solid #fff2c2; outline-offset: 4px; }
 kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5cf73; background: #23332e61; font: 11px/1.2 Consolas, monospace; }
 .guide-icon { display: inline-block; width: 11px; height: 16px; margin: 0 6px; border: 1px solid #f3e5cfaa; border-radius: 6px; }
 
-.touch-controls { display: none; position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); justify-content: space-between; align-items: end; pointer-events: none; }
-.touch-bank { display: flex; gap: 9px; }
+.touch-controls {
+  display: none;
+  position: absolute;
+  left: calc(var(--left) + var(--touch-x, 22px));
+  right: calc(var(--right) + var(--touch-x, 22px));
+  bottom: calc(var(--bottom) + var(--touch-y, 28px));
+  justify-content: space-between;
+  align-items: end;
+  pointer-events: none;
+}
+.touch-bank { display: flex; gap: 10px; }
 .right-controls { align-items: end; }
 .pedals { flex-direction: column; }
 .touch-controls button {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  border: 1.5px solid #7de0d066;
-  background: #0f201ed9;
+  width: var(--touch-btn, 54px);
+  height: var(--touch-btn, 54px);
+  border-radius: 12px;
+  border: 1.5px solid #7de0d073;
+  background: #0d1e1cb0;
   backdrop-filter: blur(6px);
   color: #e6f7f2;
-  box-shadow: 0 4px 14px #00000055, inset 0 1px 0 #ffffff18;
+  box-shadow: 0 4px 16px #00000050, inset 0 1px 0 #ffffff1c;
   touch-action: none;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
   transition: background 0.12s, border-color 0.12s, transform 0.08s;
 }
 .touch-controls .fire-button {
-  width: 62px;
-  height: 62px;
-  border-color: #7de0d0bb;
-  background: linear-gradient(180deg, #1b4340e6, #112a29eb);
+  width: var(--touch-fire, 62px);
+  height: var(--touch-fire, 62px);
+  border-radius: 14px;
+  border-color: #7de0d0c2;
+  background: linear-gradient(180deg, #19423fc4, #0f2827cc);
   color: #d9fff8;
-  box-shadow: 0 4px 16px #00000066, inset 0 0 12px #7de0d026;
+  box-shadow: 0 4px 18px #0000005e, inset 0 0 12px #7de0d02b;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.touch-controls .fire-button.held { color: #162422; background: var(--teal); border-color: var(--teal); transform: scale(0.96); }
+.touch-controls .fire-button.held { color: #162422; background: var(--teal); border-color: var(--teal); transform: scale(0.95); }
 
-.touch-controls button.held { color: #1c221d; background: var(--accent); border-color: var(--accent); transform: scale(0.96); }
+.touch-controls button.held { color: #1c221d; background: var(--accent); border-color: var(--accent); transform: scale(0.95); }
+
+.game { --touch-x: 22px; --touch-y: 28px; --touch-btn: 52px; --touch-fire: 58px; }
+.game[data-touch-height="low"] { --touch-y: 14px; }
+.game[data-touch-height="medium"] { --touch-y: 28px; }
+.game[data-touch-height="high"] { --touch-y: 42px; }
+.game[data-touch-size="large"] { --touch-btn: 60px; --touch-fire: 66px; }
 .arrow { width: 12px; height: 12px; margin-top: 5px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg); }
 .arrow.down { transform: rotate(225deg); margin-top: -5px; }
 .arrow.left { transform: rotate(-45deg); margin: 0 0 0 4px; }
@@ -537,6 +554,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .dialog-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #fde6c455; background: #31403a; }
 .dialog-actions .danger { color: #1b261f; background: #ff8a4c; border-color: #ff8a4c; font-weight: 700; }
 .dialog-actions button { cursor: pointer; touch-action: manipulation; }
+#settings-dialog { max-height: min(88dvh, 660px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7de0d066 #152220; }
 #settings-dialog .dialog-actions { margin-top: 10px; }
 .quality-options { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
 .quality-options + .quality-options { margin-top: 10px; }
@@ -579,14 +597,14 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 
 @media (any-pointer: coarse) {
   .touch-controls { display: flex; }
-  .touch-controls button { width: 48px; height: 48px; min-width: 48px; min-height: 48px; }
-  .touch-controls .fire-button { width: 54px; height: 54px; font-size: 10.5px; }
+  .touch-controls button { min-width: 48px; min-height: 48px; }
+  .touch-controls .fire-button { font-size: 11px; }
   .keyboard-guide { display: none; }
   #repair kbd, #site-action kbd { display: none; }
   .instrument {
-    left: var(--left);
+    left: calc(var(--left) + var(--touch-x));
     right: auto;
-    bottom: calc(var(--bottom) + 64px);
+    bottom: calc(var(--bottom) + var(--touch-y) + var(--touch-btn) + 12px);
   }
 }
 
@@ -625,15 +643,15 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   .supplies #supply-status { margin-top: 4px; font-size: 9.5px; line-height: 1.2; }
   .instrument {
     display: block;
-    left: var(--left);
+    left: calc(var(--left) + var(--touch-x));
     right: auto;
-    bottom: calc(var(--bottom) + 56px);
-    width: 106px;
-    padding: 4px 7px;
+    bottom: calc(var(--bottom) + var(--touch-y) + var(--touch-btn) + 8px);
+    width: 104px;
+    padding: 3px 6px;
   }
-  #speed { font-size: 20px; }
+  #speed { font-size: 18px; }
   .speed-track { display: none; }
-  .position { font-size: 8.5px; margin-top: 2px; gap: 4px; }
+  .position { font-size: 8px; margin-top: 1px; gap: 4px; }
   .navigation {
     top: calc(var(--top) + 46px);
     right: var(--right);
@@ -649,8 +667,8 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
   #relay-location { font-size: 10px; margin-top: 1px; }
   #repair, #site-action { min-height: 36px; margin-top: 5px; font-size: 11px; }
   #repair kbd, #site-action kbd { display: none; }
-  .touch-controls button { width: 50px; height: 50px; min-width: 48px; min-height: 48px; }
-  .touch-controls .fire-button { width: 56px; height: 56px; font-size: 10.5px; }
+  .touch-controls button { min-width: 48px; min-height: 48px; }
+  .touch-controls .fire-button { font-size: 10.5px; }
   .menu-dialog, .missions-dialog, .upgrades-dialog, #maintenance, .cargo-dialog {
     max-height: calc(100dvh - 16px);
     font-size: 13.5px;
