@@ -308,6 +308,7 @@ export class RoverModel {
   // Both lamps share a single unshadowed beam, aligned with chassis pitch and yaw.
   private readonly beam = new SpotLight(0xffebc4, 0, 36, 0.43, 0.65, 1.45);
   private readonly lenses = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  private readonly brakeLamps = new MeshBasicMaterial({ color: 0x3a0c0c, toneMapped: false });
   private readonly chargeRing: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly chargeInner: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly chargeMotes: InstancedMesh;
@@ -380,10 +381,15 @@ export class RoverModel {
     this.body.add(envGrp);
     this.moduleMeshes.set('envShield', envGrp);
     const frontLights = new Mesh(headlights.geometry(), this.lenses);
+    const brakeGeo = new BoxGeometry(0.36, 0.028, 0.026);
+    const brakeL = new Mesh(brakeGeo, this.brakeLamps);
+    brakeL.position.set(-0.715, 1.505, 1.946);
+    const brakeR = new Mesh(brakeGeo, this.brakeLamps);
+    brakeR.position.set(0.715, 1.505, 1.946);
     this.beam.position.set(0, 1.308, -2.09);
     this.beam.target.position.set(0, -0.42, -13);
     this.beam.visible = false;
-    this.body.add(frontLights, this.beam, this.beam.target);
+    this.body.add(frontLights, brakeL, brakeR, this.beam, this.beam.target);
     this.chargeRing = new Mesh(
       new RingGeometry(2.15, 2.38, 32),
       new MeshBasicMaterial({
@@ -539,6 +545,11 @@ export class RoverModel {
     }
     this.group.position.set(x, centerHeight, z);
     this.group.rotation.y = yaw;
+    const braking = acceleration < -1.8 && speed > 0.3;
+    const reversing = speed < -0.4;
+    if (reversing) this.brakeLamps.color.setRGB(1.85, 1.75, 1.45);
+    else if (braking) this.brakeLamps.color.setRGB(2.2, 0.25, 0.14);
+    else this.brakeLamps.color.setHex(0x4a1210);
     this.firstFrame = false;
   }
 }

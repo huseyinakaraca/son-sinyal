@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.14.0)
+# SON SİNYAL — Geliştirme Durumu (v0.15.0)
 
-**v0.5.2 → v0.14.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.15.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
 
 ## Tamamlanan Sürümler
 
@@ -26,9 +26,11 @@
 | v0.12.0 | Erken radyo yayınları (`RadioQueue` + telsiz arşivi), `sahip/gerekli (-eksik)` maliyet şeffaflığı, ortak `Zırh` terminolojisi, görev/servis işaretleme, görece yön okları, röle dalgası + kademeli ışın, hız FOV ve isabet türü ses/efekt ayrımı | 103/103 | 733,5 kB |
 | v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), okunmamış `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita | 107/107 | 739,4 kB |
 | v0.14.0 | Mobil girdi dayanıklılığı (`orientationchange`, `pagehide`, `contextmenu`, `<dialog open>` sürükleme koruması), sürüm fallback temizliği, kayıt/ödül güvenliği testleri, canlı Chrome QA + UI/bakım düzeltmeleri ve yerel Wi-Fi (`0.0.0.0:5173`) telefon test desteği | 111/111 | 740,2 kB |
+| v0.15.0 | Dört biyom ortam parçacıkları ve toz/kar izleri, hareketli EM anomali pilonu ve lav parlaması, rover fren/geri vites lambaları, kritik zırh dumanı, boss ölçek/faz/final FX, `DynamicsCompressor` ve soğuma kontrollü katmanlı Web Audio ve ince UI açılış geçişleri | 114/114 | 747,9 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
-- **v0.14.0 canlı Chrome denetimi ve düzeltmeleri (tamamlandı):** İzole tarayıcı bağlamlarında (`qa-v0140`, `qa-v0140-reverify`, `qa-v0140-radio`; kullanıcının `127.0.0.1:5173` ve `localhost:5173` kayıtlarına dokunulmadı) `1920×1080`, `1366×768`, `390×844`, `375×667`, `360×640`, `667×375` ve `740×360` çözünürlükleri, `Ayarlar`, `Bakım (B)`, `Geliştir (U)`, `Görevler (J)`, `Harita (M)` ve `Arayüz ölçeği: Büyük` modu **0 konsol hatası, 0 uyarı, 0 404** ile doğrulandı. Tespit edilen sorunlar giderilip yeniden doğrulandı:
+- **v0.15.0 canlı Chrome denetimi (tamamlandı):** İzole `qa-v0150` bağlamında (`127.0.0.1:5173` üzerinde, kullanıcı kaydına dokunulmadan) `1920×1080` Ana Menü (`v0.15.0`), `Ayarlar`, Yeni Oyun HUD, `1366×768` `Bakım`/`Geliştir`/`Görevler`/`Harita` ve `Büyük` ölçek ile `390×844` / `360×640` / `740×360` mobil emülasyon ekranları **0 konsol hatası, 0 uyarı, 0 WebGL/shader uyarısı, 0 adet 404** ile geçti. Canlı görüntü incelemesinde arka fren şeridinin 3'lü stop lambalarını örttüğü fark edilip üst kenara (`y = 1.505`) taşındı.
+- **v0.14.0 canlı Chrome denetimi ve düzeltmeleri (tamamlandı):** İzole tarayıcı bağlamlarında (`qa-v0140`, `qa-v0140-reverify`, `qa-v0140-radio`; kullanıcının `127.0.0.1:5173` ve `localhost:5173` kayıtlarına dokunulmadı) `1920×1080`, `1366×768`, `390×844`, `375×667`, `360×640`, `667×375` ve `740×360` çözünürlükleri **0 konsol hatası, 0 uyarı, 0 404** ile doğrulandı; yuvarlanmış `%100` bakım düzeltmesi ve HUD/mobil çakışmaları giderildi.
   - `Bakım (B)`: Yuvarlanmış `%100` zırh/enerjide (`max - değer ≤ 0.5`) `ONAR`/`ŞARJ` ile gereksiz kaynak harcanması engellendi (`src/game/supplies.ts`, `src/maintenance.ts`, `tests/v014.test.ts`); açılışta `Nerede bulunur?` ipucunun silinmesi düzeltildi.
   - Masaüstü HUD & `Ayarlar`: `#radio-banner` `WASD Sürüş` ipucunun üstüne alındı, pusula `K 000°` için koyu arka plan eklendi, `Ayarlar` `1080p` kaydırma çubuğu kaldırıldı.
   - Mobil emülasyon & metinler: Dokunmatik cihazlar için `#tutorial-tip` ve `first-enemy` radyo metni güncellendi; `390×844` / `360×640` ekranlarda `#tutorial-tip` ve `#radio-banner` `00 KM/SA` göstergesinden ayrıldı; üst araç çubuğu altına (~8 px) ve yatay radar–görev kartı arasına (8 px) boşluk eklendi.
@@ -38,9 +40,10 @@
   - `Telsiz mesaj süresi: Manuel kapat` (`×` / `R`) bekleme akışı uçtan uca canlı denenmedi.
   - `360×640` ekranında canlı `#radio-banner` açıkken kısa süreli olarak aracın arka tekerleklerinin önünden geçer (HUD-to-HUD çakışma yoktur).
   - Gerçek hoparlör çıkışı / ses kalitesi, sayısal FPS/bellek (`evaluate_script` kapalı) ve fiziksel telefon dokunmatiği/performansı doğrulanmamıştır (mobil kontroller Chrome emülasyonudur).
-  - Tam yeni oyundan finale manuel sürüş/boss oturumu bu QA turunda yürütülmemiştir.
+  - Tam yeni oyundan finale manuel sürüş/boss oturumu, dört biyom ve boss faz geçişlerinin canlı görsel turu ile uzun `W`/`S` basılı tutma toz/fren lambası testi bu QA oturumunda yürütülmemiştir (MCP `press_key` anlık bas-bırak gönderir; `y = 1.505` fren şeridi düzeltmesi ekran görüntüsü sonrası derleme ve testlerle doğrulanmıştır).
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
 - `v0.13.0` (`727b84a`) GitHub `origin/main` dalına push edilmiş durumdadır.
-- `v0.14.0` commitleri yalnızca yerelde oluşturulmuştur; push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
+- `v0.14.0` (`497ff04`, `ac282af`) ve `v0.15.0` commitleri yalnızca yerelde oluşturulmuştur; push yapılmadı, GitHub Pages başlatılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
+- Yerel ağ telefon testi ertelendiği için Vite sunucusu yeniden yalnızca `http://127.0.0.1:5173/` üzerinde çalışır.

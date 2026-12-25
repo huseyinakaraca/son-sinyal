@@ -63,5 +63,6 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.12.0 | Erken radyo yayınları ve öncelik kuyruğu, eksik kaynak (`sahip/gerekli -eksik`) ve sayısal yükseltme karşılaştırmaları, görev/servis işaretleme, ters yön okları, röle aktivasyon dalgası ve isabet türü ses/efekt ayrımı |
 | v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita dokunuşu |
 | v0.14.0 | Mobil girdi dayanıklılığı (`orientationchange`/`pagehide`/`contextmenu` ve dialog sürükleme koruması), sürüm fallback temizliği, kapsamlı kayıt/çoklu dokunma testleri ve yerel Wi-Fi telefon test desteği |
+| v0.15.0 | Dört biyom sakin ortam parçacıkları & toz/kar izi, hareketli EM pilonu/lav parlaması, rover fren/geri lambası, hasar dumanı, boss/final FX, sıkıştırıcılı/cooldown'lu katmanlı Web Audio ve UI geçiş cilası |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

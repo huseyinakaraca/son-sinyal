@@ -243,7 +243,7 @@ export class DroneModel {
     this.healthFill.position.z = 0.01;
     this.healthFill.renderOrder = 6;
     this.healthGroup.add(bg, this.healthFill);
-    this.healthGroup.position.y = kind === 'guardian' ? 2.0 : 1.15;
+    this.healthGroup.position.y = kind === 'boss' ? 2.65 : kind === 'guardian' ? 2.0 : 1.15;
     this.healthGroup.scale.setScalar(0.001);
     this.healthGroup.visible = false;
 
@@ -326,27 +326,29 @@ export class DroneModel {
     if (this.shieldBubble) {
       this.shieldBubble.visible = enemy.shieldActive;
       if (enemy.shieldActive) {
+        this.shieldBubble.rotation.y += dt * 0.9;
         this.shieldBubble.material.opacity = 0.16 + 0.1 * Math.sin(this.time * 9);
       }
     }
     this.nightGlow.visible = nightFactor > 0.08;
     if (this.nightGlow.visible) {
-      this.nightGlow.scale.setScalar(this.kind === 'guardian' ? 1.7 : 0.9);
+      this.nightGlow.scale.setScalar(this.kind === 'boss' ? 2.85 : this.kind === 'guardian' ? 1.7 : 0.9);
       const pulse = 0.78 + 0.22 * Math.sin((this.time + this.phase) * SPECS[this.kind].pulse);
       this.nightGlow.material.opacity = nightFactor * 0.2 * pulse;
     }
     this.reticle.visible = isTargeted;
     if (isTargeted) {
-      const baseScale = this.kind === 'guardian' ? 2.1 : 1.08;
+      const baseScale = this.kind === 'boss' ? 3.1 : this.kind === 'guardian' ? 2.1 : 1.08;
       const pulse = 1 + 0.06 * Math.sin(this.time * 8);
       this.reticle.scale.setScalar(baseScale * pulse);
       this.reticle.lookAt(cameraPos);
+      this.reticle.rotation.z += dt * 1.2;
     }
     const ratio = enemy.hp / enemy.maxHp;
     const showBar = isTargeted || ratio < 0.999;
     this.healthGroup.visible = showBar;
     if (showBar) {
-      this.healthGroup.scale.setScalar(this.kind === 'guardian' ? 1.55 : 0.95);
+      this.healthGroup.scale.setScalar(this.kind === 'boss' ? 1.85 : this.kind === 'guardian' ? 1.55 : 0.95);
       const clamped = Math.max(0.02, ratio);
       this.healthFill.scale.x = clamped;
       this.healthFill.position.x = (clamped - 1) * 0.765;

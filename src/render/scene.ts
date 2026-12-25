@@ -7,7 +7,7 @@ import { cameraLimit } from '../game/camera';
 import { wrapAngle, type RoverState } from '../game/drive';
 import { RELAYS, type Rock } from '../world/obstacles';
 import { structuresForSeed } from '../world/structures';
-import { BIOMES, biomeWeights } from '../world/biomes';
+import { BIOMES, biomeAt, biomeWeights } from '../world/biomes';
 import { groundHeight } from '../world/terrain';
 import { TerrainChunks } from './chunks';
 import { DustTrail } from './dust';
@@ -19,7 +19,7 @@ import type { WeatherState } from '../game/weather';
 import { WEATHER_SPECS } from '../game/weatherConfig';
 import { DRAW_ENEMY_RANGE, ENEMY_SPAWNS } from '../game/combatConfig';
 import { createRelay } from './relay';
-import { createBiomeLandmarks } from './landmarks';
+import { animateBiomeLandmarks, createBiomeLandmarks } from './landmarks';
 import { createStructureModel, setStructureNight, syncStructureStates } from './structures';
 import { RoadsideProps } from './props';
 import { RoverModel } from './rover';
@@ -28,7 +28,7 @@ import type { Resource, SupplyState } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 import { sunAngle } from '../game/clock';
 import type { Quality } from '../game/settings';
-import type { InstalledModules } from '../game/upgrades';
+import { maxDurabilityFor, type InstalledModules } from '../game/upgrades';
 
 const nightHaze = new Color(0x394669);
 const morning = new Color(0xff884a);
@@ -264,6 +264,14 @@ export class GameScene {
     this.combatFx.spawnRelayPulse(x, y, z);
   }
 
+  emitBossPhaseBurst(x: number, y: number, z: number, phase: number): void {
+    this.combatFx.spawnBossPhaseBurst(x, y, z, phase);
+  }
+
+  emitFinaleBurst(x: number, y: number, z: number): void {
+    this.combatFx.spawnFinaleBurst(x, y, z);
+  }
+
   draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState, bump = 0): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
@@ -334,8 +342,13 @@ export class GameScene {
     this.rover.update(rover, this.seed, dt, bump);
     if (modules) this.rover.syncModules(modules);
     this.rover.setCharging(charging, this.chargeTime);
-    this.dust.update(rover, dt);
     const anchor = this.rover.group.position;
+    const curBiome = biomeAt(anchor.x, anchor.z, this.seed);
+    if (supplies && !this.cinematic) {
+      this.combatFx.emitRoverDamageSmoke(anchor.x, anchor.y + 1.35, anchor.z, supplies.durability / maxDurabilityFor(supplies.upgrades), dt);
+    }
+    this.dust.update(rover, dt, curBiome);
+    animateBiomeLandmarks(this.landmarks, this.chargeTime);
     this.updateLighting(tick, anchor);
     if (weather && this.scene.fog instanceof Fog) {
       const spec = WEATHER_SPECS[weather.kind];
@@ -346,7 +359,7 @@ export class GameScene {
         biomeTemp.setHex(spec.colorHex);
         this.scene.fog.color.lerp(biomeTemp, weather.intensity * 0.45);
       }
-      this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality || this.compact);
+      this.weatherFx.update(weather.kind, weather.intensity, anchor.x, anchor.y, anchor.z, dt, this.lowQuality || this.compact, curBiome);
     }
     this.resources.setNight(this.nightFactor);
     this.props.setNight(this.nightFactor, this.chargeTime);

@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Group, type MeshBasicMaterial } from 'three';
 import { EM_ANOMALIES } from '../world/biomes';
 import { groundHeight } from '../world/terrain';
 import { Parts, paint as p } from './parts';
@@ -30,13 +30,17 @@ function buildGiantCrystalGrove(scale: number): Group {
 function buildEmAnomalyPylon(): Group {
   const body = new Parts();
   const glow = new Parts();
+  const spin = new Parts();
   body.tube(p.graphite, [0, -1.2, 0], [0, 6.2, 0], 1.15, 0.55, 6);
   body.tube(p.orange, [0, 3.2, 0], [0, 3.8, 0], 0.95, 0.95, 6);
   glow.tube(0x5ef8ff, [0, 6.2, 0], [0, 8.8, 0], 0.52, 0.1, 6);
-  glow.box(0xb97dff, [0, 4.9, 0], [2.4, 0.16, 0.16], [0, 0.4, 0]);
-  glow.box(0xb97dff, [0, 4.9, 0], [0.16, 0.16, 2.4], [0, -0.4, 0]);
+  spin.box(0xb97dff, [0, 0, 0], [2.4, 0.16, 0.16], [0, 0.4, 0]);
+  spin.box(0xb97dff, [0, 0, 0], [0.16, 0.16, 2.4], [0, -0.4, 0]);
+  const spinMesh = spin.mesh(false);
+  spinMesh.position.y = 4.9;
+  spinMesh.userData.emSpin = true;
   const g = new Group();
-  g.add(body.mesh(), glow.mesh(false));
+  g.add(body.mesh(), glow.mesh(false), spinMesh);
   return g;
 }
 
@@ -49,8 +53,10 @@ function buildBasaltMegaColumn(scale: number): Group {
   // Glowing lava fissure at the base.
   lava.box(0xff5b1c, [0.4, 0.14, 2.4 * scale], [5.8 * scale, 0.12, 0.9 * scale], [0, 0.35, 0]);
   lava.box(0xffa43d, [0.4, 0.18, 2.4 * scale], [4.6 * scale, 0.08, 0.38 * scale], [0, 0.35, 0]);
+  const lavaMesh = lava.mesh(false);
   const g = new Group();
-  g.add(body.mesh(), lava.mesh(false));
+  g.userData.lavaMat = lavaMesh.material;
+  g.add(body.mesh(), lavaMesh);
   return g;
 }
 
@@ -98,4 +104,20 @@ export function createBiomeLandmarks(seed: number): Group[] {
   ].forEach(([x, z, s], i) => add(buildGlacierWall(s), x, z, i * 0.55, `landmark-ice-${i + 1}`));
 
   return groups;
+}
+
+export function animateBiomeLandmarks(landmarks: readonly Group[], time: number): void {
+  const lavaPulse = 0.86 + 0.28 * (0.5 + 0.5 * Math.sin(time * 2.1));
+  for (let i = 0; i < landmarks.length; i++) {
+    const lm = landmarks[i];
+    if (!lm.visible) continue;
+    const lavaMat = lm.userData.lavaMat as MeshBasicMaterial | undefined;
+    if (lavaMat) lavaMat.color.setScalar(lavaPulse + 0.06 * Math.sin(time * 3.7 + i));
+    for (const child of lm.children) {
+      if (child.userData.emSpin) {
+        child.rotation.y = time * 1.15 + i * 0.9;
+        child.position.y = 4.9 + Math.sin(time * 2.2 + i) * 0.16;
+      }
+    }
+  }
 }

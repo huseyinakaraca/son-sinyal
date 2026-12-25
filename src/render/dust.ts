@@ -1,6 +1,18 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Points, ShaderMaterial } from 'three';
 import { FRONT_AXLE, HALF_TRACK, REAR_AXLE, type RoverState } from '../game/drive';
+import type { BiomeId } from '../world/biomes';
 import { groundHeight } from '../world/terrain';
+
+const DUST_HEX: Record<BiomeId, number> = {
+  kizil: 0xf0c294,
+  kristal: 0x8be2e8,
+  kara: 0x4b4244,
+  kuzey: 0xdff2ff,
+};
+
+export function biomeDustHex(biome: BiomeId): number {
+  return DUST_HEX[biome];
+}
 
 export class DustTrail {
   readonly points: Points<BufferGeometry, ShaderMaterial>;
@@ -9,6 +21,7 @@ export class DustTrail {
   private readonly ages: Float32Array;
   private readonly lifetimes: Float32Array;
   private readonly drift: Float32Array;
+  private readonly targetTint = new Color(DUST_HEX.kizil);
   private next = 0;
   private emission = 0;
 
@@ -58,7 +71,10 @@ export class DustTrail {
     this.points.material.uniforms.pixelScale.value = pixelScale;
   }
 
-  update(rover: RoverState, dt: number): void {
+  update(rover: RoverState, dt: number, biome: BiomeId = 'kizil'): void {
+    this.targetTint.setHex(biomeDustHex(biome));
+    (this.points.material.uniforms.tint.value as Color).lerp(this.targetTint, Math.min(1, dt * 3));
+    const lifeScale = biome === 'kuzey' ? 1.2 : biome === 'kara' ? 1.1 : 1;
     let active = false;
     for (let i = 0; i < this.capacity; i++) {
       if (this.ages[i] >= this.lifetimes[i]) continue;
@@ -89,7 +105,7 @@ export class DustTrail {
         this.positions.setXYZ(i, x, groundHeight(x, z, this.seed) + 0.13, z);
         this.appearance.setXY(i, 0, 0.52);
         this.ages[i] = 0;
-        this.lifetimes[i] = 0.63 + Math.random() * 0.35;
+        this.lifetimes[i] = (0.63 + Math.random() * 0.35) * lifeScale;
         this.drift[i * 2] = 0.6 + rover.speed * sin * 0.06 + (Math.random() - 0.5) * 0.55;
         this.drift[i * 2 + 1] = rover.speed * cos * 0.06 + (Math.random() - 0.5) * 0.55;
         this.next = (i + 1) % this.capacity;

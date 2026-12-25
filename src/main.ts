@@ -14,7 +14,7 @@ import { setupMissionsUi } from './missionsUi';
 import { setupTerminalUi } from './terminalUi';
 import { setupRadioUi } from './radioUi';
 import { RadioQueue } from './game/radio';
-import { currentStoryStep, sideQuests } from './game/story';
+import { currentStoryStep, evaluateAchievements, sideQuests } from './game/story';
 import { structuresForSeed } from './world/structures';
 import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
@@ -63,7 +63,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.14.0');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.15.0');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -159,7 +159,15 @@ function start(): void {
   let pickupUntil = 0;
   let loreLogIndex = 0;
   let activeChargeSource: ChargeSource = 'none';
+  let bossEngaged = false;
+  let lastBossPhase = 1;
+  let prevBossTelegraph = false;
+  let knownAchievements = supplies.achievements.size;
   let waypoint: Waypoint | null = savedPose.waypoint ? { x: savedPose.waypoint.x, z: savedPose.waypoint.z, label: 'İşaret' } : null;
+
+  document.querySelectorAll('.hud-toolbar button, .menu-actions button').forEach(btn => {
+    btn.addEventListener('click', () => { audio.play('ui'); });
+  });
 
   document.querySelector('#center-camera')!.addEventListener('click', () => scene.centerCamera());
   const speed = document.querySelector<HTMLElement>('#speed')!;
@@ -331,6 +339,7 @@ function start(): void {
     () => controls.clear(),
     () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
     () => {
+      audio.play('upgrade');
       checkpoint();
       updateTelemetry(performance.now());
     },
@@ -342,6 +351,7 @@ function start(): void {
     () => controls.clear(),
     () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !upgradesUi.open && !finaleDialog.open && !terminalUi.open,
     () => {
+      audio.play('quest');
       checkpoint();
       updateTelemetry(performance.now());
     },
@@ -520,6 +530,7 @@ function start(): void {
     }
     if (result.finaleTriggered && !finaleDialog.open) {
       audio.play('finale');
+      scene.emitFinaleBurst(rover.x, groundHeight(rover.x, rover.z, seed), rover.z);
       const summary = document.querySelector('#finale-summary');
       if (summary) {
         const upgTotal = Object.values(supplies.upgrades).reduce((a, b) => a + b, 0);
@@ -639,7 +650,10 @@ function start(): void {
             else audio.play('hit_enemy');
           }
           else if (ev.type === 'phase') {
-            audio.play('warning');
+            lastBossPhase = ev.phase ?? lastBossPhase;
+            const bossUnit = combat.enemies.find(e => e.id === 'boss-1');
+            if (bossUnit) scene.emitBossPhaseBurst(bossUnit.x, bossUnit.y, bossUnit.z, lastBossPhase);
+            audio.play('boss_phase');
             if (settings.cameraShake) scene.addShake(0.32);
             showToast(`Final Muhafızı · Faz ${ev.phase}/3!`, 'warn', 3200);
           } else if (ev.type === 'destroyed') {
@@ -694,10 +708,21 @@ function start(): void {
       } else if (impact > 3 || discovered) {
         if (impact > 3 && now - lastCollisionAudioAt > 350) {
           lastCollisionAudioAt = now;
-          audio.play('collision');
+          audio.play(impact > 5.2 ? 'collision_heavy' : 'collision');
           if (settings.cameraShake) scene.addShake(Math.min(0.22, (impact - 3) * 0.03));
         }
         checkpoint();
+      }
+      const bossUnit = combat.enemies.find(e => e.id === 'boss-1');
+      if (bossUnit && bossUnit.alive) {
+        if (!bossEngaged && (bossUnit.ai === 'alert' || bossUnit.ai === 'chase' || bossUnit.ai === 'attack')) {
+          bossEngaged = true;
+          audio.play('boss_phase');
+          showToast('Final Muhafızı devreye girdi!', 'warn', 3400);
+        }
+        const teleNow = bossUnit.telegraphTimer > 0;
+        if (teleNow && !prevBossTelegraph) audio.play('telegraph');
+        prevBossTelegraph = teleNow;
       }
       const energyStranded = isEnergyStranded(supplies, tick, activeChargeSource);
       if ((supplies.durability <= 0 || energyStranded) && !recovery.open) {
@@ -730,11 +755,19 @@ function start(): void {
       biomeAt(rover.x, rover.z, seed),
       weather.intensity,
       weather.kind,
+      rover.acceleration,
+      rover.speed < -0.4,
     );
     scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies, bumpAmount);
     bumpAmount = Math.max(0, bumpAmount - delta * 2.5);
 
     if (now - telemetryAt >= 80) {
+      evaluateAchievements(supplies);
+      if (supplies.achievements.size > knownAchievements) {
+        knownAchievements = supplies.achievements.size;
+        audio.play('achievement');
+        showToast('Yeni başarım açıldı!', 'teal', 2800);
+      }
       updateTelemetry(now);
       telemetryAt = now;
     }

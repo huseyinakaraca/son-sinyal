@@ -901,3 +901,24 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .game[data-ui-scale="large"] .missions-dialog { font-size: 14.5px; }
 .game[data-ui-scale="large"] .map-legend { font-size: 12px; }
 .game[data-ui-scale="large"] .hud-toolbar button { font-size: 13px; padding: 0 13px; min-height: 44px; }
+
+/* v0.15.0 UI Micro-Polish */
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+#maintenance[open],
+.upgrades-dialog[open],
+.missions-dialog[open],
+.map-dialog[open],
+.menu-dialog[open] {
+  animation: dialog-in 0.18s cubic-bezier(.2, .75, .25, 1);
+}
+.hud-toolbar button:active:not(:disabled),
+.menu-actions button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  #maintenance[open],
+  .upgrades-dialog[open],
+  .missions-dialog[open],
+  .map-dialog[open],
+  .menu-dialog[open] { animation: none; }
+}

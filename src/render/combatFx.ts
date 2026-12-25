@@ -81,6 +81,7 @@ export class CombatFx {
   private flashCursor = 0;
   private smokeCursor = 0;
   private smokeTimer = 0;
+  private roverSmokeTimer = 0;
   private debrisSeed = 1337;
 
   constructor() {
@@ -217,6 +218,38 @@ export class CombatFx {
   spawnRelayPulse(x: number, y: number, z: number): void {
     this.spawnFlash(x, y + 2.2, z, 0.8, 12.5, 0.72, RELAY_WAVE);
     this.spawnFlash(x, y + 6.5, z, 0.5, 7.2, 0.58, PLAYER_FLASH);
+  }
+
+  spawnBossPhaseBurst(x: number, y: number, z: number, phase: number): void {
+    const color = phase >= 3 ? ENEMY_BOLT : SHIELD_FLASH;
+    this.spawnFlash(x, y, z, 1.1, 8.8, 0.56, color);
+    this.spawnFlash(x, y, z, 0.6, 5.4, 0.34, CRIT_FLASH);
+    this.spawnDebris(x, y, z, 10, 1.1);
+  }
+
+  spawnFinaleBurst(x: number, y: number, z: number): void {
+    this.spawnFlash(x, y + 2.4, z, 1.0, 16.0, 0.95, RELAY_WAVE);
+    this.spawnFlash(x, y + 7.5, z, 0.8, 11.0, 0.78, CRIT_FLASH);
+    this.spawnFlash(x, y + 12.0, z, 0.6, 9.0, 0.72, PLAYER_FLASH);
+  }
+
+  emitRoverDamageSmoke(x: number, y: number, z: number, durabilityRatio: number, dt: number): void {
+    if (durabilityRatio >= 0.35 || durabilityRatio <= 0) return;
+    this.roverSmokeTimer -= dt;
+    if (this.roverSmokeTimer > 0) return;
+    this.roverSmokeTimer = durabilityRatio < 0.18 ? 0.14 : 0.28;
+    const idx = this.smokeCursor;
+    this.smokeCursor = (this.smokeCursor + 1) % MAX_SMOKE;
+    const s = this.smoke[idx];
+    s.active = true;
+    s.x = x + (this.rand() - 0.5) * 0.5;
+    s.y = y + this.rand() * 0.2;
+    s.z = z + (this.rand() - 0.5) * 0.5;
+    s.scaleStart = 0.3;
+    s.scaleEnd = 1.2;
+    s.life = 0.75;
+    s.maxLife = 0.75;
+    s.color.copy(this.rand() < (durabilityRatio < 0.2 ? 0.28 : 0.12) ? BLAST_FLASH : SMOKE_COLOR);
   }
 
   emitDamagedSmoke(enemies: readonly { alive: boolean; x: number; y: number; z: number; hp: number; maxHp: number; kind: string }[], dt: number): void {

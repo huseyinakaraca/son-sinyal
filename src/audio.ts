@@ -2,6 +2,7 @@ import type { BiomeId } from './world/biomes';
 import type { WeatherKind } from './game/weatherConfig';
 import {
   AUDIO_BUS,
+  CATEGORY_COOLDOWN_MS,
   DEFAULT_AUDIO_SETTINGS,
   MAX_CONCURRENT_VOICES,
   clampVolume,
@@ -15,19 +16,24 @@ export class AudioManager {
   private settings: AudioSettings;
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
   private sfxGain: GainNode | null = null;
   private ambienceGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private engineOsc: OscillatorNode | null = null;
   private engineSub: OscillatorNode | null = null;
+  private engineFilter: BiquadFilterNode | null = null;
   private engineGain: GainNode | null = null;
+  private surfaceSrc: AudioBufferSourceNode | null = null;
   private surfaceFilter: BiquadFilterNode | null = null;
   private surfaceGain: GainNode | null = null;
+  private windSrc: AudioBufferSourceNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
   private windGain: GainNode | null = null;
   private unlocked = false;
   private suspended = false;
   private activeVoices = 0;
+  private readonly lastTriggerMs = new Map<AudioCategory, number>();
 
   constructor(initial: AudioSettings = DEFAULT_AUDIO_SETTINGS) {
     this.settings = {
@@ -79,9 +85,16 @@ export class AudioManager {
       this.masterGain = this.ctx.createGain();
       this.sfxGain = this.ctx.createGain();
       this.ambienceGain = this.ctx.createGain();
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -14;
+      this.compressor.knee.value = 12;
+      this.compressor.ratio.value = 6;
+      this.compressor.attack.value = 0.005;
+      this.compressor.release.value = 0.12;
       this.sfxGain.connect(this.masterGain);
       this.ambienceGain.connect(this.masterGain);
-      this.masterGain.connect(this.ctx.destination);
+      this.masterGain.connect(this.compressor);
+      this.compressor.connect(this.ctx.destination);
       this.applyGains();
 
       // Shared 2s white noise buffer reused by surface, wind, explosions, and transients.
@@ -91,56 +104,56 @@ export class AudioManager {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       this.noiseBuffer = buf;
 
-      // Continuous rover engine synth (triangle + sub sine -> lowpass).
-      const engineFilter = this.ctx.createBiquadFilter();
-      engineFilter.type = 'lowpass';
-      engineFilter.frequency.value = 180;
+      // Continuous rover engine synth (sawtooth + sub triangle -> lowpass).
+      this.engineFilter = this.ctx.createBiquadFilter();
+      this.engineFilter.type = 'lowpass';
+      this.engineFilter.frequency.value = 180;
       this.engineGain = this.ctx.createGain();
       this.engineGain.gain.value = 0;
-      engineFilter.connect(this.engineGain);
+      this.engineFilter.connect(this.engineGain);
       this.engineGain.connect(this.ambienceGain);
 
       this.engineOsc = this.ctx.createOscillator();
       this.engineOsc.type = 'sawtooth';
       this.engineOsc.frequency.value = 44;
-      this.engineOsc.connect(engineFilter);
+      this.engineOsc.connect(this.engineFilter);
       this.engineOsc.start();
 
       this.engineSub = this.ctx.createOscillator();
       this.engineSub.type = 'triangle';
       this.engineSub.frequency.value = 28;
-      this.engineSub.connect(engineFilter);
+      this.engineSub.connect(this.engineFilter);
       this.engineSub.start();
 
       // Continuous tire-on-surface loop.
-      const surfSrc = this.ctx.createBufferSource();
-      surfSrc.buffer = buf;
-      surfSrc.loop = true;
+      this.surfaceSrc = this.ctx.createBufferSource();
+      this.surfaceSrc.buffer = buf;
+      this.surfaceSrc.loop = true;
       this.surfaceFilter = this.ctx.createBiquadFilter();
       this.surfaceFilter.type = 'bandpass';
       this.surfaceFilter.frequency.value = 420;
       this.surfaceFilter.Q.value = 1.1;
       this.surfaceGain = this.ctx.createGain();
       this.surfaceGain.gain.value = 0;
-      surfSrc.connect(this.surfaceFilter);
+      this.surfaceSrc.connect(this.surfaceFilter);
       this.surfaceFilter.connect(this.surfaceGain);
       this.surfaceGain.connect(this.ambienceGain);
-      surfSrc.start();
+      this.surfaceSrc.start();
 
       // Continuous biome & storm ambience loop.
-      const windSrc = this.ctx.createBufferSource();
-      windSrc.buffer = buf;
-      windSrc.loop = true;
+      this.windSrc = this.ctx.createBufferSource();
+      this.windSrc.buffer = buf;
+      this.windSrc.loop = true;
       this.windFilter = this.ctx.createBiquadFilter();
       this.windFilter.type = 'bandpass';
       this.windFilter.frequency.value = 260;
       this.windFilter.Q.value = 0.8;
       this.windGain = this.ctx.createGain();
       this.windGain.gain.value = 0.04;
-      windSrc.connect(this.windFilter);
+      this.windSrc.connect(this.windFilter);
       this.windFilter.connect(this.windGain);
       this.windGain.connect(this.ambienceGain);
-      windSrc.start();
+      this.windSrc.start();
 
       if (!this.suspended && this.ctx.state === 'suspended') {
         void this.ctx.resume().catch(() => {});
@@ -150,23 +163,40 @@ export class AudioManager {
     }
   }
 
-  updateContinuous(speedRatio: number, biome: BiomeId, weatherIntensity: number, weatherKind: WeatherKind): void {
+  updateContinuous(
+    speedRatio: number,
+    biome: BiomeId,
+    weatherIntensity: number,
+    weatherKind: WeatherKind,
+    accel = 0,
+    reverse = false,
+  ): void {
     if (!this.ctx || !this.engineOsc || !this.engineSub || !this.engineGain || !this.surfaceFilter || !this.surfaceGain || !this.windFilter || !this.windGain) {
       return;
     }
     const now = this.ctx.currentTime;
     const s = Math.max(0, Math.min(1, speedRatio));
-    this.engineOsc.frequency.setTargetAtTime(42 + s * 68, now, 0.08);
-    this.engineSub.frequency.setTargetAtTime(26 + s * 32, now, 0.08);
-    this.engineGain.gain.setTargetAtTime(0.025 + s * 0.095, now, 0.1);
+    const load = Math.max(-1, Math.min(1, accel / 6));
+    const revShift = reverse ? -6 : 0;
+    this.engineOsc.frequency.setTargetAtTime(Math.max(30, 42 + s * 68 + load * 9 + revShift), now, 0.08);
+    this.engineSub.frequency.setTargetAtTime(Math.max(20, 26 + s * 32 + load * 4 + revShift * 0.5), now, 0.08);
+    if (this.engineFilter) {
+      this.engineFilter.frequency.setTargetAtTime(155 + s * 140 + Math.max(0, load) * 90, now, 0.09);
+    }
+    this.engineGain.gain.setTargetAtTime(0.025 + s * 0.088 + Math.abs(load) * 0.015, now, 0.1);
 
     const surfFreq = biome === 'kuzey' ? 1400 : biome === 'kristal' ? 920 : biome === 'kara' ? 300 : 520;
     this.surfaceFilter.frequency.setTargetAtTime(surfFreq + s * 280, now, 0.12);
     this.surfaceGain.gain.setTargetAtTime(s * 0.055, now, 0.1);
 
-    const windBase = weatherKind === 'emp' ? 680 : weatherKind === 'blizzard' ? 880 : weatherKind === 'ashstorm' ? 220 : 340;
-    this.windFilter.frequency.setTargetAtTime(windBase + weatherIntensity * 260, now, 0.25);
-    this.windGain.gain.setTargetAtTime(0.025 + weatherIntensity * 0.14, now, 0.25);
+    const biomeFreq = biome === 'kristal' ? 620 : biome === 'kuzey' ? 940 : biome === 'kara' ? 135 : 310;
+    const biomeQ = biome === 'kristal' ? 2.8 : biome === 'kuzey' ? 1.5 : biome === 'kara' ? 0.65 : 0.7;
+    const stormFreq = weatherKind === 'emp' ? 680 : weatherKind === 'blizzard' ? 880 : weatherKind === 'ashstorm' ? 220 : 340;
+    const targetFreq = biomeFreq + (stormFreq - biomeFreq) * weatherIntensity + weatherIntensity * 220;
+    this.windFilter.frequency.setTargetAtTime(targetFreq, now, 0.25);
+    this.windFilter.Q.setTargetAtTime(biomeQ + (0.8 - biomeQ) * weatherIntensity, now, 0.3);
+    const biomeGain = biome === 'kara' ? 0.036 : biome === 'kuzey' ? 0.032 : 0.026;
+    this.windGain.gain.setTargetAtTime(biomeGain + weatherIntensity * 0.13, now, 0.25);
   }
 
   setSuspended(paused: boolean): void {
@@ -225,14 +255,28 @@ export class AudioManager {
     src.stop(now + duration + 0.02);
   }
 
-  canTriggerVoice(category: AudioCategory): boolean {
+  canTriggerVoice(category: AudioCategory, nowMs = Date.now()): boolean {
     if (!this.ctx || !this.sfxGain) return false;
     if (this.effectiveGain(category) <= 0.001) return false;
+    if (this.isOnCooldown(category, nowMs)) return false;
     return this.activeVoices < MAX_CONCURRENT_VOICES;
   }
 
+  isOnCooldown(category: AudioCategory, nowMs = Date.now()): boolean {
+    const cd = CATEGORY_COOLDOWN_MS[category] ?? 0;
+    if (cd <= 0) return false;
+    const last = this.lastTriggerMs.get(category);
+    return last !== undefined && nowMs - last < cd;
+  }
+
+  markTriggered(category: AudioCategory, nowMs = Date.now()): void {
+    this.lastTriggerMs.set(category, nowMs);
+  }
+
   play(category: AudioCategory): boolean {
-    if (!this.canTriggerVoice(category)) return false;
+    const nowMs = Date.now();
+    if (!this.canTriggerVoice(category, nowMs)) return false;
+    this.markTriggered(category, nowMs);
 
     if (category === 'turret') {
       this.playTone(980, 190, 0.14, 'sawtooth', 0.14);
@@ -285,6 +329,27 @@ export class AudioManager {
       this.playTone(115, 42, 0.14, 'triangle', 0.16);
       this.playNoise(260, 0.9, 0.11, 0.11);
       this.trackVoice(0.14);
+    } else if (category === 'collision_heavy') {
+      this.playTone(85, 30, 0.24, 'triangle', 0.22);
+      this.playNoise(220, 0.75, 0.22, 0.16);
+      this.trackVoice(0.24);
+    } else if (category === 'telegraph') {
+      this.playTone(540, 820, 0.14, 'triangle', 0.07);
+      this.trackVoice(0.15);
+    } else if (category === 'boss_phase') {
+      this.playTone(140, 48, 0.48, 'sawtooth', 0.16);
+      this.playTone(330, 660, 0.52, 'triangle', 0.11);
+      this.playNoise(480, 1.1, 0.36, 0.1);
+      this.trackVoice(0.55);
+    } else if (category === 'upgrade') {
+      this.playTone(440, 659, 0.18, 'triangle', 0.12);
+      this.playTone(880, 880, 0.24, 'sine', 0.09);
+      this.trackVoice(0.25);
+    } else if (category === 'achievement') {
+      this.playTone(523, 659, 0.24, 'triangle', 0.12);
+      this.playTone(659, 784, 0.32, 'sine', 0.1);
+      this.playTone(1046, 1046, 0.4, 'sine', 0.08);
+      this.trackVoice(0.42);
     } else if (category === 'ui') {
       this.playTone(620, 480, 0.06, 'sine', 0.07);
       this.trackVoice(0.06);
@@ -293,9 +358,10 @@ export class AudioManager {
       this.playTone(554, 880, 0.38, 'sine', 0.11);
       this.trackVoice(0.4);
     } else if (category === 'finale') {
-      this.playTone(262, 523, 0.9, 'triangle', 0.16);
-      this.playTone(392, 784, 1.1, 'sine', 0.12);
-      this.trackVoice(1.1);
+      this.playTone(262, 523, 0.9, 'triangle', 0.14);
+      this.playTone(392, 784, 1.05, 'sine', 0.11);
+      this.playTone(523, 1046, 1.15, 'sine', 0.08);
+      this.trackVoice(1.15);
     } else {
       return false;
     }
@@ -307,14 +373,34 @@ export class AudioManager {
     try {
       this.engineOsc?.stop();
       this.engineSub?.stop();
+      this.surfaceSrc?.stop();
+      this.windSrc?.stop();
+      this.engineOsc?.disconnect();
+      this.engineSub?.disconnect();
+      this.engineFilter?.disconnect();
+      this.engineGain?.disconnect();
+      this.surfaceSrc?.disconnect();
+      this.surfaceFilter?.disconnect();
+      this.surfaceGain?.disconnect();
+      this.windSrc?.disconnect();
+      this.windFilter?.disconnect();
+      this.windGain?.disconnect();
+      this.sfxGain?.disconnect();
+      this.ambienceGain?.disconnect();
+      this.masterGain?.disconnect();
+      this.compressor?.disconnect();
       void this.ctx.close().catch(() => {});
     } catch {
       // Ignore close failures.
     }
     this.ctx = null;
     this.masterGain = null;
+    this.compressor = null;
     this.sfxGain = null;
     this.ambienceGain = null;
+    this.engineFilter = null;
+    this.surfaceSrc = null;
+    this.windSrc = null;
     this.noiseBuffer = null;
     this.activeVoices = 0;
   }
