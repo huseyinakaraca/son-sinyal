@@ -1,5 +1,5 @@
 import { RELAYS } from '../world/obstacles';
-import { grantResource, type SupplyState } from './supplies';
+import { cargoCapacity, cargoSize, grantResource, type SupplyState } from './supplies';
 
 export interface StoryStep {
   id: number;
@@ -92,6 +92,7 @@ export function sideQuests(state: SupplyState): SideQuest[] {
 export function claimSideQuestReward(state: SupplyState, id: SideQuest['id']): number[] | undefined {
   const quest = sideQuests(state).find(q => q.id === id);
   if (!quest || !quest.ready || quest.claimed) return;
+  if (cargoSize(state) >= cargoCapacity(state)) return;
   state.sideRewards.add(id);
   return quest.reward.map((amount, kind) => grantResource(state, kind, amount));
 }

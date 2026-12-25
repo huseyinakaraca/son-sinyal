@@ -50,8 +50,10 @@ export class Radar {
   readonly siteButton = document.querySelector<HTMLButtonElement>('#site-action')!;
   private readonly proximity = document.querySelector<HTMLElement>('#landmark-proximity')!;
   private readonly hint = document.querySelector<HTMLElement>('#repair-hint')!;
+  private readonly rangeLabel = document.querySelector<HTMLElement>('.scan span');
   private readonly sweepGradient: CanvasGradient;
   private lastSiteHtml = '';
+  private lastRangeText = -1;
 
   constructor(private readonly isTouch = false) {
     this.sweepGradient = this.context.createRadialGradient(0, 0, 4, 0, 0, 45);
@@ -62,6 +64,11 @@ export class Radar {
 
   update(pose: Pose, state: SupplyState, sites: readonly Resource[], enemies: readonly Enemy[] = [], seed = 2038, rangeScale = 1, sweepAngle = 0): void {
     const activeRange = RANGE * Math.max(0.35, rangeScale);
+    const roundedRange = Math.round(activeRange);
+    if (this.rangeLabel && roundedRange !== this.lastRangeText) {
+      this.lastRangeText = roundedRange;
+      this.rangeLabel.textContent = `${roundedRange} m`;
+    }
     const relay = nearestRelay(pose, state);
     const distance = relay ? distanceTo(pose, relay) : Infinity;
     const ready = state.cargo[0] > 0 && state.cargo[2] > 0;
@@ -74,21 +81,23 @@ export class Radar {
     const closestSite = nearestStructure(pose, seed);
 
     const storyStep = currentStoryStep(state);
-    const storyDoneCount = storySteps(state).filter(s => s.done).length;
+    const allStorySteps = storySteps(state);
+    const storyDoneCount = allStorySteps.filter(s => s.done).length;
+    const storyAllDone = storyDoneCount === allStorySteps.length;
     const showStory = explorationUnlocked && state.explorationRewarded;
     if (showStory) {
       const goal = storyStep.targetId ? worldSites.find(s => s.id === storyStep.targetId) : undefined;
-      this.objective.textContent = state.signalSent ? 'Ana hikâye ✓' : 'Ana hikâye';
+      this.objective.textContent = storyAllDone ? 'Ana hikâye ✓' : 'Ana hikâye';
       this.progress.textContent = `${storyDoneCount}/8`;
-      this.target.textContent = state.signalSent ? 'Son sinyal gönderildi' : storyStep.title;
-      this.location.hidden = state.signalSent || !goal;
-      if (!state.signalSent && goal) {
+      this.target.textContent = storyAllDone ? 'Son sinyal gönderildi' : storyStep.title;
+      this.location.hidden = storyAllDone || !goal;
+      if (!storyAllDone && goal) {
         const d = Math.hypot(goal.x - pose.x, goal.z - pose.z);
         const degrees = (Math.round(Math.atan2(goal.x - pose.x, pose.z - pose.z) * 180 / Math.PI) + 360) % 360;
         const direction = cardinal[Math.round(degrees / 45) % 8];
         this.location.textContent = `${Math.round(d)} m · ${direction} ${degrees}° · ${relativeCue(pose.yaw, goal.x - pose.x, goal.z - pose.z)}`;
       }
-      this.hint.hidden = state.signalSent;
+      this.hint.hidden = storyAllDone;
       this.hint.textContent = storyStep.id === 8
         ? (this.isTouch ? 'Final Muhafızını yen ve sinyali gönder' : 'Final Muhafızını yen ve E ile gönder')
         : (this.isTouch ? 'Harita ve Görevler' : 'Harita (M) ve Görevler (J)');
@@ -260,23 +269,23 @@ export class Radar {
     }
     for (const tower of RELAYS) {
       const d = distanceTo(pose, tower);
-      if (d > RANGE && tower !== relay) continue;
+      if (d > activeRange && tower !== relay) continue;
       const angle = Math.atan2(tower.x - pose.x, pose.z - tower.z) + pose.yaw;
       ctx.save();
       ctx.rotate(angle);
       // Keep the marker clear of the player arrow while parked at the foundation.
-      ctx.translate(0, -Math.max(11, Math.min(44, d * 45 / RANGE)));
+      ctx.translate(0, -Math.max(11, Math.min(44, d * 45 / activeRange)));
       ctx.fillStyle = state.repaired.has(tower.id) ? '#74ffcd' : '#ffad55';
       ctx.beginPath();
       ctx.moveTo(0, -5);
       ctx.lineTo(4, 3);
-      ctx.lineTo(0, d > RANGE ? 1 : 5);
+      ctx.lineTo(0, d > activeRange ? 1 : 5);
       ctx.lineTo(-4, 3);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
-    const activeGoalId = showStory && !state.signalSent
+    const activeGoalId = showStory && !storyAllDone
       ? storyStep.targetId
       : explorationUnlocked && !state.explorationRewarded
         ? explorationProgress(state).targetId
@@ -285,9 +294,9 @@ export class Radar {
       if (state.openedCrates.has(crate.id)) continue;
       const dx = crate.x - pose.x;
       const dz = crate.z - pose.z;
-      if (dx * dx + dz * dz > RANGE ** 2) continue;
-      const x = (dx * cos - dz * sin) * 45 / RANGE;
-      const y = (dz * cos + dx * sin) * 45 / RANGE;
+      if (dx * dx + dz * dz > activeRange ** 2) continue;
+      const x = (dx * cos - dz * sin) * 45 / activeRange;
+      const y = (dz * cos + dx * sin) * 45 / activeRange;
       ctx.fillStyle = '#66ffda';
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
     }
@@ -296,10 +305,10 @@ export class Radar {
       const dz = site.z - pose.z;
       const d = Math.hypot(dx, dz);
       const isExpGoal = activeGoalId === site.id;
-      if (d > RANGE && !isExpGoal) continue;
+      if (d > activeRange && !isExpGoal) continue;
       if (!state.discoveredSites.has(site.id) && !isExpGoal) continue;
       const color = SITE_COLORS[site.kind];
-      if (d > RANGE && isExpGoal) {
+      if (d > activeRange && isExpGoal) {
         const angle = Math.atan2(dx, -dz) + pose.yaw;
         ctx.save();
         ctx.rotate(angle);
@@ -315,8 +324,8 @@ export class Radar {
         ctx.restore();
         continue;
       }
-      const x = (dx * cos - dz * sin) * 45 / RANGE;
-      const y = (dz * cos + dx * sin) * 45 / RANGE;
+      const x = (dx * cos - dz * sin) * 45 / activeRange;
+      const y = (dz * cos + dx * sin) * 45 / activeRange;
       ctx.fillStyle = color;
       if (site.kind === 'station') {
         ctx.fillRect(x - 1.4, y - 4, 2.8, 8);
@@ -351,9 +360,9 @@ export class Radar {
         nearestEnemyDist = d;
         nearestEnemy = enemy;
       }
-      if (d > RANGE) continue;
-      const x = (dx * cos - dz * sin) * 45 / RANGE;
-      const y = (dz * cos + dx * sin) * 45 / RANGE;
+      if (d > activeRange) continue;
+      const x = (dx * cos - dz * sin) * 45 / activeRange;
+      const y = (dz * cos + dx * sin) * 45 / activeRange;
       const size = enemy.kind === 'boss' ? 4.8 : enemy.kind === 'guardian' ? 3.8 : 2.8;
       if (enemy.kind === 'boss') {
         ctx.strokeStyle = enemy.shieldActive ? '#66e8ffaa' : '#ff4b3ebb';
@@ -371,7 +380,7 @@ export class Radar {
       ctx.closePath();
       ctx.fill();
     }
-    if (defenseUnlocked && !state.defenseRewarded && nearestEnemy && nearestEnemyDist > RANGE) {
+    if (defenseUnlocked && !state.defenseRewarded && nearestEnemy && nearestEnemyDist > activeRange) {
       const angle = Math.atan2(nearestEnemy.x - pose.x, pose.z - nearestEnemy.z) + pose.yaw;
       ctx.save();
       ctx.rotate(angle);

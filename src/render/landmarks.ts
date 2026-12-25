@@ -1,4 +1,4 @@
-import { Group, type MeshBasicMaterial } from 'three';
+import { Group, MeshBasicMaterial } from 'three';
 import { landmarksForSeed } from '../world/landmarks';
 import { Parts, paint as p } from './parts';
 
@@ -122,8 +122,10 @@ function buildBasaltMegaColumn(scale: number): Group {
   lava.box(0xffb44c, [1.2 * s, 0.15, -0.25 * s], [0.32 * s, 0.12, 2.8 * s], [0, 0.2, 0]);
 
   const lavaMesh = lava.mesh(false);
+  const lavaMat = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  lavaMesh.material = lavaMat;
   const g = new Group();
-  g.userData.lavaMat = lavaMesh.material;
+  g.userData.lavaMat = lavaMat;
   g.add(body.mesh(), lavaMesh);
   return g;
 }

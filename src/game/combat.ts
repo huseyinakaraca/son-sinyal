@@ -79,7 +79,7 @@ export interface TurretState {
   muzzleFlash: [number, number];
 }
 
-export type HitKind = 'normal' | 'shield' | 'crit';
+export type HitKind = 'normal' | 'shield' | 'crit' | 'world';
 
 export type CombatEvent =
   | { type: 'shot'; fromPlayer: boolean; x: number; y: number; z: number; barrel?: 0 | 1 }
@@ -874,7 +874,7 @@ export function stepCombat(
 
     if (!hasLineOfSight({ x: prevX, y: prevY, z: prevZ }, { x: p.x, y: p.y, z: p.z }, seed, rocks, cylinders)) {
       p.active = false;
-      combat.events.push({ type: 'hit', isPlayer: false, x: p.x, y: p.y, z: p.z });
+      combat.events.push({ type: 'hit', isPlayer: false, hitKind: 'world', x: p.x, y: p.y, z: p.z });
       continue;
     }
 

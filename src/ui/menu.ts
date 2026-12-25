@@ -78,7 +78,7 @@ export function setupMenu(hooks: MenuHooks) {
   };
 
   const setInert = (inert: boolean) => {
-    for (const element of game.children) if (element !== root) (element as HTMLElement).inert = inert;
+    for (const element of game.children) if (element !== root && element.id !== 'rotate-overlay') (element as HTMLElement).inert = inert;
   };
 
   const api = {

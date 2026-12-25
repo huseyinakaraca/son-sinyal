@@ -4,7 +4,7 @@ import { claimDefenseReward, completeExplorationMission, repairRelay } from '../
 import { clearCheckpoint, hasCheckpoint, readCheckpoint, writeCheckpoint } from '../../src/game/save';
 import { readSettings, writeSettings } from '../../src/game/settings';
 import { claimSideQuestReward } from '../../src/game/story';
-import { createSupplies, maintain } from '../../src/game/supplies';
+import { createSupplies, discardResource, maintain } from '../../src/game/supplies';
 import { RELAYS } from '../../src/world/obstacles';
 import { structuresForSeed } from '../../src/world/structures';
 import { DEFAULT_SEED } from '../../src/world/terrain';
@@ -51,6 +51,8 @@ describe('v0.14.0 playability, mobile input and save security', () => {
     state.wreckSalvaged = true;
     state.mineHarvested = true;
     const station = structuresForSeed(DEFAULT_SEED).find(s => s.kind === 'station')!;
+    discardResource(state, 0, 4);
+    discardResource(state, 1, 2);
     expect(completeExplorationMission({ x: station.x, z: station.z, yaw: 0 }, state, DEFAULT_SEED)).toBeDefined();
     expect(completeExplorationMission({ x: station.x, z: station.z, yaw: 0 }, state, DEFAULT_SEED)).toBeUndefined();
 

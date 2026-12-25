@@ -84,6 +84,6 @@ describe('v0.12.0 experience, narrative and UX polish', () => {
   });
 
   it('uses unified Zırh terminology across Maintenance services', () => {
-    expect(SERVICES[0].name).toBe('Zırh +%25');
+    expect(SERVICES[0].name).toBe('Zırh +25');
   });
 });

@@ -4,9 +4,9 @@
 
 **[Canlı Oyna → https://huseyinakaraca.github.io/son-sinyal/](https://huseyinakaraca.github.io/son-sinyal/)**
 
-> **Sürüm:** `v0.18.2` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
+> **Sürüm:** `v0.19.0` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
 >
-> *Not: Canlı bağlantı, GitHub Actions (`deploy.yml`) yayını ve GitHub Pages etkinleştirmesi tamamlandığında aktif olacaktır.*
+> *Otomatik dağıtım: `main` dalına yapılan her push `.github/workflows/deploy.yml` ile test edilip derlenir ve GitHub Pages üzerinden yayınlanır.*
 
 ![SON SİNYAL ana menü ekranı](docs/screenshots/ana-menu.jpg)
 
@@ -66,15 +66,15 @@ Yükleme ekranı olmadan tek bir seed tabanlı dünya içinde birbirine bağlı 
   - `src/render/` — Prosedürel araç, taret, drone/boss, yapılar, biyom mega-yapıları, chunk yöneticisi, GPU `InstancedMesh` ve parçacık havuzları.
   - `src/audio/` — `DynamicsCompressorNode`, eşzamanlı ses sınırı (`MAX_CONCURRENT_VOICES = 8`) ve kategori soğuma süreli (`CATEGORY_COOLDOWN_MS`) katmanlı Web Audio API sentezleyici (`audioManager.ts`, `audioConfig.ts`).
   - `src/ui/` ve `src/styles/` — Arayüz modülleri (menü, radar, dünya haritası, bakım, kargo, geliştirme, görevler, terminal, telsiz) ve ortak CSS tasarım sistemi (`main.css`).
-  - `tests/` — `unit/` (20), `integration/` (2) ve `regression/` (12) olarak sınıflandırılmış 34 test dosyası.
+  - `tests/` — `unit/` (20), `integration/` (2) ve `regression/` (13) olarak sınıflandırılmış 35 test dosyası.
 - **Gizlilik ve veri güvenliği:** Analitik, reklam, takip kodu veya harici sunucu iletişimi yoktur. Tüm ayarlar ve kayıtlar yalnızca tarayıcının yerel `localStorage` alanında saklanır.
 
 > **Kayıt uyarısı:** Tarayıcılar `localStorage` verilerini *origin* bazında ayırır. `https://huseyinakaraca.github.io/son-sinyal/` adresi `http://localhost:5173/` adresinden farklı bir origin olduğu için yerel geliştirme kayıtları canlı demoya otomatik olarak taşınmaz.
 
 ## Testler ve Üretim Boyutu
 
-- **Otomatik testler:** `npm test` — **34 dosya, 138/138 test geçti** (Vitest).
-- **Üretim derlemesi:** `dist/` toplam **~774,5 kB** sıkıştırılmamış (**~214,7 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
+- **Otomatik testler:** `npm test` — **35 dosya, 146/146 test geçti** (Vitest).
+- **Üretim derlemesi:** `dist/` toplam **~777,3 kB** sıkıştırılmamış (**~215,5 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
 - **Otomatik dağıtım:** `.github/workflows/deploy.yml` her `main` push işleminde (veya manuel tetiklemede) `npm ci` → `npm test` → `VITE_BASE_PATH=/son-sinyal/ npm run build` adımlarını çalıştırır ve yalnızca `dist/` çıktısını resmi GitHub Pages Actions ile yayınlar.
 
 ## Yerel Kurulum

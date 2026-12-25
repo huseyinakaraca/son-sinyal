@@ -209,6 +209,10 @@ export class GameScene {
     });
     for (const geo of geometries) geo.dispose();
     for (const mat of materials) mat.dispose();
+    this.chunks.dispose();
+    this.props.dispose();
+    const skylineTex = this.sky.material.uniforms.skyline?.value as { dispose?: () => void } | undefined;
+    skylineTex?.dispose?.();
     if (this.sun.shadow.map) {
       this.sun.shadow.map.dispose();
       this.sun.shadow.map = null;

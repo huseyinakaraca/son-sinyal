@@ -82,15 +82,11 @@ export function readCheckpoint(storage: SaveStorage | undefined): SaveData {
     const maxE = maxEnergyFor(parsedUpgrades, parsedModules);
     const maxD = maxDurabilityFor(parsedUpgrades);
     const supplies = version === 1 ? createSupplies()
-      : createSupplies(readLevel(energy, maxE), readLevel(durability, maxD), ids, validRelays, version >= 3 && discovered === true);
+      : createSupplies(readLevel(energy, maxE), readLevel(durability, maxD), ids, validRelays, version >= 3 && discovered === true, seed, gains);
     supplies.upgrades = parsedUpgrades;
     supplies.modules = parsedModules;
     if (costs[2] < (expanded ? 2 : 0)) return start;
     supplies.upgraded = expanded;
-    for (const [kind, gain] of gains.entries()) {
-      supplies.earned[kind] = gain;
-      supplies.cargo[kind] += gain;
-    }
     for (const [kind, cost] of costs.entries()) {
       if (cost > supplies.cargo[kind]) return start;
       supplies.spent[kind] = cost;

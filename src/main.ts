@@ -66,7 +66,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.18.2');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.19.0');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -76,6 +76,9 @@ function start(): void {
   obstacles.update(rover.x, rover.z);
   recoverRoverPose(rover, obstacles.footprints);
   obstacles.update(rover.x, rover.z);
+  if (claimDefenseReward(supplies)) {
+    writeCheckpoint(storage, seed, rover, supplies, tick, savedPose.waypoint);
+  }
   const previous = { ...rover };
   const drawn = { ...rover };
   const scene = new GameScene(document.querySelector<HTMLElement>('#viewport')!, seed, settings.quality);
@@ -103,7 +106,7 @@ function start(): void {
   const unreadRadio = new Set<string>();
   const radioUi = setupRadioUi();
   const drainRadio = () => {
-    if (radioUi.active || menu.open || terminalUi.open || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open) return;
+    if (radioUi.active || portraitBlocked || menu.open || cargoUi.open || terminalUi.open || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open) return;
     const item = radioQueue.next();
     if (!item) return;
     if (item.priority <= 1 && isInActiveCombat(combat)) {
@@ -113,6 +116,8 @@ function start(): void {
       return;
     }
     audio.play('radio');
+    supplies.seenRadio.add(item.id);
+    checkpoint();
     radioUi.show(item, settings.radioMode, () => {
       checkpoint();
       drainRadio();
@@ -121,7 +126,6 @@ function start(): void {
   const triggerRadio = (id: string) => {
     if (radioQueue.enqueue(id, supplies.seenRadio)) {
       unreadRadio.add(id);
-      checkpoint();
       drainRadio();
     }
   };
@@ -156,7 +160,8 @@ function start(): void {
       portraitBlocked = blocked;
       controls.clear();
       rotateOverlay.hidden = !blocked;
-      audio.setSuspended(blocked || document.hidden || menu.open);
+      audio.setSuspended(blocked || document.hidden);
+      audio.setAmbiencePaused(blocked || menu.open);
       if (!blocked) lastTime = performance.now();
     }
   };
@@ -174,6 +179,7 @@ function start(): void {
   const recovery = document.querySelector<HTMLDialogElement>('#recovery-dialog')!;
   const finaleDialog = document.querySelector<HTMLDialogElement>('#finale-dialog')!;
   document.querySelector('#finale-continue')!.addEventListener('click', () => finaleDialog.close());
+  finaleDialog.addEventListener('close', () => controls.clear());
   const recoveryTitle = document.querySelector<HTMLElement>('#recovery-title')!;
   const recoveryDesc = recovery.querySelector<HTMLElement>('p')!;
   const recoveryConfirm = document.querySelector<HTMLButtonElement>('#recovery-confirm')!;
@@ -317,7 +323,7 @@ function start(): void {
   const terminalUi = setupTerminalUi(
     () => {
       controls.clear();
-      audio.setSuspended(true);
+      audio.setAmbiencePaused(true);
     },
     () => {
       controls.clear();
@@ -469,6 +475,7 @@ function start(): void {
     },
     onClose: () => {
       persist = true;
+      controls.clear();
       tutorialTip.hidden = tutorialDone;
       scene.setCinematic(false);
       lastTime = performance.now();
@@ -478,7 +485,11 @@ function start(): void {
     },
   });
   unload.addEventListener('click', () => {
-    if (makeRoom(supplies, resources.sites, rover) === undefined) return;
+    if (makeRoom(supplies, resources.sites, rover, seed) === undefined) {
+      const cargoTrigger = document.querySelector<HTMLElement>('.tray-cell[data-cargo-open]');
+      cargoTrigger?.click();
+      return;
+    }
     checkpoint();
     updateTelemetry(performance.now());
   });
@@ -499,8 +510,12 @@ function start(): void {
     if (settings.cameraShake) scene.addShake(0.14);
     const count = supplies.repaired.size;
     if (count === RELAYS.length) {
-      pickupMessage = `${count}/${RELAYS.length} Röle Aktif · Savunma görevi açıldı`;
+      const defenseReward = claimDefenseReward(supplies);
+      pickupMessage = defenseReward
+        ? 'Savunma görevi tamamlandı · Ödül alındı'
+        : `${count}/${RELAYS.length} Röle Aktif · Savunma görevi açıldı`;
       showToast(pickupMessage, 'teal', 3800);
+      if (defenseReward) audio.play('quest');
       triggerRadio('all-relays-fixed');
     } else {
       pickupMessage = `${count}/${RELAYS.length} Röle Aktif · Yeni hedef güncellendi`;
@@ -597,18 +612,23 @@ function start(): void {
   radar.button.addEventListener('click', repair);
   radar.siteButton.addEventListener('click', interactSite);
   window.addEventListener('keydown', event => {
-    if (!maintenance.open && !cargoUi.open && !menu.open && !recovery.open && !terminalUi.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (!document.querySelector('dialog[open]') && !menu.open && !portraitBlocked && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       if (!repair()) interactSite();
     }
   });
   let lastTime = performance.now();
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', event => {
     checkpoint();
-    audio.dispose();
+    if (event.persisted) {
+      audio.setSuspended(true);
+    } else {
+      audio.dispose();
+      scene.dispose();
+    }
   });
   document.addEventListener('visibilitychange', () => {
     lastTime = performance.now();
-    audio.setSuspended(document.hidden || menu.open || portraitBlocked);
+    audio.setSuspended(document.hidden || portraitBlocked);
     if (document.hidden) checkpoint();
   });
   window.addEventListener('resize', syncOrientation);
@@ -638,12 +658,14 @@ function start(): void {
     radioUi.tick(delta, paused || menu.open);
     if (paused) {
       tutorialTip.hidden = true;
-      audio.setSuspended(true);
+      audio.setSuspended(portraitBlocked || document.hidden);
+      audio.setAmbiencePaused(true);
       requestAnimationFrame(frame);
       return;
     }
     tutorialTip.hidden = menu.open || tutorialDone;
-    audio.setSuspended(menu.open);
+    audio.setSuspended(false);
+    audio.setAmbiencePaused(menu.open);
     if (!menu.open) {
       accumulator += delta;
       controls.sample(drive);
@@ -711,10 +733,11 @@ function start(): void {
             }
             hitFlashAlpha = 0.85;
             if (settings.cameraShake) scene.addShake(0.24);
+            saveNeeded = true;
           } else if (ev.type === 'hit' && !ev.isPlayer) {
             if (ev.hitKind === 'shield') audio.play('hit_shield');
             else if (ev.hitKind === 'crit') audio.play('hit_crit');
-            else audio.play('hit_enemy');
+            else if (ev.hitKind !== 'world') audio.play('hit_enemy');
           }
           else if (ev.type === 'phase') {
             lastBossPhase = ev.phase ?? lastBossPhase;
@@ -726,7 +749,7 @@ function start(): void {
           } else if (ev.type === 'destroyed') {
             audio.play('explosion');
             if (settings.cameraShake) scene.addShake(ev.kind === 'boss' ? 0.42 : 0.18);
-            const label = ev.kind === 'guardian' ? 'Muhafız' : 'Gözcü';
+            const label = ev.kind === 'boss' ? 'Final Muhafızı' : ev.kind === 'guardian' ? 'Muhafız' : 'Gözcü';
             const lootText = ev.loot.length
               ? ' · +' + ev.loot.map(k => RESOURCE_NAMES[k]).join(', ')
               : ' · Envanter dolu';
@@ -737,8 +760,6 @@ function start(): void {
               pickupMessage = 'Savunma görevi tamamlandı · Ödül alındı';
               pickupUntil = now + 3800;
             }
-            saveNeeded = true;
-          } else if (ev.type === 'hit' && ev.isPlayer) {
             saveNeeded = true;
           }
         }
@@ -791,7 +812,7 @@ function start(): void {
         if (teleNow && !prevBossTelegraph) audio.play('telegraph');
         prevBossTelegraph = teleNow;
       }
-      const energyStranded = isEnergyStranded(supplies, tick, activeChargeSource);
+      const energyStranded = isEnergyStranded(supplies, tick, activeChargeSource, rover, seed, inCombat);
       if ((supplies.durability <= 0 || energyStranded) && !recovery.open) {
         controls.clear();
         checkpoint();
@@ -829,6 +850,7 @@ function start(): void {
     bumpAmount = Math.max(0, bumpAmount - delta * 2.5);
 
     if (now - telemetryAt >= 80) {
+      if (radioQueue.size > 0) drainRadio();
       evaluateAchievements(supplies);
       if (supplies.achievements.size > knownAchievements) {
         knownAchievements = supplies.achievements.size;

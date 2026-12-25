@@ -116,8 +116,30 @@ export function dawnTick(): number {
   return Math.round(ENERGY_CONFIG.dawnHour * (DAY_TICKS / 24));
 }
 
-export function isEnergyStranded(state: SupplyState, tick: number, chargeSource: ChargeSource): boolean {
-  return state.energy <= 0 && !solarPower(tick) && chargeSource === 'none';
+export function isEnergyStranded(
+  state: SupplyState,
+  tick: number,
+  chargeSource: ChargeSource,
+  pose?: Pose,
+  seed?: number,
+  inCombat = false,
+): boolean {
+  if (state.energy > 0 || solarPower(tick) || chargeSource !== 'none') return false;
+  if (pose && seed !== undefined) {
+    const station = structuresForSeed(seed).find(s => s.kind === 'station');
+    if (station && Math.hypot(station.x - pose.x, station.z - pose.z) <= ENERGY_CONFIG.stationChargeRange) {
+      return false;
+    }
+    if (!inCombat) {
+      for (const relay of RELAYS) {
+        if (!state.repaired.has(relay.id)) continue;
+        if (Math.hypot(relay.x - pose.x, relay.z - pose.z) <= ENERGY_CONFIG.relayChargeRange) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
 }
 
 export function estimateChargeRate(source: ChargeSource, solarMultiplier = 1): number {

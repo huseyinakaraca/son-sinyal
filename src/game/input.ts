@@ -34,10 +34,8 @@ export class Controls {
     window.addEventListener('keydown', (event) => {
       const action = KEY_ACTIONS.get(event.code);
       if (!action || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (action === 'fire') {
-        const target = event.target as HTMLElement | null;
-        if (document.querySelector('dialog[open]') || target?.closest('#menu') || target?.tagName === 'BUTTON' || target?.tagName === 'INPUT') return;
-      }
+      const target = event.target as HTMLElement | null;
+      if (document.querySelector('dialog[open]') || target?.closest('#menu') || target?.tagName === 'BUTTON' || target?.tagName === 'INPUT') return;
       event.preventDefault();
       this.held.set(event.code, action);
     });

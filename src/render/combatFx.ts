@@ -36,6 +36,7 @@ interface DebrisParticle {
   scale: number;
   life: number;
   maxLife: number;
+  color: Color;
 }
 
 interface FlashParticle {
@@ -129,7 +130,7 @@ export class CombatFx {
 
     this.debris = Array.from({ length: MAX_DEBRIS }, () => ({
       active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
-      rx: 0, ry: 0, rz: 0, vrx: 0, vry: 0, scale: 1, life: 0, maxLife: 1,
+      rx: 0, ry: 0, rz: 0, vrx: 0, vry: 0, scale: 1, life: 0, maxLife: 1, color: new Color(),
     }));
     this.flashes = Array.from({ length: MAX_FLASHES }, () => ({
       active: false, x: 0, y: 0, z: 0, scaleStart: 0.3, scaleEnd: 1, life: 0, maxLife: 0.2, color: new Color(),
@@ -198,9 +199,8 @@ export class CombatFx {
       d.scale = (0.55 + this.rand() * 1.1) * (power > 1.1 ? 1.25 : 0.75);
       d.life = 0.75 + this.rand() * 0.9;
       d.maxLife = d.life;
-      this.debrisMesh.setColorAt(idx, DEBRIS_COLORS[i % DEBRIS_COLORS.length]);
+      d.color.copy(DEBRIS_COLORS[i % DEBRIS_COLORS.length]);
     }
-    if (this.debrisMesh.instanceColor) this.debrisMesh.instanceColor.needsUpdate = true;
   }
 
   spawnPickupBurst(x: number, y: number, z: number, kind: number): void {
@@ -368,12 +368,15 @@ export class CombatFx {
       this.dummy.rotation.set(d.rx, d.ry, d.rz);
       this.dummy.scale.setScalar(shrink);
       this.dummy.updateMatrix();
-      this.debrisMesh.setMatrixAt(debrisCount++, this.dummy.matrix);
+      this.debrisMesh.setMatrixAt(debrisCount, this.dummy.matrix);
+      this.debrisMesh.setColorAt(debrisCount, d.color);
+      debrisCount++;
     }
     this.debrisMesh.count = debrisCount;
     this.debrisMesh.visible = debrisCount > 0;
     if (debrisCount > 0 || this.prevDebris > 0) {
       this.debrisMesh.instanceMatrix.needsUpdate = true;
+      if (this.debrisMesh.instanceColor) this.debrisMesh.instanceColor.needsUpdate = true;
     }
     this.prevDebris = debrisCount;
 

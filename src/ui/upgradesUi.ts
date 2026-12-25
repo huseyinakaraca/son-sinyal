@@ -59,7 +59,7 @@ export function setupUpgradesUi(
   const listEl = document.querySelector<HTMLElement>('#upgrades-list')!;
   const msgEl = document.querySelector<HTMLElement>('#upgrades-message')!;
 
-  function render(): void {
+  function render(feedback?: string): void {
     const atStation = canPurchase();
     cargoEl.innerHTML = state.cargo
       .map((n, i) => `<span class="cargo-chip">${RESOURCE_ICONS[i]} <b>${n}</b> ${RESOURCE_NAMES[i]}</span>`)
@@ -83,6 +83,7 @@ export function setupUpgradesUi(
       }
     } else {
       msgEl.classList.remove('warning');
+      if (feedback) msgEl.textContent = feedback;
     }
     listEl.innerHTML = '';
 
@@ -119,7 +120,7 @@ export function setupUpgradesUi(
         msgEl.textContent = err || `${track.name} geliştirildi.`;
         if (!err) {
           onChanged();
-          render();
+          render(`${track.name} geliştirildi.`);
         }
       });
       trackGrid.append(btn);
@@ -166,7 +167,7 @@ export function setupUpgradesUi(
         msgEl.textContent = err || `${mod.name} kuruldu.`;
         if (!err) {
           onChanged();
-          render();
+          render(`${mod.name} kuruldu.`);
         }
       });
       modGrid.append(btn);

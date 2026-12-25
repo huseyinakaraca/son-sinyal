@@ -78,7 +78,7 @@ export class ResourceModels {
   constructor(private readonly seed: number) {
     this.meshes = buildResourceModels().map(({ geometry }, kind) => {
       const mat = kind === 1 ? this.crystalMaterial : this.solidMaterial;
-      const mesh = new InstancedMesh(geometry, mat, 12);
+      const mesh = new InstancedMesh(geometry, mat, 27);
       mesh.count = 0;
       mesh.castShadow = true;
       mesh.receiveShadow = true;

@@ -184,10 +184,10 @@ export function setupWorldMap(
       ctx.fill();
     }
 
-    // Structures (discovered shown vividly; service station & signal center always visible).
+    // Structures (discovered shown vividly; service station always visible, signal center revealed after kuzey sync).
     for (const site of structuresForSeed(seed)) {
       const [x, y] = worldToCanvas(site.x, site.z);
-      const known = supplies.discoveredSites.has(site.id) || site.kind === 'station' || site.kind === 'signalCenter';
+      const known = supplies.discoveredSites.has(site.id) || site.kind === 'station' || (site.kind === 'signalCenter' && supplies.kuzeySynced);
       if (site.kind === 'station') {
         ctx.strokeStyle = 'rgba(102, 255, 218, 0.45)';
         ctx.lineWidth = 1.2;

@@ -32,6 +32,7 @@ export class AudioManager {
   private windGain: GainNode | null = null;
   private unlocked = false;
   private suspended = false;
+  private ambiencePaused = false;
   private activeVoices = 0;
   private readonly lastTriggerMs = new Map<AudioCategory, number>();
 
@@ -58,6 +59,7 @@ export class AudioManager {
 
   effectiveGain(category: AudioCategory): number {
     if (this.settings.muted || this.suspended) return 0;
+    if (AUDIO_BUS[category] === 'ambience' && this.ambiencePaused) return 0;
     const bus = AUDIO_BUS[category] === 'ambience' ? this.settings.ambience : this.settings.sfx;
     return this.settings.master * bus;
   }
@@ -67,7 +69,13 @@ export class AudioManager {
     const now = this.ctx.currentTime;
     this.masterGain.gain.setTargetAtTime(this.settings.muted || this.suspended ? 0 : this.settings.master, now, 0.04);
     this.sfxGain.gain.setTargetAtTime(this.settings.sfx, now, 0.04);
-    this.ambienceGain.gain.setTargetAtTime(this.settings.ambience, now, 0.06);
+    this.ambienceGain.gain.setTargetAtTime(this.ambiencePaused ? 0 : this.settings.ambience, now, 0.06);
+  }
+
+  setAmbiencePaused(paused: boolean): void {
+    if (this.ambiencePaused === paused) return;
+    this.ambiencePaused = paused;
+    this.applyGains();
   }
 
   unlock(): void {
@@ -95,7 +103,9 @@ export class AudioManager {
       this.ambienceGain.connect(this.masterGain);
       this.masterGain.connect(this.compressor);
       this.compressor.connect(this.ctx.destination);
-      this.applyGains();
+      this.masterGain.gain.value = this.settings.muted || this.suspended ? 0 : this.settings.master;
+      this.sfxGain.gain.value = this.settings.sfx;
+      this.ambienceGain.gain.value = this.ambiencePaused ? 0 : this.settings.ambience;
 
       // Shared 2s white noise buffer reused by surface, wind, explosions, and transients.
       const len = this.ctx.sampleRate * 2;
@@ -149,13 +159,15 @@ export class AudioManager {
       this.windFilter.frequency.value = 260;
       this.windFilter.Q.value = 0.8;
       this.windGain = this.ctx.createGain();
-      this.windGain.gain.value = 0.04;
+      this.windGain.gain.value = this.settings.muted || this.suspended || this.ambiencePaused ? 0 : 0.04;
       this.windSrc.connect(this.windFilter);
       this.windFilter.connect(this.windGain);
       this.windGain.connect(this.ambienceGain);
       this.windSrc.start();
 
-      if (!this.suspended && this.ctx.state === 'suspended') {
+      if (this.suspended && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      } else if (!this.suspended && this.ctx.state === 'suspended') {
         void this.ctx.resume().catch(() => {});
       }
     } catch {
@@ -256,7 +268,7 @@ export class AudioManager {
   }
 
   canTriggerVoice(category: AudioCategory, nowMs = Date.now()): boolean {
-    if (!this.ctx || !this.sfxGain) return false;
+    if (!this.ctx || !this.sfxGain || this.ctx.state !== 'running') return false;
     if (this.effectiveGain(category) <= 0.001) return false;
     if (this.isOnCooldown(category, nowMs)) return false;
     return this.activeVoices < MAX_CONCURRENT_VOICES;

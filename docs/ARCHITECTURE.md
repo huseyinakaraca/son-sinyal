@@ -1,4 +1,4 @@
-# SON SİNYAL — Mimari Rehberi (`v0.18.1`)
+# SON SİNYAL — Mimari Rehberi (`v0.19.0`)
 
 Bu belge, SON SİNYAL kod tabanının katmanlı yapısını, bağımlılık yönlerini ve temel teknik kararlarını özetler.
 
@@ -78,7 +78,7 @@ son-sinyal/
 └── tests/
     ├── unit/                      # Saf modül ve birim testleri (20 dosya)
     ├── integration/               # Çoklu sistem ve tam akış testleri (2 dosya)
-    └── regression/                # Sürüm kalite ve hata önleme testleri (11 dosya)
+    └── regression/                # Sürüm kalite ve hata önleme testleri (13 dosya)
 ```
 
 ## Bağımlılık Yönü (Döngüsüz)

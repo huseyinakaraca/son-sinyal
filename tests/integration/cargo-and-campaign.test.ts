@@ -115,7 +115,9 @@ describe('v0.17.0 cargo management', () => {
 
     expect(storySteps(state).every(s => s.done)).toBe(true);
     expect(claimSideQuestReward(state, 'salvager')).toBeDefined();
+    discardResource(state, 2, 7);
     expect(claimSideQuestReward(state, 'hunter')).toBeDefined();
+    discardResource(state, 0, 7);
     expect(claimSideQuestReward(state, 'engineer')).toBeDefined();
     expect(claimSideQuestReward(state, 'salvager')).toBeUndefined();
     expect(claimSideQuestReward(state, 'hunter')).toBeUndefined();

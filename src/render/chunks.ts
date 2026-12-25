@@ -291,13 +291,17 @@ export class TerrainChunks {
   private readonly pebble = new Object3D();
   private readonly tint = new Color();
   private readonly gravelBlend = new Color();
+  private readonly terrainMaterial: MeshStandardMaterial;
+  private readonly shapes: BufferGeometry[];
   private gravelX = Infinity;
   private gravelZ = Infinity;
 
   constructor(scene: Group, private readonly seed: number, private readonly radius: number, anisotropy = 1) {
     const index = terrainIndices();
     const terrainMaterial = sandMaterial(seed, this.roverPose, anisotropy);
+    this.terrainMaterial = terrainMaterial;
     const shapes = buildRockShapes();
+    this.shapes = shapes;
     const rockMaterial = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
     const chip = new Parts();
     chip.loft([0xbfa59b, 0xffebcf], [
@@ -392,5 +396,11 @@ export class TerrainChunks {
       chunk.moveTo(chunkX, chunkZ, this.seed);
       this.active.set(key, chunk);
     }
+  }
+
+  dispose(): void {
+    for (const shape of this.shapes) shape.dispose();
+    this.terrainMaterial.map?.dispose();
+    this.terrainMaterial.dispose();
   }
 }

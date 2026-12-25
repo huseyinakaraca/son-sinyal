@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../world/terrain';
+import { CHUNK_SIZE, DEFAULT_SEED, WORLD_LIMIT, chunkCoordinate, coordinateRandom } from '../world/terrain';
 import { RELAYS, rocksInChunk } from '../world/obstacles';
 import { isNearStructure } from '../world/structures';
 import { biomeAt } from '../world/biomes';
@@ -61,10 +61,33 @@ export interface Resource {
   z: number;
 }
 
-export function createSupplies(energy = FULL, durability = FULL, collected: Iterable<number> = [], repaired: Iterable<string> = [], discovered = false): SupplyState {
+export function resourceKindForId(id: number, seed = DEFAULT_SEED): number {
+  const slot = id % RESOURCE_NAMES.length;
+  const chunkIndex = Math.floor(id / RESOURCE_NAMES.length);
+  const cx = (chunkIndex % CHUNK_COLUMNS) - WORLD_CHUNKS;
+  const cz = Math.floor(chunkIndex / CHUNK_COLUMNS) - WORLD_CHUNKS;
+  if (Math.abs(cx) > 16 || Math.abs(cz) > 16 || (cx === 0 && cz === -1)) return slot;
+  const b = biomeAt((cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, seed);
+  if (b === 'kristal' && slot === 0) return 1;
+  if (b === 'kara' && slot === 1) return 0;
+  if (b === 'kuzey' && slot === 0) return 2;
+  return slot;
+}
+
+export function createSupplies(
+  energy = FULL,
+  durability = FULL,
+  collected: Iterable<number> = [],
+  repaired: Iterable<string> = [],
+  discovered = false,
+  seed = DEFAULT_SEED,
+  earned: readonly number[] = [0, 0, 0],
+): SupplyState {
   const cargo = RESOURCE_NAMES.map(() => 0);
   const ids = new Set(collected);
-  for (const id of ids) cargo[id % RESOURCE_NAMES.length]++;
+  for (const id of ids) cargo[resourceKindForId(id, seed)]++;
+  const initialEarned = [earned[0] ?? 0, earned[1] ?? 0, earned[2] ?? 0];
+  for (let kind = 0; kind < RESOURCE_NAMES.length; kind++) cargo[kind] += initialEarned[kind];
   const restored = new Set<string>();
   for (const id of repaired) {
     if (!RELAYS.some(relay => relay.id === id) || restored.has(id) || !cargo[0] || !cargo[2]) continue;
@@ -73,7 +96,7 @@ export function createSupplies(energy = FULL, durability = FULL, collected: Iter
     cargo[2]--;
   }
   return { energy, durability, collected: ids, cargo, repaired: restored, discovered: discovered || restored.size > 0,
-    upgraded: false, spent: [0, 0, 0], earned: [0, 0, 0], defeated: new Set(), defenseRewarded: false,
+    upgraded: false, spent: [0, 0, 0], earned: initialEarned, defeated: new Set(), defenseRewarded: false,
     discoveredSites: new Set(), terminalRead: false, wreckSalvaged: false, mineHarvested: false, explorationRewarded: false,
     upgrades: defaultUpgrades(), modules: defaultModules(),
     kristalSolved: false, karaCoreFound: false, kuzeySynced: false, signalSent: false,
@@ -163,8 +186,8 @@ export function purchaseModule(state: SupplyState, key: ModuleKey): string {
 }
 
 export const SERVICES = [
-  { name: 'Zırh +%25', cost: [2, 0, 0] },
-  { name: `Enerji +%${ENERGY_CONFIG.crystalGain}`, cost: [0, 1, 0] },
+  { name: 'Zırh +25', cost: [2, 0, 0] },
+  { name: `Enerji +${ENERGY_CONFIG.crystalGain}`, cost: [0, 1, 0] },
   { name: 'Kargo 18 → 24', cost: [4, 0, 2] },
 ] as const;
 
@@ -198,11 +221,11 @@ export function cargoSize(state: SupplyState): number {
 }
 
 // A full v0.2 hold can contain only crystals. Return one surplus item to its site.
-export function makeRoom(state: SupplyState, sites: readonly Resource[], pose: Pose): number | undefined {
+export function makeRoom(state: SupplyState, sites: readonly Resource[], pose: Pose, seed = DEFAULT_SEED): number | undefined {
   if (cargoSize(state) < cargoCapacity(state) || (state.cargo[0] && state.cargo[2])) return;
   const kind = state.cargo[1] ? 1 : state.cargo[0] ? 0 : 2;
   for (const id of state.collected) {
-    if (id % RESOURCE_NAMES.length !== kind) continue;
+    if (resourceKindForId(id, seed) !== kind) continue;
     if (sites.some(site => site.id === id && Math.hypot(site.x - pose.x, site.z - pose.z) <= 2.4)) continue;
     state.collected.delete(id);
     state.cargo[kind]--;
@@ -211,8 +234,9 @@ export function makeRoom(state: SupplyState, sites: readonly Resource[], pose: P
 }
 
 export function drivePower(state: SupplyState, drive: DriveInput, output: DriveInput): void {
-  const available = Math.min(1, state.energy / 4);
-  const motor = 0.3 + 0.7 * state.durability / FULL;
+  const available = Math.min(1, Math.max(0, state.energy / 4));
+  const durabilityRatio = Math.min(1, Math.max(0, state.durability / maxDurabilityFor(state.upgrades)));
+  const motor = 0.3 + 0.7 * durabilityRatio;
   output.throttle = drive.throttle * available * motor;
   output.steer = drive.steer;
 }
@@ -294,15 +318,8 @@ export class ResourceField {
         if (RELAYS.some(base => Math.abs(x - base.x) < base.halfWidth + 1 &&
             Math.abs(z - base.z) < base.halfDepth + 1)) continue;
         if (isNearStructure(x, z, this.seed, 0.5)) continue;
-        // Bias outer biome resource veins so exploring rewards specific upgrades.
-        let depositKind = kind;
-        if (!(cx === 0 && cz === -1)) {
-          const b = biomeAt(x, z, this.seed);
-          if (b === 'kristal' && kind === 0) depositKind = 1;
-          else if (b === 'kara' && kind === 1) depositKind = 0;
-          else if (b === 'kuzey' && kind === 0) depositKind = 2;
-        }
-        sites.push({ x, z, id: firstId + kind, kind: depositKind });
+        const id = firstId + kind;
+        sites.push({ x, z, id, kind: resourceKindForId(id, this.seed) });
         break;
       }
     }

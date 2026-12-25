@@ -6,6 +6,7 @@ import {
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
 } from 'three';
@@ -130,7 +131,7 @@ export class RoadsideProps {
 
   constructor(private readonly seed: number) {
     const chunks = (PROP_RADIUS * 2 + 1) ** 2;
-    const mat = new Parts().mesh().material;
+    const mat = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72, metalness: 0.13 });
     this.signPosts = new InstancedMesh(buildSignPostGeometry(), mat, chunks * SIGNS_PER_CHUNK);
     this.wreckage = new InstancedMesh(buildWreckageGeometry(), mat, chunks * DEBRIS_PER_CHUNK);
     this.crystals = new InstancedMesh(buildCrystalClusterGeometry(), mat, chunks * BIOME_PROPS_PER_CHUNK);
@@ -320,5 +321,11 @@ export class RoadsideProps {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+  }
+
+  dispose(): void {
+    for (const tex of this.signTextures) tex.dispose();
+    this.panelGeo.dispose();
+    this.crateLedMat.dispose();
   }
 }

@@ -72,13 +72,15 @@ export function setupMissionsUi(
       `;
       btn.addEventListener('click', () => {
         const reward = claimSideQuestReward(state, quest.id);
-        msg.textContent = reward ? `${quest.title} ödülü envantere eklendi.` : '';
         if (reward) {
+          msg.textContent = `${quest.title} ödülü envantere eklendi.`;
           btn.classList.remove('flash-ok');
           void btn.offsetWidth;
           btn.classList.add('flash-ok');
           onChanged();
           render();
+        } else if (quest.ready && !quest.claimed) {
+          msg.textContent = 'Envanter dolu · Önce kargoda yer aç.';
         }
       });
       body.append(btn);

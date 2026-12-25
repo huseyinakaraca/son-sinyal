@@ -3,7 +3,7 @@ import { CRATE_INTERACT_RANGE, nearestUnopenedCrate } from '../world/crates';
 import { LORE_LOGS, structuresForSeed, type Structure, type StructureKind } from '../world/structures';
 import { DEFENSE_MISSION, ENEMY_SPAWNS } from './combatConfig';
 import type { Pose } from './drive';
-import { grantResource, type SupplyState } from './supplies';
+import { cargoCapacity, cargoSize, grantResource, type SupplyState } from './supplies';
 
 export const REPAIR_RANGE = 9;
 export const DISCOVERY_RANGE = 25;
@@ -143,6 +143,7 @@ export function completeExplorationMission(pose: Pose, state: SupplyState, seed:
   if (!state.terminalRead || !state.wreckSalvaged || !state.mineHarvested) return;
   const station = structuresForSeed(seed).find(s => s.id === 'servis-1');
   if (!station || Math.hypot(station.x - pose.x, station.z - pose.z) > station.interactRange) return;
+  if (cargoSize(state) >= cargoCapacity(state)) return;
   state.discoveredSites.add(station.id);
   state.explorationRewarded = true;
   return EXPLORATION_REWARD.map((amount, kind) => grantResource(state, kind, amount));

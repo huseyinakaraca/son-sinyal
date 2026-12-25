@@ -15,10 +15,10 @@ Enerji sürüş ve donanım kullanımını, dayanıklılık çarpışma ve drone
 
 | Bölge | Arazi ve koşullar | Keşif odağı |
 | --- | --- | --- |
-| Kızıl Düzlük | Açık kum tepeleri ve kaya kümeleri | İlk kule ve sürüş öğrenimi |
-| Tuz Havzası | Açık renkli tuz tabakaları ve sığ çukurlar | Uzak sinyaller ve enerji hücreleri |
-| Bazalt Geçidi | Dar geçitler, koyu sırtlar ve sert eğimler | Hurda ve drone devriyeleri |
-| Sessiz Sırt | Rüzgârlı yüksek arazi ve seyrek sığınaklar | Ana iletişim vericisi |
+| Kızıl Düzlük | Açık kum tepeleri, kaya kemerleri ve iletişim kuleleri | İlk kule, güvenli üs ve sürüş öğrenimi |
+| Kristal Havzası | Mor-turkuaz kristal koruları ve EM anomali pilonları | Enerji aktarımı ve kristal kaynakları |
+| Kara Vadi | Altıgen bazalt sütunları, kül zemini ve lav çatlakları | Çekirdek sahası ve yüksek değerde hurda |
+| Donmuş Kuzey | Buzul duvarları, kaygan kar/buz ve soğuk tüketimi | Kuzey veri istasyonu ve elektronik parçalar |
 
 Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasında sürerek geçer. Renk, arazi biçimi ve hava koşulları, bölge geçişlerini okunabilir kılar.
 
@@ -71,5 +71,6 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.18.0 | Yayın adayı optimizasyonları + çevre kalitesi & çarpışma cilası: boş `CombatFx` havuz gizleme/upload kapısı, görünmeyen yapı ışık atlama, `resources.setNight`/`syncStructureStates` önbelleği, `scene.dispose()` temizliği, `Radar` önbelleği, tek kaynak `src/world/landmarks.ts` (kemer sütunları geçilemez / açıklık geçilebilir, dev kristal, EM pilonu, bazalt, buzul + biyom oluşumu collider'ları), 12 biyoma özgü kaya geometrisi, katmanlı arazi/ufuk çizgisi, yüksek hız alt adım (anti-tunneling) çarpışma ve genişletilmiş eski kayıt kurtarma |
 | v0.18.1 | Proje mimarisi ve depo temizliği: `src/{audio,ui,styles}`, `tests/{unit,integration,regression}`, ölü kod ve kullanılmayan eski görsel temizliği, `docs/ARCHITECTURE.md` ve güncellenen `AGENTS.md`/`README.md` |
 | v0.18.2 | Terminal etkileşim cilası: okuma ilerlemesi (`0/8` → `7/8` → gizli düğme ve `Tüm kayıtlar arşivlendi · 8/8`), `readLogs` kalıcı kayıt + eski kayıt göçü, mükerrersiz `Arşiv · Hikâye Kayıtları (X/8)` listesi ve dokunmatik cihazlarda klavye kısayolu (`E`/`M`/`J`/`Space`) temizliği |
+| v0.19.0 | Bağımsız son inceleme ve yayın hazırlığı: dış biyom kaynak kayıt/harcama P0 düzeltmesi, `earned` kaynaklarla onarılan rölelerin korunması, savunma/keşif kilitlenmesi düzeltmesi, zırh hız taşması düzeltmesi, dolu kargo ödül koruması, şarj menzilinde zorla kurtarma koruması, menü/modal ses ayrımı (`setAmbiencePaused`), `Ayarlar` ipucu CSS, dikey `#rotate-overlay` `inert` düzeltmesi, `CombatFx` enkaz rengi, `ResourceModels` kapasite (27), bazalt lav materyal izolasyonu, `Radar` ölçek eşitleme, tam GPU/BFCache temizliği ve yatay mobil düzen cilası |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.
