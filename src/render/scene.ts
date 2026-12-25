@@ -27,7 +27,7 @@ import { ResourceModels } from './resources';
 import type { Resource, SupplyState } from '../game/supplies';
 import { horizon, makeSky } from './sky';
 import { sunAngle } from '../game/clock';
-import type { Quality } from '../game/settings';
+import { resolveQualityProfile, type Quality } from '../game/settings';
 import { maxDurabilityFor, type InstalledModules } from '../game/upgrades';
 
 const nightHaze = new Color(0x394669);
@@ -98,11 +98,11 @@ export class GameScene {
     const compact = matchMedia('(any-pointer: coarse)').matches;
     this.compact = compact;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.rover = new RoverModel(compact);
+    this.rover = new RoverModel(false);
     this.resources = new ResourceModels(seed);
     this.scene.add(this.resources.group);
     this.sky = makeSky(seed);
-    this.renderer = new WebGLRenderer({ antialias: !compact, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
@@ -110,15 +110,15 @@ export class GameScene {
     this.canvas.setAttribute('aria-label', 'Üç boyutlu Kızıl Düzlük arazisi');
     mount.append(this.canvas);
 
-    this.baseFogNear = compact ? 85 : 69;
-    this.baseFogFar = compact ? 128 : 190;
+    this.baseFogNear = 72;
+    this.baseFogFar = 168;
     this.scene.fog = new Fog(horizon, this.baseFogNear, this.baseFogFar);
-    this.weatherFx = new WeatherFx(compact ? 120 : 240);
+    this.weatherFx = new WeatherFx(compact ? 140 : 240);
     this.scene.add(this.weatherFx.points);
     this.fill.position.set(0.66, 0.42, 0.82);
     this.scene.add(this.ambient, this.fill, this.sun, this.sun.target);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(compact ? 512 : 1024, compact ? 512 : 1024);
+    this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.camera.left = -12;
     this.sun.shadow.camera.right = 12;
     this.sun.shadow.camera.top = 12;
@@ -155,7 +155,8 @@ export class GameScene {
       droneGroups.push(model.group);
     });
     this.scene.add(terrain, this.sky, this.rover.group, ...this.relays, ...this.structures, ...this.landmarks, this.props.group, ...droneGroups, this.combatFx.group, this.dust.points);
-    this.chunks = new TerrainChunks(terrain, seed, compact ? 2 : 3);
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.chunks = new TerrainChunks(terrain, seed, 3, maxAniso);
     const resize = () => {
       const width = Math.max(mount.clientWidth, 1);
       const height = Math.max(mount.clientHeight, 1);
@@ -182,9 +183,23 @@ export class GameScene {
   }
 
   setQuality(quality: Quality): void {
-    this.lowQuality = quality === 'low';
-    this.renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio, this.compact ? 1.35 : 1.65));
-    this.sun.castShadow = quality === 'high';
+    const profile = resolveQualityProfile(quality, window.devicePixelRatio || 1, this.compact);
+    this.lowQuality = profile.lowParticles;
+    this.renderer.setPixelRatio(profile.pixelRatio);
+    this.sun.castShadow = profile.shadows;
+    if (this.sun.shadow.mapSize.x !== profile.shadowMapSize || this.sun.shadow.mapSize.y !== profile.shadowMapSize) {
+      this.sun.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+      if (this.sun.shadow.map) {
+        this.sun.shadow.map.dispose();
+        this.sun.shadow.map = null;
+      }
+    }
+    this.baseFogNear = profile.fogNear;
+    this.baseFogFar = profile.fogFar;
+    if (this.scene.fog instanceof Fog) {
+      this.scene.fog.near = profile.fogNear;
+      this.scene.fog.far = profile.fogFar;
+    }
     this.refit();
   }
 

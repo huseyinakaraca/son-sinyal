@@ -1,9 +1,9 @@
-import { radioDurationMs, type RadioBroadcast } from './game/radio';
+import { getRadioText, radioDurationMs, type RadioBroadcast } from './game/radio';
 import type { RadioMode } from './game/settings';
 
 export interface RadioUiController {
   readonly active: boolean;
-  show(item: RadioBroadcast, mode: RadioMode, onDone?: () => void): void;
+  show(item: RadioBroadcast, mode: RadioMode, onDone?: () => void, isTouch?: boolean): void;
   tick(dtSeconds: number, paused: boolean): void;
   dismiss(): void;
 }
@@ -31,12 +31,13 @@ export function setupRadioUi(): RadioUiController {
     cb?.();
   }
 
-  function show(item: RadioBroadcast, mode: RadioMode, onDone?: () => void): void {
+  function show(item: RadioBroadcast, mode: RadioMode, onDone?: () => void, isTouch = false): void {
+    const text = getRadioText(item, isTouch);
     onDoneCb = onDone;
     active = true;
     senderEl.textContent = item.sender;
-    textEl.textContent = item.text;
-    totalMs = radioDurationMs(item.text, mode);
+    textEl.textContent = text;
+    totalMs = radioDurationMs(text, mode);
     manualMode = !Number.isFinite(totalMs);
     remainingMs = totalMs;
     banner.classList.toggle('manual-hold', manualMode);

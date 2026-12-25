@@ -31,9 +31,11 @@ function sandGrain(seed: number): DataTexture {
   return map;
 }
 
-export function sandMaterial(seed: number, rover: Vector4): MeshStandardMaterial {
+export function sandMaterial(seed: number, rover: Vector4, anisotropy = 1): MeshStandardMaterial {
+  const map = sandGrain(seed);
+  map.anisotropy = Math.max(1, anisotropy);
   const material = new MeshStandardMaterial({
-    vertexColors: true, flatShading: true, roughness: 1, map: sandGrain(seed),
+    vertexColors: true, flatShading: true, roughness: 1, map,
   });
   // Contact shading is evaluated on the surface itself, including on steep slopes.
   material.onBeforeCompile = shader => {

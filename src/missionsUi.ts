@@ -1,5 +1,5 @@
 import { RESOURCE_ICONS } from './icons';
-import { getRadioBroadcast } from './game/radio';
+import { getRadioBroadcast, getRadioText } from './game/radio';
 import { claimSideQuestReward, currentStoryStep, evaluateAchievements, sideQuests, storySteps } from './game/story';
 import { RESOURCE_NAMES, type SupplyState } from './game/supplies';
 import { LORE_LOGS } from './world/structures';
@@ -11,6 +11,7 @@ export function setupMissionsUi(
   onChanged: () => void,
   onPinObjective?: () => void,
   unreadRadio: Set<string> = new Set(),
+  isTouch = false,
 ): HTMLDialogElement {
   const dialog = document.querySelector<HTMLDialogElement>('#missions-dialog')!;
   const body = document.querySelector<HTMLElement>('#missions-body')!;
@@ -107,7 +108,7 @@ export function setupMissionsUi(
         const isNew = unreadRadio.has(id);
         const li = document.createElement('li');
         li.className = isNew ? 'radio-unread' : '';
-        li.innerHTML = `<span class="lore-num">${item.sender}${isNew ? ' <b class="new-badge">YENİ</b>' : ''}</span><p>${item.text}</p>`;
+        li.innerHTML = `<span class="lore-num">${item.sender}${isNew ? ' <b class="new-badge">YENİ</b>' : ''}</span><p>${getRadioText(item, isTouch)}</p>`;
         radioWrap.append(li);
       }
       unreadRadio.clear();

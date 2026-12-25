@@ -197,9 +197,9 @@ export class TerrainChunks {
   private gravelX = Infinity;
   private gravelZ = Infinity;
 
-  constructor(scene: Group, private readonly seed: number, private readonly radius: number) {
+  constructor(scene: Group, private readonly seed: number, private readonly radius: number, anisotropy = 1) {
     const index = terrainIndices();
-    const terrainMaterial = sandMaterial(seed, this.roverPose);
+    const terrainMaterial = sandMaterial(seed, this.roverPose, anisotropy);
     const shapes = Array.from({ length: 6 }, (_, i) => rockShape(i));
     const rockMaterial = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
     const chip = new Parts();

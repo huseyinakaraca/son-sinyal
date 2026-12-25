@@ -66,5 +66,6 @@ Bölgeler aynı dünya koordinat sistemini paylaşır. Oyuncu bölgeler arasınd
 | v0.15.0 | Dört biyom sakin ortam parçacıkları & toz/kar izi, hareketli EM pilonu/lav parlaması, rover fren/geri lambası, hasar dumanı, boss/final FX, sıkıştırıcılı/cooldown'lu katmanlı Web Audio ve UI geçiş cilası |
 | v0.16.0 | GitHub Pages alt dizin uyumluluğu (`VITE_BASE_PATH`), otomatik Actions dağıtım iş akışı (`.github/workflows/deploy.yml`), meta veriler, gerçek ekran görüntülü portföy `README.md` ve preview doğrulaması |
 | v0.17.0 | Kompakt kargo yönetimi: HUD kaynak ikonlarından açılan modal, miktar seçimi (`−`/`+`/`Tümü`), onaylı kalıcı kaynak atma, kayıt uyumluluğu ve regresyon testleri |
+| v0.17.1 | Gerçek mobil grafik ve arayüz düzeltmesi: donanım MSAA, 3 kademeli kalite profili (Düşük/Orta/Yüksek), yüksek piksel oranı & gölge/anizotropik filtreleme, cihaza duyarlı telsiz/ayar metinleri, üst bölgede kompakt telsiz, kesilmeyen enerji göstergesi ve cam dokunmatik düğmeler |
 
 v0.1'de prototip oyuncuya hareketi, araziyi ve kamerayı denetleme olanağı verir. Kule sahnede yön bulma referansıdır. Onarım, çatışma ve kaynak ekonomisi sonraki sürümlerde açılır.

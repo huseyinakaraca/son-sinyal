@@ -244,7 +244,7 @@
             <button id="menu-new" type="button"><span>Yeni Oyun</span><small>Baştan başla</small></button>
             <button id="menu-settings" type="button" aria-haspopup="dialog"><span>Ayarlar</span><small id="menu-quality-note"></small></button>
           </nav>
-          <p class="menu-foot"><span id="menu-version">v0.17.0</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
+          <p class="menu-foot"><span id="menu-version">v0.17.1</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
         </div>
 
         <dialog id="new-game-dialog" class="menu-dialog" aria-labelledby="new-game-title">
@@ -260,13 +260,14 @@
           <h2 id="settings-title">Ayarlar</h2>
           <fieldset class="quality-options">
             <legend>Grafik kalitesi</legend>
-            <label><input type="radio" name="quality" value="low"><span>Düşük<small>Gölgesiz · 1× çözünürlük · daha akıcı</small></span></label>
-            <label><input type="radio" name="quality" value="high"><span>Yüksek<small>Gerçek zamanlı gölgeler · keskin görüntü</small></span></label>
+            <label><input type="radio" name="quality" value="low"><span>Düşük<small>Gölgesiz · hafif çözünürlük · daha akıcı</small></span></label>
+            <label><input type="radio" name="quality" value="medium"><span>Orta<small>Dengeli gölge ve keskinlik</small></span></label>
+            <label><input type="radio" name="quality" value="high"><span>Yüksek<small>Keskin görüntü · yüksek çözünürlüklü gölgeler</small></span></label>
           </fieldset>
           <fieldset class="quality-options">
             <legend>Otomatik savunma</legend>
-            <label><input type="radio" name="autoDefense" value="on"><span>Açık<small>Taret saldırgan dronlara otomatik ateş eder (Space yine çalışır)</small></span></label>
-            <label><input type="radio" name="autoDefense" value="off"><span>Kapalı<small>Yalnızca Space veya Ateş düğmesiyle ateş edilir</small></span></label>
+            <label><input type="radio" name="autoDefense" value="on"><span>Açık<small><span class="kb-tip">Taret saldırgan dronlara otomatik ateş eder (Space yine çalışır)</span><span class="touch-tip">Taret saldırgan dronlara otomatik ateş eder (Ateş düğmesi de çalışır)</span></small></span></label>
+            <label><input type="radio" name="autoDefense" value="off"><span>Kapalı<small><span class="kb-tip">Yalnızca Space veya Ateş düğmesiyle ateş edilir</span><span class="touch-tip">Yalnızca Ateş düğmesine dokunularak ateş edilir</span></small></span></label>
           </fieldset>
           <fieldset class="quality-options audio-options">
             <legend>Ses ayarları</legend>
@@ -284,7 +285,7 @@
             <legend>Telsiz mesaj süresi</legend>
             <label><input type="radio" name="radioMode" value="normal"><span>Normal<small>Metin uzunluğuna göre 7–15 sn</small></span></label>
             <label><input type="radio" name="radioMode" value="long"><span>Uzun<small>Yaklaşık %45 daha uzun okuma süresi</small></span></label>
-            <label><input type="radio" name="radioMode" value="manual"><span>Manuel kapat<small>× veya R tuşuna basana kadar açık kalır</small></span></label>
+            <label><input type="radio" name="radioMode" value="manual"><span>Manuel kapat<small><span class="kb-tip">× veya R tuşuna basana kadar açık kalır</span><span class="touch-tip">× düğmesine dokunana kadar açık kalır</span></small></span></label>
           </fieldset>
           <fieldset class="quality-options">
             <legend>Kamera ve geri bildirim</legend>
@@ -296,7 +297,7 @@
 
       <div id="tutorial-tip" role="status" hidden>
         <span class="kb-tip">İpucu: <strong>WASD</strong> ile sür, <strong>E</strong> ile etkileş, <strong>M</strong> harita, <strong>U</strong> geliştir, <strong>J</strong> görevler.</span>
-        <span class="touch-tip">İpucu: Yön tuşlarıyla sür, <strong>Ateş</strong> ile vur, üst çubuktan panelleri aç.</span>
+        <span class="touch-tip">İpucu: Yön tuşlarıyla sür, <strong>Ateş</strong> ile vur, alt çubuktan panelleri aç.</span>
         <button id="tutorial-skip" type="button">Anladım</button>
       </div>
 

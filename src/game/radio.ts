@@ -5,6 +5,7 @@ export interface RadioBroadcast {
   sender: string;
   title: string;
   text: string;
+  touchText?: string;
   priority: number;
 }
 
@@ -21,6 +22,7 @@ export const RADIO_BROADCASTS: readonly RadioBroadcast[] = [
     sender: 'KIZIL RÖLE · YANKI',
     title: 'Zayıf Sinyal',
     text: '...çatırtı... enerji hattı kesik... metal ve elektronik parça ile E tuşuna basıp bağlantıyı kur...',
+    touchText: '...çatırtı... enerji hattı kesik... metal ve elektronik parça ile Onar düğmesine dokunup bağlantıyı kur...',
     priority: 2,
   },
   {
@@ -42,6 +44,7 @@ export const RADIO_BROADCASTS: readonly RadioBroadcast[] = [
     sender: 'SAVUNMA SENSÖRÜ',
     title: 'Dron Tehdidi',
     text: 'Eski güvenlik dronları herkesi düşman sayıyor. Otomatik savunma aktif; Space veya Ateş düğmesiyle destek ateşi açabilirsin.',
+    touchText: 'Eski güvenlik dronları herkesi düşman sayıyor. Otomatik savunma aktif; Ateş düğmesiyle destek ateşi açabilirsin.',
     priority: 2,
   },
   {
@@ -71,6 +74,10 @@ const BROADCAST_MAP = new Map<string, RadioBroadcast>(RADIO_BROADCASTS.map(b => 
 
 export function getRadioBroadcast(id: string): RadioBroadcast | undefined {
   return BROADCAST_MAP.get(id);
+}
+
+export function getRadioText(broadcast: RadioBroadcast, isTouch: boolean): string {
+  return isTouch && broadcast.touchText ? broadcast.touchText : broadcast.text;
 }
 
 export function radioDurationMs(text: string, mode: 'normal' | 'long' | 'manual' = 'normal'): number {

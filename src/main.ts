@@ -47,7 +47,8 @@ function start(): void {
   } catch {
     // Driving is also available when the browser blocks storage access.
   }
-  const settings = readSettings(storage);
+  const isTouch = typeof window.matchMedia === 'function' && window.matchMedia('(any-pointer: coarse)').matches;
+  const settings = readSettings(storage, isTouch);
   const audio = new AudioManager(settings.audio);
   window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
   window.addEventListener('keydown', () => audio.unlock(), { once: true });
@@ -65,7 +66,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.17.0');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.17.1');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -113,7 +114,7 @@ function start(): void {
     radioUi.show(item, settings.radioMode, () => {
       checkpoint();
       drainRadio();
-    });
+    }, isTouch);
   };
   const triggerRadio = (id: string) => {
     if (radioQueue.enqueue(id, supplies.seenRadio)) {
@@ -261,8 +262,8 @@ function start(): void {
     const solarMult = solarRateMultiplier(supplies.upgrades);
     const rate = estimateChargeRate(activeChargeSource, solarMult);
     const eta = estimateChargeSeconds(supplies.energy, maxE, activeChargeSource, solarMult);
-    const etaText = eta > 0 ? ` · ~${eta} sn` : '';
-    const rateText = rate > 0 ? ` (+${rate.toFixed(1).replace('.', ',')}/sn${etaText})` : '';
+    const etaText = eta > 0 ? ` · ${eta}s` : '';
+    const rateText = rate > 0 ? ` +${rate.toFixed(1).replace('.', ',')}/sn${etaText}` : '';
     if (activeChargeSource === 'station') powerMode.textContent = `Servis${rateText}`;
     else if (activeChargeSource === 'relay') powerMode.textContent = `Kule${rateText}`;
     else if (activeChargeSource === 'solar') powerMode.textContent = `Güneş${rateText}`;
@@ -386,6 +387,7 @@ function start(): void {
     },
     pinObjective,
     unreadRadio,
+    isTouch,
   );
   const worldMap = setupWorldMap(
     seed,

@@ -1,7 +1,7 @@
 import type { AudioSettings } from './game/audioConfig';
 import type { Quality, RadioMode, UiScale } from './game/settings';
 
-const LABELS: Record<Quality, string> = { low: 'Düşük', high: 'Yüksek' };
+const LABELS: Record<Quality, string> = { low: 'Düşük', medium: 'Orta', high: 'Yüksek' };
 
 export interface MenuHooks {
   hasSave(): boolean;

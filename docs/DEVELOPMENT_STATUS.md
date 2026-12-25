@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.17.0)
+# SON SİNYAL — Geliştirme Durumu (v0.17.1)
 
-**v0.5.2 → v0.17.0** planındaki tüm geliştirme aşamaları tamamlandı.
+**v0.5.2 → v0.17.1** planındaki tüm geliştirme aşamaları tamamlandı.
 
 ## Tamamlanan Sürümler
 
@@ -29,8 +29,10 @@
 | v0.15.0 | Dört biyom ortam parçacıkları ve toz/kar izleri, hareketli EM anomali pilonu ve lav parlaması, rover fren/geri vites lambaları, kritik zırh dumanı, boss ölçek/faz/final FX, `DynamicsCompressor` ve soğuma kontrollü katmanlı Web Audio, sadeleştirilmiş maliyet rozetleri ve mobilde yalnızca yatay (landscape-only) ekran kilidi/döndürme ekranı | 115/115 | 748,9 kB |
 | v0.16.0 | GitHub Pages alt dizin yapılandırması (`VITE_BASE_PATH`), `.github/workflows/deploy.yml`, meta etiketleri, gerçek ekran görüntülü portföy `README.md` ve `vite preview` (`/son-sinyal/`) doğrulaması | 115/115 | 749,0 kB |
 | v0.17.0 | Kompakt kargo yönetimi (`src/cargoUi.ts`, `discardResource`, çift işlem koruması), tablet (`1280×800`) vs yatay telefon CSS ayrımı, `23/24` kargo ve 8 aşamalı tam akış regresyon testleri | 119/119 | 756,5 kB |
+| v0.17.1 | Fiziksel mobil kalite düzeltmesi: MSAA açık, 3 kademeli kalite profili (`Düşük`/`Orta`/`Yüksek`), DPR/gölge/sis/anizotropi iyileştirmesi, tam tekerlek detayı, dokunmatiğe duyarlı telsiz/ayar metinleri, üstte kompakt telsiz, kesilmeyen `#power-mode`, sıkı sağ panel ve cam dokunmatik kontroller | 122/122 | 759,0 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
+- **v0.17.1 doğrulama notu:** `npm test` (`122/122`), `/son-sinyal/` üretim derlemesi (`759,0 kB`) ve varsayılan derleme geçti; fiziksel telefonda yeni grafik profili/FPS/sıcaklık ve canlı Chrome görsel QA bu oturumda henüz çalıştırılmadı.
 - **v0.17.0 doğrulama notu:** `npm test` (`119/119`), `/son-sinyal/` alt dizin üretim derlemesi (`756,5 kB`) ve varsayılan derleme geçti; Chrome uzaktan hata ayıklama portu kapalı (`DevToolsActivePort` bulunamadı) ve `v0.16.0` henüz `origin/main` dalına push edilmediği için canlı GitHub Pages ile yerel `v0.17.0` Chrome görsel QA oturumu bu turda **çalıştırılamadı**.
 - **v0.16.0 `/son-sinyal/` üretim önizleme denetimi (tamamlandı):** İzole `qa-v0160-preview` bağlamında `http://127.0.0.1:4173/son-sinyal/` adresinde `1920×1080` Ana Menü (`v0.16.0`), `Ayarlar`, `Yeni Oyun`, kayıt/yeniden yükleme (`DEVAM ET`), `390×844` dikey döndürme ekranı ve `844×390` yatay HUD **0 konsol mesajı (0 hata/uyarı), 12/12 HTTP 200/304, 0 adet 404** ile doğrulandı.
 - **v0.15.0 canlı Chrome denetimi (tamamlandı):** İzole `qa-v0150` bağlamında (`127.0.0.1:5173` üzerinde, kullanıcı kaydına dokunulmadan) `1920×1080` Ana Menü (`v0.15.0`), `Ayarlar`, Yeni Oyun HUD, `1366×768` `Bakım`/`Geliştir`/`Görevler`/`Harita` ve `Büyük` ölçek ile `390×844` / `360×640` / `740×360` mobil emülasyon ekranları **0 konsol hatası, 0 uyarı, 0 WebGL/shader uyarısı, 0 adet 404** ile geçti. Canlı görüntü incelemesinde arka fren şeridinin 3'lü stop lambalarını örttüğü fark edilip üst kenara (`y = 1.505`) taşındı.
@@ -48,6 +50,5 @@
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
-- `v0.13.0` (`727b84a`) GitHub `origin/main` dalına push edilmiş durumdadır.
-- `v0.14.0` (`497ff04`, `ac282af`), `v0.15.0` (`05e0d1b`, `a9afb13`, `5d16f8b`), `v0.16.0` (`279a4a3`) ve `v0.17.0` commitleri yalnızca yerelde oluşturulmuştur; push yapılmadı, GitHub Pages ayarları değiştirilmedi ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
-- Hedef canlı demo adresi: `https://huseyinakaraca.github.io/son-sinyal/` (kullanıcı push ve Pages onayı sonrası yayınlanacaktır).
+- `v0.17.0` (`3ddb14c`) GitHub `origin/main` dalına push edilmiş ve GitHub Pages ([`run 51775735518`](https://github.com/huseyinakaraca/son-sinyal/actions/runs/51775735518)) üzerinden `https://huseyinakaraca.github.io/son-sinyal/` adresinde yayındadır.
+- `v0.17.1` commit'i yalnızca yerelde oluşturulmuştur; kullanıcı onayı olmadan push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.

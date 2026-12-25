@@ -1,8 +1,49 @@
 import { DEFAULT_AUDIO_SETTINGS, clampVolume, type AudioSettings } from './audioConfig';
 
-export type Quality = 'low' | 'high';
+export type Quality = 'low' | 'medium' | 'high';
 export type UiScale = 'normal' | 'large';
 export type RadioMode = 'normal' | 'long' | 'manual';
+
+export interface QualityProfile {
+  pixelRatio: number;
+  shadows: boolean;
+  shadowMapSize: number;
+  fogNear: number;
+  fogFar: number;
+  lowParticles: boolean;
+}
+
+export function resolveQualityProfile(quality: Quality, devicePixelRatio: number, isMobile: boolean): QualityProfile {
+  const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  if (quality === 'low') {
+    return {
+      pixelRatio: Math.min(dpr, isMobile ? 1.15 : 1.0),
+      shadows: false,
+      shadowMapSize: 512,
+      fogNear: 68,
+      fogFar: 135,
+      lowParticles: true,
+    };
+  }
+  if (quality === 'medium') {
+    return {
+      pixelRatio: Math.min(dpr, isMobile ? 1.75 : 1.5),
+      shadows: true,
+      shadowMapSize: 1024,
+      fogNear: 72,
+      fogFar: 168,
+      lowParticles: false,
+    };
+  }
+  return {
+    pixelRatio: Math.min(dpr, isMobile ? 2.5 : 2.0),
+    shadows: true,
+    shadowMapSize: isMobile ? 1536 : 2048,
+    fogNear: 76,
+    fogFar: 195,
+    lowParticles: false,
+  };
+}
 
 export interface Settings {
   quality: Quality;
@@ -28,14 +69,15 @@ function parseAudio(raw: unknown): AudioSettings {
   };
 }
 
-export function readSettings(storage: SettingsStorage | undefined): Settings {
+export function readSettings(storage: SettingsStorage | undefined, isMobile = false): Settings {
+  const defaultQuality: Quality = isMobile ? 'medium' : 'high';
   try {
     const raw = storage?.getItem(SLOT);
     const saved: unknown = raw ? JSON.parse(raw) : undefined;
     if (saved && typeof saved === 'object') {
       const { quality, autoDefense, cameraShake, uiScale, radioMode, audio } = saved as Partial<Settings>;
       return {
-        quality: quality === 'low' || quality === 'high' ? quality : 'high',
+        quality: quality === 'low' || quality === 'medium' || quality === 'high' ? quality : defaultQuality,
         autoDefense: typeof autoDefense === 'boolean' ? autoDefense : true,
         cameraShake: typeof cameraShake === 'boolean' ? cameraShake : true,
         uiScale: uiScale === 'large' ? 'large' : 'normal',
@@ -47,7 +89,7 @@ export function readSettings(storage: SettingsStorage | undefined): Settings {
     // Unreadable settings fall back to the default look.
   }
   return {
-    quality: 'high',
+    quality: defaultQuality,
     autoDefense: true,
     cameraShake: true,
     uiScale: 'normal',
