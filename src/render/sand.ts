@@ -3,7 +3,7 @@ import {
 } from 'three';
 import { coordinateRandom } from '../world/terrain';
 
-// A seamless, mipmapped height tint for fine wind ripples and grains of darker mineral.
+// A seamless, mipmapped height tint for fine wind ripples, cross-ripples, micro-cracks, and mineral grains.
 function sandGrain(seed: number): DataTexture {
   const size = 256;
   const pixels = new Uint8Array(size * size * 4);
@@ -13,10 +13,15 @@ function sandGrain(seed: number): DataTexture {
       const u = 2 * Math.PI * x / size;
       const wind = Math.sin(u * 2 + v * 2) + 0.61 * Math.sin(u * 3 - v * 2);
       const phase = v * 13 - u * 4 + wind;
+      const crossPhase = u * 9 + v * 5 + 0.55 * Math.cos(u * 2 - v * 3);
       const drift = 0.5 + Math.sin(u + v) * 0.25 + Math.cos(u * 2 - v) * 0.25;
-      const ripple = Math.sin(phase) + Math.cos(phase * 2) * 0.48;
+      const ripple = Math.sin(phase) + Math.cos(phase * 2) * 0.48 + Math.sin(crossPhase) * 0.22;
+      const crackWave = Math.abs(Math.sin(u * 4 + Math.sin(v * 3) * 0.7) * Math.cos(v * 3 + Math.sin(u * 2) * 0.6));
+      const crack = crackWave < 0.045 ? -28 * (1 - crackWave / 0.045) : 0;
       const grain = coordinateRandom(x, z, seed + 312);
-      const light = 208 + drift * ripple * 21 + 33 * (grain - 0.5) - (grain < 0.016 ? 74 : 0);
+      const light = Math.max(85, Math.min(252,
+        206 + drift * ripple * 22 + 34 * (grain - 0.5) + crack - (grain < 0.022 ? 78 : grain > 0.985 ? -18 : 0),
+      ));
       const offset = (z * size + x) * 4;
       pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = light;
       pixels[offset + 3] = 255;

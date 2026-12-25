@@ -1,5 +1,6 @@
 import { RELAYS, type Rock } from '../world/obstacles';
 import { structuresForSeed } from '../world/structures';
+import type { SolidCylinder } from '../world/landmarks';
 import { groundHeight } from '../world/terrain';
 import {
   ACTIVE_ENEMY_RANGE,
@@ -180,11 +181,50 @@ function segmentIntersectsRock(
   return Math.max(yStart, yEnd) >= bottomY && Math.min(yStart, yEnd) <= topY;
 }
 
+function segmentIntersectsCylinder(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cyl: SolidCylinder,
+): boolean {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const ox = ax - cyl.x;
+  const oz = az - cyl.z;
+  const r = cyl.radius * 0.94;
+  const a = dx * dx + dz * dz;
+  let tMin = 0;
+  let tMax = 1;
+
+  if (a > 1e-7) {
+    const b = ox * dx + oz * dz;
+    const c = ox * ox + oz * oz - r * r;
+    const disc = b * b - a * c;
+    if (disc < 0) return false;
+    const s = Math.sqrt(disc);
+    tMin = Math.max(0, (-b - s) / a);
+    tMax = Math.min(1, (-b + s) / a);
+    if (tMin > tMax) return false;
+  } else if (ox * ox + oz * oz > r * r) {
+    return false;
+  }
+
+  const topY = cyl.y + cyl.height;
+  const bottomY = cyl.y - 1.5;
+  const yStart = ay + (by - ay) * tMin;
+  const yEnd = ay + (by - ay) * tMax;
+  return Math.max(yStart, yEnd) >= bottomY && Math.min(yStart, yEnd) <= topY;
+}
+
 export function hasLineOfSight(
   from: Point3,
   to: Point3,
   seed: number,
   rocks: readonly Rock[],
+  cylinders: readonly SolidCylinder[] = [],
 ): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -219,6 +259,12 @@ export function hasLineOfSight(
 
   for (const rock of rocks) {
     if (segmentIntersectsRock(from.x, from.y, from.z, to.x, to.y, to.z, rock)) {
+      return false;
+    }
+  }
+
+  for (const cyl of cylinders) {
+    if (segmentIntersectsCylinder(from.x, from.y, from.z, to.x, to.y, to.z, cyl)) {
       return false;
     }
   }
@@ -487,6 +533,7 @@ export function stepCombat(
   seed: number,
   dt: number,
   autoDefense = true,
+  cylinders: readonly SolidCylinder[] = [],
 ): boolean {
   combat.events.length = 0;
   combat.firedThisStep = false;
@@ -526,7 +573,7 @@ export function stepCombat(
     const hostile = isHostileState(enemy.ai);
     if (bestHostile && !hostile) continue;
     if (hostile === bestHostile && distSq >= bestDistSq) continue;
-    if (!hasLineOfSight(turretOrigin, { x: enemy.x, y: enemy.y, z: enemy.z }, seed, rocks)) continue;
+    if (!hasLineOfSight(turretOrigin, { x: enemy.x, y: enemy.y, z: enemy.z }, seed, rocks, cylinders)) continue;
     bestHostile = hostile;
     bestDistSq = distSq;
     bestTarget = enemy;
@@ -655,7 +702,7 @@ export function stepCombat(
     enemy.fireCooldown = Math.max(0, enemy.fireCooldown - dt);
 
     const canSeePlayer = !playerInSafeZone && distToRover <= spec.loseRange &&
-      hasLineOfSight({ x: enemy.x, y: enemy.y, z: enemy.z }, roverCenter, seed, rocks);
+      hasLineOfSight({ x: enemy.x, y: enemy.y, z: enemy.z }, roverCenter, seed, rocks, cylinders);
 
     // State machine transitions.
     if (enemy.ai === 'patrol') {
@@ -825,7 +872,7 @@ export function stepCombat(
       continue;
     }
 
-    if (!hasLineOfSight({ x: prevX, y: prevY, z: prevZ }, { x: p.x, y: p.y, z: p.z }, seed, rocks)) {
+    if (!hasLineOfSight({ x: prevX, y: prevY, z: prevZ }, { x: p.x, y: p.y, z: p.z }, seed, rocks, cylinders)) {
       p.active = false;
       combat.events.push({ type: 'hit', isPlayer: false, x: p.x, y: p.y, z: p.z });
       continue;

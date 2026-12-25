@@ -71,8 +71,8 @@ Yükleme ekranı olmadan tek bir seed tabanlı dünya içinde birbirine bağlı 
 
 ## Testler ve Üretim Boyutu
 
-- **Otomatik testler:** `npm test` — **33 dosya, 129/129 test geçti** (Vitest).
-- **Üretim derlemesi:** `dist/` toplam **~762,9 kB** sıkıştırılmamış (**~210,4 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
+- **Otomatik testler:** `npm test` — **33 dosya, 133/133 test geçti** (Vitest).
+- **Üretim derlemesi:** `dist/` toplam **~772,6 kB** sıkıştırılmamış (**~214,0 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
 - **Otomatik dağıtım:** `.github/workflows/deploy.yml` her `main` push işleminde (veya manuel tetiklemede) `npm ci` → `npm test` → `VITE_BASE_PATH=/son-sinyal/ npm run build` adımlarını çalıştırır ve yalnızca `dist/` çıktısını resmi GitHub Pages Actions ile yayınlar.
 
 ## Yerel Kurulum

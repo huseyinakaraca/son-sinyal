@@ -57,10 +57,13 @@ function buildServiceStation(): Group {
     hull.box(p.alloy, [i * 2.05, 3.34, -1.55], [0.04, 0.03, 1.88], [0.24, 0, 0]);
   }
 
-  // Diagnostic console kiosk at bay side.
+  // Diagnostic console kiosk at bay side + bay wheel-stops & charge cable conduit.
   hull.box(p.graphite, [-2.55, 1.05, 0.25], [0.65, 1.25, 0.55]);
   hull.box(p.shell, [-2.55, 1.72, 0.22], [0.7, 0.42, 0.42], [-0.32, 0, 0]);
   lights.box(p.cyan, [-2.55, 1.74, 0.45], [0.5, 0.24, 0.03], [-0.32, 0, 0]);
+  hull.box(p.orange, [0, 0.48, 0.15], [3.2, 0.16, 0.22]);
+  hull.tube(p.graphite, [-2.35, 0.65, -0.35], [-1.65, 0.52, -0.35], 0.08, 0.08, 6);
+  hull.tube(p.graphite, [2.55, 0.62, -0.35], [2.55, 2.25, -0.65], 0.09, 0.09, 6);
 
   const group = new Group();
   group.add(hull.mesh(), lights.mesh(false));
@@ -112,11 +115,15 @@ function buildResearchBase(): Group {
   hull.tube(p.graphite, [0.95, 3.55, -1.0], [1.1, 6.8, -1.0], 0.1, 0.05, 6);
   lights.tube(p.cyan, [1.1, 6.8, -1.0], [1.12, 6.98, -1.0], 0.09, 0.09, 6);
 
-  // Exterior data terminal kiosk.
+  // Exterior data terminal kiosk + roof heat-exchanger vents & side pipe conduits.
   hull.box(p.graphite, [-0.8, 1.05, 2.7], [0.9, 1.0, 0.65]);
   hull.box(p.orange, [-0.8, 1.58, 2.7], [0.96, 0.12, 0.72]);
   hull.box(p.shell, [-0.8, 1.95, 2.6], [0.85, 0.65, 0.42], [-0.24, 0, 0]);
   lights.box(p.cyan, [-0.8, 1.97, 2.84], [0.64, 0.38, 0.04], [-0.24, 0, 0]);
+  hull.box(p.steel, [1.55, 3.82, -0.25], [1.4, 0.46, 0.95]);
+  hull.box(p.black, [1.55, 4.06, -0.25], [1.18, 0.06, 0.72]);
+  hull.tube(p.alloy, [-3.55, 1.15, -1.6], [-3.55, 3.15, -1.6], 0.14, 0.14, 6);
+  hull.tube(p.orange, [-3.55, 1.95, -1.6], [-3.55, 2.2, -1.6], 0.18, 0.18, 6);
 
   const group = new Group();
   group.add(hull.mesh(), lights.mesh(false));
@@ -138,10 +145,12 @@ function buildShipWreck(): Group {
   hull.box(p.white, [-0.4, 2.7, 0.05], [5.4, 0.55, 1.9], [0.16, 0.06, -0.22]);
   hull.box(p.orange, [-2.1, 2.15, 0.3], [1.45, 2.05, 2.72], [0.16, 0.06, -0.22]);
   hull.box(p.black, [2.75, 1.25, -0.2], [1.1, 1.7, 2.2], [0.16, 0.06, -0.22]);
-  // Exposed hull ribs at the sheared break.
+  // Exposed hull ribs and tilted ground berm plates at the sheared break.
   for (let i = -2; i <= 2; i++) {
     hull.box(p.steel, [2.45, 1.15 + i * 0.28, -0.2 + i * 0.42], [1.4, 0.12, 0.18], [0.1, 0.2, -0.3]);
   }
+  hull.box(p.oxide, [-3.2, 0.26, -1.35], [1.85, 0.24, 0.92], [0.18, -0.35, -0.2]);
+  hull.box(p.graphite, [1.8, 0.28, -2.05], [1.6, 0.22, 0.85], [-0.14, 0.4, 0.16]);
   // Cockpit viewport remnants.
   hull.box(p.black, [-3.45, 2.2, 0.2], [1.2, 0.9, 1.8], [0.16, 0.06, -0.38]);
   lights.box(p.cyan, [-3.75, 2.35, 0.2], [0.22, 0.32, 1.2], [0.16, 0.06, -0.38]);
@@ -204,7 +213,10 @@ function buildMiningFacility(): Group {
     hull.tube(p.orange, [2.35, 3.1, z], [2.35, 3.5, z], 1.16, 1.16, 12);
   }
 
-  // Front turquoise energy-crystal containment vats.
+  // Front turquoise energy-crystal containment vats + drill head housing & manifold pipes.
+  hull.box(p.graphite, [-1.4, 1.35, -1.2], [1.75, 1.5, 1.75]);
+  hull.tube(p.orange, [-1.4, 0.65, 0.35], [-1.4, 2.35, 0.35], 0.22, 0.18, 6);
+  hull.tube(p.steel, [0.95, 1.85, -1.75], [0.95, 1.85, 0.85], 0.16, 0.16, 6);
   for (const x of [-2.4, -0.85, 0.7]) {
     hull.box(p.graphite, [x, 1.05, 2.25], [1.05, 0.85, 1.05]);
     hull.tube(0x146867, [x, 1.48, 2.25], [x, 2.35, 2.25], 0.36, 0.32, 6);

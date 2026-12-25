@@ -1,4 +1,5 @@
 import type { Rock } from '../world/obstacles';
+import type { SolidCylinder } from '../world/landmarks';
 
 interface Point3 {
   x: number;
@@ -64,6 +65,36 @@ function rockHit(from: Point3, dx: number, dy: number, dz: number, rock: Rock, p
   return entry <= exit ? entry : 1;
 }
 
+function cylinderHit(from: Point3, dx: number, dy: number, dz: number, cyl: SolidCylinder, padding: number): number {
+  const x = from.x - cyl.x;
+  const z = from.z - cyl.z;
+  const radius = cyl.radius + padding;
+  const a = dx * dx + dz * dz;
+  const c = x * x + z * z - radius * radius;
+  let entry = 0;
+  let exit = 1;
+  if (a > 1e-7) {
+    const b = x * dx + z * dz;
+    const discriminant = b * b - a * c;
+    if (discriminant < 0) return 1;
+
+    const span = Math.sqrt(discriminant);
+    entry = Math.max(entry, (-b - span) / a);
+    exit = Math.min(exit, (-b + span) / a);
+    if (entry > exit) return 1;
+  } else if (c > 0) return 1;
+
+  const bottom = cyl.y - 1.5 - padding;
+  const top = cyl.y + cyl.height + padding;
+  if (Math.abs(dy) < 1e-7) return from.y >= bottom && from.y <= top ? entry : 1;
+
+  const t1 = (bottom - from.y) / dy;
+  const t2 = (top - from.y) / dy;
+  entry = Math.max(entry, Math.min(t1, t2));
+  exit = Math.min(exit, Math.max(t1, t2));
+  return entry <= exit ? entry : 1;
+}
+
 export function cameraLimit(
   from: Point3,
   to: Point3,
@@ -71,12 +102,14 @@ export function cameraLimit(
   rocks: readonly Rock[],
   boxes: readonly CameraBox[],
   padding: number,
+  cylinders: readonly SolidCylinder[] = [],
 ): number {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const dz = to.z - from.z;
   let limit = 1;
   for (const rock of rocks) limit = Math.min(limit, rockHit(from, dx, dy, dz, rock, padding));
+  for (const cyl of cylinders) limit = Math.min(limit, cylinderHit(from, dx, dy, dz, cyl, padding));
   for (const box of boxes) limit = Math.min(limit, boxHit(from, to, box, padding));
 
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) * limit / 0.32));

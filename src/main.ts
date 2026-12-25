@@ -658,7 +658,7 @@ function start(): void {
       const impact = stepDrive(rover, poweredDrive, DRIVE_STEP, obstacles.footprints, traction, slope);
       bumpAmount = Math.max(bumpAmount * 0.9, applySoftRockContacts(rover, obstacles.softRocks, DRIVE_STEP));
       const emDrain = biomeEmAnomaly(rover.x, rover.z, seed) * hazardMult;
-      const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense);
+      const fired = stepCombat(combat, rover, supplies, firing, obstacles.rocks, seed, DRIVE_STEP, settings.autoDefense, obstacles.solidCylinders);
       const inCombat = isInActiveCombat(combat);
       const canSolar = solarPower(tick) && !fired && combat.turret.cooldown <= 0;
       activeChargeSource = detectChargeSource(rover, supplies, seed, inCombat, canSolar, drive.throttle, rover.speed);
@@ -818,7 +818,7 @@ function start(): void {
       rover.acceleration,
       rover.speed < -0.4,
     );
-    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies, bumpAmount);
+    scene.draw(drawn, delta, obstacles.rocks, resources.sites, supplies.collected, supplies.repaired, tick, combat, activeChargeSource !== 'none', weather, supplies.modules, supplies, bumpAmount, obstacles.solidCylinders);
     bumpAmount = Math.max(0, bumpAmount - delta * 2.5);
 
     if (now - telemetryAt >= 80) {

@@ -6,8 +6,8 @@ import {
   CHUNK_SEGMENTS, CHUNK_SIZE, GRID_STEP, chunkCoordinate, coordinateRandom,
   groundHeight, terrainVertex, trailCenter,
 } from '../world/terrain';
-import { ROCKS_PER_CHUNK, rocksInChunk } from '../world/obstacles';
-import { biomeLavaHazard, biomeWeights } from '../world/biomes';
+import { MEDIUM_ROCK_SIZE, ROCKS_PER_CHUNK, rocksInChunk } from '../world/obstacles';
+import { biomeAt, biomeLavaHazard, biomeWeights } from '../world/biomes';
 import { Parts, type Point } from './parts';
 import { sandMaterial } from './sand';
 
@@ -15,23 +15,113 @@ const ROW = CHUNK_SEGMENTS + 1;
 const GRAVEL_RADIUS = 2;
 const GRAVEL_TILE = 9;
 
-function rockShape(variant: number): BufferGeometry {
+// 4 stratified Kızıl sandstone shapes (deep -1.75 skirt + overhanging wind-carved ledges).
+function sandstoneShape(variant: number): BufferGeometry {
   const rock = new Parts();
-  const sides = variant % 3 + 5;
+  const sides = (variant % 3) + 5;
   const profile = Array.from({ length: sides }, (_, i) => {
-    const a = i * Math.PI * 2 / sides;
-    const radius = 0.82 + coordinateRandom(i, variant, 638) * 0.18;
+    const a = (i * Math.PI * 2) / sides;
+    const radius = 0.78 + coordinateRandom(i, variant, 638) * 0.22;
     return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, tilt: coordinateRandom(i, variant, 71) };
   });
   function ring(y: number, width: number, shift: number, slope = 0): Point[] {
-    return profile.map(({ x, z, tilt }) => [x * width + shift, y + (tilt - 0.5) * 0.27 + x * slope, z * width]);
+    return profile.map(({ x, z, tilt }) => [x * width + shift, y + (tilt - 0.5) * 0.28 + x * slope, z * width]);
   }
-  const tilt = (variant % 3 - 1) * 0.16;
-  rock.loft([0x8d7d7b, 0xc1b0a5, 0xf6debf, 0xffecd8], [
-    ring(-1.39, 0.78, 0), ring(-0.19, 1, 0), ring(0.35, 0.75, 0.15, tilt),
-    ring(0.79, 0.19 + variant * 0.1, variant < 3 ? 0.38 : -0.08, tilt),
+  const tilt = ((variant % 3) - 1) * 0.16;
+  const shelf = variant % 2 === 0 ? 1.06 : 0.88;
+  rock.loft([0x7a635e, 0xab8d80, 0xd8b99d, 0xf2d9b8, 0xffecd8], [
+    ring(-1.75, 0.82, 0),
+    ring(-0.22, 1.0, 0),
+    ring(0.24, shelf, variant % 2 === 0 ? 0.1 : -0.06, tilt * 0.6),
+    ring(0.56, 0.72, 0.14, tilt),
+    ring(0.92, 0.22 + variant * 0.07, variant < 2 ? 0.3 : -0.1, tilt),
   ]);
   return rock.geometry();
+}
+
+// 3 angular crystalline boulders for Kristal Havzası.
+function crystalRockShape(variant: number): BufferGeometry {
+  const rock = new Parts();
+  const sides = 5 + (variant % 2);
+  const profile = Array.from({ length: sides }, (_, i) => {
+    const a = (i * Math.PI * 2) / sides + variant * 0.35;
+    const radius = 0.72 + coordinateRandom(i, variant + 10, 709) * 0.28;
+    return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, peak: coordinateRandom(i, variant, 211) };
+  });
+  const ring = (y: number, w: number, ox: number, oz: number, jag = 0): Point[] =>
+    profile.map(({ x, z, peak }) => [x * w + ox, y + (peak - 0.5) * jag, z * w + oz]);
+  rock.loft([0x5a507d, 0x7d6bb3, 0xa892d6, 0x9ef6f2], [
+    ring(-1.75, 0.86, 0, 0, 0.1),
+    ring(-0.1, 0.96, 0, 0, 0.25),
+    ring(0.68, 0.66, (variant - 1) * 0.14, 0.08, 0.42),
+    ring(1.28, 0.18, (variant - 1) * 0.26, -0.06, 0.22),
+  ]);
+  return rock.geometry();
+}
+
+// 3 stepped hexagonal volcanic basalt outcrops for Kara Vadi.
+function basaltRockShape(variant: number): BufferGeometry {
+  const rock = new Parts();
+  const profile = Array.from({ length: 6 }, (_, i) => {
+    const a = (i * Math.PI * 2) / 6 + variant * 0.25;
+    const radius = 0.82 + coordinateRandom(i, variant + 20, 811) * 0.16;
+    return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, h: coordinateRandom(i, variant, 313) };
+  });
+  const ring = (y: number, w: number, slope = 0): Point[] =>
+    profile.map(({ x, z, h }) => [x * w, y + (h - 0.5) * slope, z * w]);
+  rock.loft([0x3c3434, 0x5c504f, 0x786866, 0x998885], [
+    ring(-1.75, 0.92, 0.08),
+    ring(-0.08, 0.98, 0.1),
+    ring(0.42, 0.94, 0.14),
+    ring(0.46, 0.68, 0.12),
+    ring(1.06 + (variant % 2) * 0.25, 0.56, 0.26),
+  ]);
+  return rock.geometry();
+}
+
+// 2 fractured ice-slab / snow-crusted boulder shapes for Donmuş Kuzey.
+function iceRockShape(variant: number): BufferGeometry {
+  const rock = new Parts();
+  const sides = 5 + variant;
+  const profile = Array.from({ length: sides }, (_, i) => {
+    const a = (i * Math.PI * 2) / sides;
+    const radius = 0.76 + coordinateRandom(i, variant + 30, 919) * 0.24;
+    return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, shift: coordinateRandom(i, variant, 409) };
+  });
+  const ring = (y: number, w: number, tilt: number, snow = 0): Point[] =>
+    profile.map(({ x, z, shift }) => [x * w, y + x * tilt + (shift - 0.5) * snow, z * w]);
+  const tilt = variant === 0 ? 0.24 : -0.22;
+  rock.loft([0x8da6b8, 0xb6d3e3, 0xe4f3fb, 0xffffff], [
+    ring(-1.75, 0.88, 0, 0.08),
+    ring(-0.15, 1.0, 0.06, 0.18),
+    ring(0.52, 0.82, tilt, 0.22),
+    ring(0.88, 0.34, tilt * 1.15, 0.14),
+  ]);
+  return rock.geometry();
+}
+
+function buildRockShapes(): BufferGeometry[] {
+  return [
+    // 0..3 Kızıl sandstone
+    sandstoneShape(0), sandstoneShape(1), sandstoneShape(2), sandstoneShape(3),
+    // 4..6 Kristal angular
+    crystalRockShape(0), crystalRockShape(1), crystalRockShape(2),
+    // 7..9 Kara basalt
+    basaltRockShape(0), basaltRockShape(1), basaltRockShape(2),
+    // 10..11 Kuzey ice slabs
+    iceRockShape(0), iceRockShape(1),
+  ];
+}
+
+function pickRockShape(chunkX: number, chunkZ: number, seed: number): number {
+  const cx = (chunkX + 0.5) * CHUNK_SIZE;
+  const cz = (chunkZ + 0.5) * CHUNK_SIZE;
+  const biome = biomeAt(cx, cz, seed);
+  const r = coordinateRandom(chunkX, chunkZ, seed + 171);
+  if (biome === 'kristal') return 4 + Math.floor(r * 3);
+  if (biome === 'kara') return 7 + Math.floor(r * 3);
+  if (biome === 'kuzey') return 10 + Math.floor(r * 2);
+  return Math.floor(r * 4);
 }
 
 function terrainIndices(): BufferAttribute {
@@ -112,22 +202,30 @@ class Chunk {
         const trail = Math.max(0, 1 - distance / 6.4);
         const grain = coordinateRandom(worldX, worldZ, seed + 12);
         const band = Math.sin(height * 1.15 + worldZ * 0.068 + worldX * 0.115);
+        const strata = Math.sin(height * 2.4) * 0.018;
         const ripple = Math.sin(worldZ * 0.31 + worldX * 0.15 + height);
-        const light = 0.374 + grain * 0.07 + band * 0.029 + ripple * 0.016 + trail * 0.093;
-        this.color.setHSL(0.048 + trail * 0.02 + band * 0.008, 0.528 - trail * 0.1, light);
+        const light = 0.372 + grain * 0.072 + band * 0.032 + strata + ripple * 0.018 + trail * 0.095;
+        this.color.setHSL(0.047 + trail * 0.02 + band * 0.009, 0.538 - trail * 0.11, light);
         const bw = biomeWeights(worldX, worldZ, seed);
         if (bw.kristal > 0) {
-          this.blendColor.setHSL(0.76 + band * 0.04, 0.42, 0.34 + grain * 0.08 + ripple * 0.02);
+          const vein = Math.max(0, Math.sin(worldX * 0.09 + worldZ * 0.06) * Math.cos(worldZ * 0.08 - height * 0.25) - 0.65) * 2.85;
+          if (vein > 0) this.blendColor.setHSL(0.49, 0.72, 0.44 + vein * 0.18);
+          else this.blendColor.setHSL(0.76 + band * 0.045, 0.44, 0.32 + grain * 0.08 + ripple * 0.022);
           this.color.lerp(this.blendColor, bw.kristal);
         }
         if (bw.kara > 0) {
           const lava = biomeLavaHazard(worldX, worldZ, seed);
           if (lava > 0) this.blendColor.setHex(0xff521b);
-          else this.blendColor.setHSL(0.03, 0.12, 0.17 + grain * 0.05 + band * 0.02);
+          else {
+            const ash = Math.max(0, Math.sin(worldX * 0.075 - worldZ * 0.055)) * 0.06;
+            this.blendColor.setHSL(0.028, 0.1 + ash * 0.4, 0.15 + grain * 0.055 + band * 0.022 + ash);
+          }
           this.color.lerp(this.blendColor, bw.kara);
         }
         if (bw.kuzey > 0) {
-          this.blendColor.setHSL(0.56, 0.25, 0.72 + grain * 0.06 + band * 0.025);
+          const isIceSheet = height < -1.1;
+          if (isIceSheet) this.blendColor.setHSL(0.55, 0.38, 0.64 + grain * 0.05 + ripple * 0.02);
+          else this.blendColor.setHSL(0.56, 0.22, 0.76 + grain * 0.055 + band * 0.028);
           this.color.lerp(this.blendColor, bw.kuzey);
         }
         const vertex = z * ROW + x;
@@ -136,38 +234,36 @@ class Chunk {
       }
     }
     this.positions.needsUpdate = true;
-    const variant = Math.floor(coordinateRandom(chunkX, chunkZ, seed + 171) * this.shapes.length);
-    this.rocks.geometry = this.shapes[variant];
+    this.rocks.geometry = this.shapes[pickRockShape(chunkX, chunkZ, seed)];
     let count = 0;
     for (const { x, y, z, size, slot } of rocksInChunk(chunkX, chunkZ, seed)) {
       const localX = x - originX;
       const localZ = z - originZ;
       const shape = coordinateRandom(chunkX, chunkZ, seed + 87 * slot);
+      const tiltX = (coordinateRandom(chunkX, chunkZ, seed + 131 * slot) - 0.5) * 0.26;
+      const tiltZ = (coordinateRandom(chunkX, chunkZ, seed + 157 * slot) - 0.5) * 0.26;
+      const isSolidLarge = size >= MEDIUM_ROCK_SIZE;
       this.proxy.position.set(localX, y, localZ);
-      this.proxy.scale.set(size * 1.35, size * (0.31 + shape * 0.3), size * (0.71 + shape * 0.54));
-      this.proxy.rotation.set(0, slot * 2.39996, 0);
-      this.proxy.updateMatrix();
-      this.rocks.setMatrixAt(count, this.proxy.matrix);
-      this.color.setHSL(0.035 + shape * 0.017, 0.165 + shape * 0.21, 0.3 + shape * 0.147);
+      this.proxy.scale.set(size * 1.28, size * (0.31 + shape * 0.3), size * (0.94 + shape * 0.34));
+      this.proxy.rotation.set(tiltX, slot * 2.39996, tiltZ);
+      this.color.setHSL(0.034 + shape * 0.02, 0.18 + shape * 0.22, 0.29 + shape * 0.16);
       const rbw = biomeWeights(x, z, seed);
       if (rbw.kristal > 0) {
         this.blendColor.setHSL(shape > 0.5 ? 0.48 : 0.78, 0.65, 0.45 + shape * 0.14);
         this.color.lerp(this.blendColor, rbw.kristal);
-        this.proxy.scale.y *= 1 + rbw.kristal * 1.4;
-        this.proxy.updateMatrix();
-        this.rocks.setMatrixAt(count, this.proxy.matrix);
+        if (isSolidLarge) this.proxy.scale.y *= 1 + rbw.kristal * 1.35;
       }
       if (rbw.kara > 0) {
-        this.blendColor.setHSL(0.02, 0.08, 0.14 + shape * 0.07);
+        this.blendColor.setHSL(0.02, 0.08, 0.14 + shape * 0.08);
         this.color.lerp(this.blendColor, rbw.kara);
-        this.proxy.scale.y *= 1 + rbw.kara * 1.8;
-        this.proxy.updateMatrix();
-        this.rocks.setMatrixAt(count, this.proxy.matrix);
+        if (isSolidLarge) this.proxy.scale.y *= 1 + rbw.kara * 1.65;
       }
       if (rbw.kuzey > 0) {
-        this.blendColor.setHSL(0.56, 0.28, 0.72 + shape * 0.12);
+        this.blendColor.setHSL(0.56, 0.28, 0.72 + shape * 0.13);
         this.color.lerp(this.blendColor, rbw.kuzey);
       }
+      this.proxy.updateMatrix();
+      this.rocks.setMatrixAt(count, this.proxy.matrix);
       this.rocks.setColorAt(count, this.color);
       count++;
 
@@ -194,13 +290,14 @@ export class TerrainChunks {
   private readonly stonesPerTile: number;
   private readonly pebble = new Object3D();
   private readonly tint = new Color();
+  private readonly gravelBlend = new Color();
   private gravelX = Infinity;
   private gravelZ = Infinity;
 
   constructor(scene: Group, private readonly seed: number, private readonly radius: number, anisotropy = 1) {
     const index = terrainIndices();
     const terrainMaterial = sandMaterial(seed, this.roverPose, anisotropy);
-    const shapes = Array.from({ length: 6 }, (_, i) => rockShape(i));
+    const shapes = buildRockShapes();
     const rockMaterial = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
     const chip = new Parts();
     chip.loft([0xbfa59b, 0xffebcf], [
@@ -242,7 +339,21 @@ export class TerrainChunks {
           this.pebble.scale.set(size * 1.33, size * 0.74, size);
           this.pebble.updateMatrix();
           this.gravel.setMatrixAt(count, this.pebble.matrix);
-          this.tint.setHSL(0.041, 0.29, 0.32 + coordinateRandom(i, j, sample + 3) * 0.19);
+          const shade = coordinateRandom(i, j, sample + 3);
+          this.tint.setHSL(0.041, 0.29, 0.32 + shade * 0.19);
+          const bw = biomeWeights(px, pz, this.seed);
+          if (bw.kristal > 0) {
+            this.gravelBlend.setHSL(shade > 0.5 ? 0.49 : 0.77, 0.58, 0.48 + shade * 0.16);
+            this.tint.lerp(this.gravelBlend, bw.kristal);
+          }
+          if (bw.kara > 0) {
+            this.gravelBlend.setHSL(0.02, 0.08, 0.16 + shade * 0.1);
+            this.tint.lerp(this.gravelBlend, bw.kara);
+          }
+          if (bw.kuzey > 0) {
+            this.gravelBlend.setHSL(0.56, 0.28, 0.74 + shade * 0.16);
+            this.tint.lerp(this.gravelBlend, bw.kuzey);
+          }
           this.gravel.setColorAt(count++, this.tint);
         }
       }

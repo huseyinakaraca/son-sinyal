@@ -49,7 +49,7 @@ function worldCoordinate(value: number): number {
 function resolveContacts(rover: Pose, obstacles: readonly Footprint[]): boolean {
   const sin = Math.sin(rover.yaw);
   const cos = Math.cos(rover.yaw);
-  for (let pass = 0; pass < 8; pass++) {
+  for (let pass = 0; pass < 12; pass++) {
     let touching = false;
     for (const obstacle of obstacles) {
       for (const offset of BODY_CIRCLES) {
@@ -87,10 +87,10 @@ export function recoverRoverPose(rover: Pose, obstacles: readonly Footprint[]): 
   const { x, z } = rover;
   if (resolveContacts(rover, obstacles)) return;
 
-  // A v0.1 save could have been made inside a cluster before rocks were solid.
-  for (let radius = 2; radius <= 14; radius += 2) {
-    for (let direction = 0; direction < 8; direction++) {
-      const angle = direction * Math.PI / 4;
+  // A legacy save could sit inside a newly added rock or monumental landmark collider.
+  for (let radius = 2; radius <= 24; radius += 2) {
+    for (let direction = 0; direction < 16; direction++) {
+      const angle = direction * Math.PI / 8;
       rover.x = worldCoordinate(x + Math.cos(angle) * radius);
       rover.z = worldCoordinate(z + Math.sin(angle) * radius);
       if (resolveContacts(rover, obstacles)) return;
@@ -125,17 +125,29 @@ export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obst
   const forwardX = -Math.sin(heading);
   const forwardZ = -Math.cos(heading);
   const travel = rover.speed * dt;
-  rover.yaw = wrapAngle(yaw + turn);
-  rover.x = worldCoordinate(x + forwardX * travel);
-  rover.z = worldCoordinate(z + forwardZ * travel);
-  const targetX = rover.x;
-  const targetZ = rover.z;
+  const substeps = Math.abs(travel) > 0.5 ? Math.ceil(Math.abs(travel) / 0.45) : 1;
+  let prevX = x;
+  let prevZ = z;
+  let prevYaw = yaw;
+  const targetX = worldCoordinate(x + forwardX * travel);
+  const targetZ = worldCoordinate(z + forwardZ * travel);
   const speedBeforeContact = Math.abs(rover.speed);
+  const stepTurn = turn / substeps;
+  const stepTravel = travel / substeps;
 
-  if (!resolveContacts(rover, obstacles)) {
-    rover.x = x;
-    rover.z = z;
-    rover.yaw = yaw;
+  for (let s = 1; s <= substeps; s++) {
+    rover.yaw = wrapAngle(prevYaw + stepTurn);
+    rover.x = worldCoordinate(prevX + forwardX * stepTravel);
+    rover.z = worldCoordinate(prevZ + forwardZ * stepTravel);
+    if (!resolveContacts(rover, obstacles)) {
+      rover.x = prevX;
+      rover.z = prevZ;
+      rover.yaw = prevYaw;
+      break;
+    }
+    prevX = rover.x;
+    prevZ = rover.z;
+    prevYaw = rover.yaw;
   }
   if (travel !== 0) {
     const progress = ((rover.x - x) * forwardX + (rover.z - z) * forwardZ) / travel;

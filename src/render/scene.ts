@@ -6,6 +6,7 @@ import {
 import { cameraLimit } from '../game/camera';
 import { wrapAngle, type RoverState } from '../game/drive';
 import { RELAYS, type Rock } from '../world/obstacles';
+import type { SolidCylinder } from '../world/landmarks';
 import { structuresForSeed } from '../world/structures';
 import { BIOMES, biomeAt, biomeWeights } from '../world/biomes';
 import { groundHeight } from '../world/terrain';
@@ -36,7 +37,14 @@ const noon = new Color(0xffd1a1);
 const biomeFogTarget = new Color();
 const biomeSkyTarget = new Color();
 const biomeGroundTarget = new Color();
+const biomeRidgeTarget = new Color();
 const biomeTemp = new Color();
+const BIOME_RIDGE_HEX = {
+  kizil: 0x9c4e34,
+  kristal: 0x4c4078,
+  kara: 0x3b2a27,
+  kuzey: 0x7da2bd,
+} as const;
 
 export class GameScene {
   readonly canvas: HTMLCanvasElement;
@@ -271,17 +279,20 @@ export class GameScene {
     biomeFogTarget.setHex(BIOMES.kizil.fogHex).multiplyScalar(bw.kizil);
     biomeSkyTarget.setHex(BIOMES.kizil.ambientHex).multiplyScalar(bw.kizil);
     biomeGroundTarget.setHex(BIOMES.kizil.groundHex).multiplyScalar(bw.kizil);
+    biomeRidgeTarget.setHex(BIOME_RIDGE_HEX.kizil).multiplyScalar(bw.kizil);
     for (const id of ['kristal', 'kara', 'kuzey'] as const) {
       const w = bw[id];
       if (w <= 0) continue;
       biomeFogTarget.add(biomeTemp.setHex(BIOMES[id].fogHex).multiplyScalar(w));
       biomeSkyTarget.add(biomeTemp.setHex(BIOMES[id].ambientHex).multiplyScalar(w));
       biomeGroundTarget.add(biomeTemp.setHex(BIOMES[id].groundHex).multiplyScalar(w));
+      biomeRidgeTarget.add(biomeTemp.setHex(BIOME_RIDGE_HEX[id]).multiplyScalar(w));
     }
     const uniforms = this.sky.material.uniforms;
     uniforms.daylight.value = day;
     uniforms.sunDirection.value.set(-0.27 * east, height * 0.78, -east).normalize();
     uniforms.horizon.value.copy(nightHaze).lerp(biomeFogTarget, day);
+    uniforms.biomeTint.value.copy(biomeRidgeTarget);
     if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(uniforms.horizon.value);
     this.ambient.color.setHex(0x748edb).lerp(biomeSkyTarget, day);
     this.ambient.groundColor.setHex(0x524568).lerp(biomeGroundTarget, day);
@@ -318,7 +329,7 @@ export class GameScene {
     this.combatFx.spawnFinaleBurst(x, y, z);
   }
 
-  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState, bump = 0): void {
+  draw(rover: RoverState, dt: number, rocks: readonly Rock[], sites: readonly Resource[], collected: ReadonlySet<number>, repaired: ReadonlySet<string>, tick: number, combat?: CombatState, charging = false, weather?: WeatherState, modules?: InstalledModules, supplies?: SupplyState, bump = 0, cylinders: readonly SolidCylinder[] = []): void {
     if (this.activeCount !== repaired.size) {
       this.activeCount = repaired.size;
       this.relays.forEach((relay, i) => {
@@ -455,7 +466,7 @@ export class GameScene {
     this.desiredTarget.set(anchor.x - Math.sin(yaw) * 2, anchor.y + 1.75, anchor.z - Math.cos(yaw) * 2);
     this.cameraOrigin.set(anchor.x, anchor.y + 1.52, anchor.z);
     const distanceToGoal = this.cameraOrigin.distanceTo(this.desiredCamera);
-    const limit = cameraLimit(this.cameraOrigin, this.desiredCamera, this.heightAt, rocks, this.relayBounds, this.cameraPadding);
+    const limit = cameraLimit(this.cameraOrigin, this.desiredCamera, this.heightAt, rocks, this.relayBounds, this.cameraPadding, cylinders);
     const allowed = distanceToGoal * limit;
     const recovery = 1 - Math.exp(-5 * dt);
     this.cameraDistance = this.firstFrame || allowed < this.cameraDistance
