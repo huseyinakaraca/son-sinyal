@@ -20,7 +20,7 @@ import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { capacityPercent, cargoCapacity, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
-import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, openNearbyCrate, repairRelay } from './game/mission';
+import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, nearestRelay, openNearbyCrate, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
 import { canWaitForDawn, dawnTick, detectChargeSource, estimateChargeRate, estimateChargeSeconds, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
 import { LORE_LOGS } from './world/structures';
@@ -406,9 +406,10 @@ function start(): void {
     pickupUntil = performance.now() + 2800;
     updateTelemetry(performance.now());
   });
-  const handleRelayRepaired = () => {
-    const fixed = RELAYS.filter(r => supplies.repaired.has(r.id)).pop();
-    if (fixed) scene.emitRelayPulse(fixed.x, groundHeight(fixed.x, fixed.z, seed), fixed.z);
+  const repair = (): boolean => {
+    const target = nearestRelay(rover, supplies);
+    if (!repairRelay(rover, supplies)) return false;
+    if (target) scene.emitRelayPulse(target.x, groundHeight(target.x, target.z, seed), target.z);
     audio.play('relay');
     if (settings.cameraShake) scene.addShake(0.14);
     const count = supplies.repaired.size;
@@ -424,10 +425,7 @@ function start(): void {
     pickupUntil = performance.now() + 3000;
     checkpoint();
     updateTelemetry(performance.now());
-  };
-  const repair = () => {
-    if (!repairRelay(rover, supplies)) return;
-    handleRelayRepaired();
+    return true;
   };
   recovery.addEventListener('cancel', event => event.preventDefault());
   recoveryConfirm.addEventListener('click', () => {
@@ -507,11 +505,7 @@ function start(): void {
   radar.siteButton.addEventListener('click', interactSite);
   window.addEventListener('keydown', event => {
     if (!maintenance.open && !menu.open && !recovery.open && !terminalUi.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
-      if (!repairRelay(rover, supplies)) {
-        interactSite();
-      } else {
-        handleRelayRepaired();
-      }
+      if (!repair()) interactSite();
     }
   });
   let lastTime = performance.now();

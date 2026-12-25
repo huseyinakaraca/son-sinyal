@@ -812,6 +812,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 
 .cost-chip em { font-style: normal; font-weight: 700; color: #ff9a73; }
 #upgrades-message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+#upgrades-message:empty { display: none; }
 .pin-btn {
   padding: 4px 8px;
   background: #1b3633;

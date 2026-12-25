@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.9.9 RC)
+# SON SİNYAL — Geliştirme Durumu (v0.12.0)
 
-**v0.5.2 → v0.9.9** planındaki tüm aşamalar ve canlı Chrome denetiminden çıkan P1/P2/P3 düzeltmeleri tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.12.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
 
 ## Tamamlanan Sürümler
 
@@ -26,6 +26,7 @@
 | v0.12.0 | Erken radyo yayınları (`RadioQueue` + telsiz arşivi), `sahip/gerekli (-eksik)` maliyet şeffaflığı, ortak `Zırh` terminolojisi, görev/servis işaretleme, görece yön okları, röle dalgası + kademeli ışın, hız FOV ve isabet türü ses/efekt ayrımı | 103/103 | 733,5 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
+- **v0.12.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) bu oturumda `v0.12.0` ekran görüntüleri ve canlı tarayıcı UX denetimi **yapılamadı** (`v0.11.0` ve öncesi canlı doğrulandı).
 - **Otomatik ses doğrulaması:** Prosedürel Web Audio motoru kod ve birim testleriyle doğrulandı (`tests/audio.test.ts`). Gerçek hoparlör çıkışı ve ses kalitesi otomatik ortamda fiziksel olarak dinlenerek doğrulanmamıştır.
 - **Sayısal FPS ve bellek:** Chrome DevTools `evaluate_script` aracı kullanıcı politikası gereği kapalı olduğundan anlık JS FPS döngüsü ve `performance.memory` değerleri sayısal olarak ölçülemez; yalnızca görsel akıcılık ve trace bulguları raporlanır.
 - **Fiziksel mobil cihaz:** Mobil düzenler Chrome emülasyonunda (`390×844`, `360×640`, `740×360`) doğrulanmıştır; fiziksel telefon testi yapılmamıştır.
