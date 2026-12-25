@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.18.0)
+# SON SİNYAL — Geliştirme Durumu (v0.18.1)
 
-**v0.5.2 → v0.18.0** planındaki tüm geliştirme aşamaları tamamlandı (yayın adayı / Release Candidate).
+**v0.5.2 → v0.18.1** planındaki tüm geliştirme ve mimari temizlik aşamaları tamamlandı.
 
 ## Tamamlanan Sürümler
 
@@ -32,8 +32,10 @@
 | v0.17.1 | Fiziksel mobil kalite düzeltmesi: MSAA açık, 3 kademeli kalite profili (`Düşük`/`Orta`/`Yüksek`), DPR/gölge/sis/anizotropi iyileştirmesi, tam tekerlek detayı, dokunmatiğe duyarlı telsiz/ayar metinleri, üstte kompakt telsiz, kesilmeyen `#power-mode`, sıkı sağ panel ve cam dokunmatik kontroller | 122/122 | 759,0 kB |
 | v0.17.2 | Mobil kontrol ergonomisi: içeri/yukarı taşınmış yuvarlatılmış yarı saydam dokunmatik kontroller, kalıcı `touchSize`/`touchHeight` ayarları ve `getAppliedProfile()` profil doğrulaması | 125/125 | 761,5 kB |
 | v0.18.0 | Yayın adayı optimizasyonu + çevre/çarpışma cilası: boş `CombatFx` havuz gizleme/upload kapısı, `scene.dispose()` GPU temizliği, `Radar` önbelleği, `src/world/landmarks.ts` + biyom oluşumu katı collider'ları (kemer açıklığı açık, sütunlar kapalı), 12 biyoma özgü kaya şekli, zengin zemin/doku/ufuk, anti-tunneling alt adım sürüş ve genişletilmiş eski kayıt kurtarma | 133/133 | 772,6 kB |
+| v0.18.1 | Proje mimarisi ve depo temizliği: `src/{audio,ui,styles}`, `tests/{unit,integration,regression}`, kullanılmayan `docs/kizil-duzluk.webp` ve ölü import temizliği, `docs/ARCHITECTURE.md` ve güncellenen `AGENTS.md`/`README.md` | 133/133 | 772,6 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
+- **v0.18.1 doğrulama notu:** `npm test` (`33/33` dosya, `133/133` test), `/son-sinyal/` üretim derlemesi (`772,6 kB` sıkıştırılmamış, `~214,0 kB` gzip — `v0.18.0` ile bayt bazında aynı), varsayılan `./` derlemesi, döngüsüz katman bağımlılık taraması (`0` ihlal) ve gizli veri/e-posta taraması (`0` eşleşme) geçti. Chrome uzaktan hata ayıklama portu (`DevToolsActivePort`) bu oturumda kapalı olduğu için canlı tarayıcı regresyon kontrolü çalıştırılamadı.
 - **v0.18.0 doğrulama notu:** `npm test` (`33/33` dosya, `133/133` test), `/son-sinyal/` üretim derlemesi (`772,6 kB` sıkıştırılmamış, `~214,0 kB` gzip), varsayılan derleme (`./`), gizli veri/e-posta taraması (`0` eşleşme) ve `dist/` takip kontrolü geçti. Chrome uzaktan hata ayıklama portu kapalı (`DevToolsActivePort` bulunamadı) olduğu için canlı dört biyom önceki/sonraki ekran görüntüsü karşılaştırması bu oturumda **çalıştırılamadı**. Sayısal FPS/bellek değerleri ölçülmediği için raporlanmamıştır; fiziksel telefon dokunmatiği ve gerçek hoparlör ses testi henüz doğrulanmadı.
 - **v0.17.2 doğrulama notu:** `npm test` (`125/125`), `/son-sinyal/` üretim derlemesi (`761,5 kB`) ve varsayılan derleme geçti; Chrome uzaktan hata ayıklama portu kapalı (`DevToolsActivePort` bulunamadı) olduğu için canlı aynı-açı `Düşük`/`Yüksek` ekran görüntüsü ve `844×390` / `740×360` dokunmatik yerleşim testi bu oturumda **çalıştırılamadı**. Kullanıcının paylaştığı fiziksel telefon ekran görüntülerinde `Yüksek` (keskin kenar, gerçek zamanlı gölge) ile `Düşük` (gölgesiz, tırtıklı kenar) farkı zaten görülmektedir.
 - **v0.17.1 doğrulama notu:** `npm test` (`122/122`), `/son-sinyal/` üretim derlemesi (`759,0 kB`) ve varsayılan derleme geçti; fiziksel telefonda yeni grafik profili/FPS/sıcaklık ve canlı Chrome görsel QA bu oturumda henüz çalıştırılmadı.
@@ -54,5 +56,5 @@
 - **Harici ses dosyaları:** `v0.9.6` itibarıyla oyun prosedürel Web Audio ile sıfır harici dosya kullanır; boş OGG istekleri kaldırılmıştır.
 
 ## Yayın Durumu
-- `v0.17.1` (`7ecbf0e`) GitHub `origin/main` dalına push edilmiş ve GitHub Pages ([`run 51856866460`](https://github.com/huseyinakaraca/son-sinyal/actions/runs/51856866460)) üzerinden `https://huseyinakaraca.github.io/son-sinyal/` adresinde yayındadır.
-- `v0.17.2` (`7de09dc`) ve `v0.18.0` commit'leri yalnızca yerelde oluşturulmuştur; kullanıcı onayı olmadan push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.
+- `v0.18.0` (`7a2d8a0`) GitHub `origin/main` dalına push edilmiş ve GitHub Pages ([`run 51859359958`](https://github.com/huseyinakaraca/son-sinyal/actions/runs/51859359958)) üzerinden `https://huseyinakaraca.github.io/son-sinyal/` adresinde yayındadır.
+- `v0.18.1` commit'i yalnızca yerelde oluşturulmuştur; kullanıcı onayı olmadan push yapılmadı ve `v1.0.0` etiketi / GitHub Release **oluşturulmadı**.

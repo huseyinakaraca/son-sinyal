@@ -1,8 +1,3 @@
-import { coordinateRandom } from './terrain';
-
-// Keep import used if other modules depend on biome seed logic.
-void coordinateRandom;
-
 export type BiomeId = 'kizil' | 'kristal' | 'kara' | 'kuzey';
 
 export interface BiomeInfo {

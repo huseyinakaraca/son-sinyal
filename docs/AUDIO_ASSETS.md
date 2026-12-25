@@ -1,6 +1,6 @@
 # Prosedürel Ses Sistemi (v0.9.6)
 
-SON SİNYAL artık hiçbir harici `.ogg` veya telifli ses dosyasına ihtiyaç duymadan **Web Audio API** ile tamamen kod tabanlı özgün ses üretir (`src/audio.ts`, `src/game/audioConfig.ts`).
+SON SİNYAL artık hiçbir harici `.ogg` veya telifli ses dosyasına ihtiyaç duymadan **Web Audio API** ile tamamen kod tabanlı özgün ses üretir (`src/audio/audioManager.ts`, `src/audio/audioConfig.ts`).
 
 - Hıza ve biyoma göre değişen motor ve zemin (kum, bazalt, buz, kristal) döngüsü.
 - Fırtına ve biyom ortam ambiyansı.

@@ -1,4 +1,4 @@
-import { DEFAULT_AUDIO_SETTINGS, clampVolume, type AudioSettings } from './audioConfig';
+import { DEFAULT_AUDIO_SETTINGS, clampVolume, type AudioSettings } from '../audio/audioConfig';
 
 export type Quality = 'low' | 'medium' | 'high';
 export type UiScale = 'normal' | 'large';

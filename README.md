@@ -4,7 +4,7 @@
 
 **[Canlı Oyna → https://huseyinakaraca.github.io/son-sinyal/](https://huseyinakaraca.github.io/son-sinyal/)**
 
-> **Sürüm:** `v0.18.0` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
+> **Sürüm:** `v0.18.1` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
 >
 > *Not: Canlı bağlantı, GitHub Actions (`deploy.yml`) yayını ve GitHub Pages etkinleştirmesi tamamlandığında aktif olacaktır.*
 
@@ -60,11 +60,13 @@ Yükleme ekranı olmadan tek bir seed tabanlı dünya içinde birbirine bağlı 
 ## Prosedürel Üretim ve Teknik Mimari
 
 - **Tek çalışma zamanı bağımlılığı:** `Three.js` (sıfır harici doku, 3D model, font veya ses dosyası).
-- **Katman ayrımı:**
+- **Katman ayrımı ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)):**
+  - `src/world/` — Deterministik seed tabanlı arazi, biyom yükseklik formülleri, kaya/yapı/kasa ve anıt yerleşimi (`landmarks.ts`).
   - `src/game/` — Three.js ve DOM'dan bağımsız 60 Hz sabit zaman adımlı simülasyon, sürüş/eğim fiziği, savaş, enerji, hava, yükseltme, hikâye, yön algılama ve sürümlü `localStorage` kayıtları.
-  - `src/world/` — Deterministik seed tabanlı arazi, biyom yükseklik formülleri, kaya/yapı/kasa yerleşimi.
   - `src/render/` — Prosedürel araç, taret, drone/boss, yapılar, biyom mega-yapıları, chunk yöneticisi, GPU `InstancedMesh` ve parçacık havuzları.
-  - `src/audio.ts` — `DynamicsCompressorNode`, eşzamanlı ses sınırı (`MAX_CONCURRENT_VOICES = 8`) ve kategori soğuma süreli (`CATEGORY_COOLDOWN_MS`) katmanlı Web Audio API sentezleyici (motor, yüzey, biyom/hava ambiyansı, çatışma, telsiz, röle, görev, boss, final).
+  - `src/audio/` — `DynamicsCompressorNode`, eşzamanlı ses sınırı (`MAX_CONCURRENT_VOICES = 8`) ve kategori soğuma süreli (`CATEGORY_COOLDOWN_MS`) katmanlı Web Audio API sentezleyici (`audioManager.ts`, `audioConfig.ts`).
+  - `src/ui/` ve `src/styles/` — Arayüz modülleri (menü, radar, dünya haritası, bakım, kargo, geliştirme, görevler, terminal, telsiz) ve ortak CSS tasarım sistemi (`main.css`).
+  - `tests/` — `unit/` (20), `integration/` (2) ve `regression/` (11) olarak sınıflandırılmış 33 test dosyası.
 - **Gizlilik ve veri güvenliği:** Analitik, reklam, takip kodu veya harici sunucu iletişimi yoktur. Tüm ayarlar ve kayıtlar yalnızca tarayıcının yerel `localStorage` alanında saklanır.
 
 > **Kayıt uyarısı:** Tarayıcılar `localStorage` verilerini *origin* bazında ayırır. `https://huseyinakaraca.github.io/son-sinyal/` adresi `http://localhost:5173/` adresinden farklı bir origin olduğu için yerel geliştirme kayıtları canlı demoya otomatik olarak taşınmaz.
