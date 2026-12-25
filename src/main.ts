@@ -21,6 +21,7 @@ import { AudioManager } from './audio';
 import { engineDrainMultiplier, hazardMultiplier, maxDurabilityFor, maxEnergyFor, radarRangeFor, solarRateMultiplier } from './game/upgrades';
 import { capacityPercent, cargoCapacity, RESOURCE_NAMES, ResourceField, cargoSize, collectNearby, drivePower, makeRoom, recoverRoverSupplies, stepSupplies } from './game/supplies';
 import { setupMaintenance } from './maintenance';
+import { setupCargoUi } from './cargoUi';
 import { claimDefenseReward, completeExplorationMission, discoverNearbyStructure, discoverRelay, interactWithStructure, isAtServiceStation, nearestRelay, openNearbyCrate, repairRelay } from './game/mission';
 import { createCombatState, resetCombatThreat, stepCombat } from './game/combat';
 import { canWaitForDawn, dawnTick, detectChargeSource, estimateChargeRate, estimateChargeSeconds, isEnergyStranded, isInActiveCombat, nearestChargePoint, type ChargeSource } from './game/energy';
@@ -64,7 +65,7 @@ function start(): void {
   const { seed, supplies } = savedPose;
   let tick = savedPose.tick;
   const versionEl = document.querySelector<HTMLElement>('#menu-version');
-  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.16.0');
+  if (versionEl) versionEl.textContent = 'v' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.17.0');
   const clock = document.querySelector<HTMLTimeElement>('#game-clock')!;
   const resources = new ResourceField(seed);
   const obstacles = new NearbyObstacles(seed);
@@ -321,10 +322,20 @@ function start(): void {
       lastTime = performance.now();
     },
   );
+  const cargoUi = setupCargoUi(
+    supplies,
+    () => controls.clear(),
+    () => !menu.open && !maintenance.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
+    () => {
+      audio.play('ui');
+      checkpoint();
+      updateTelemetry(performance.now());
+    },
+  );
   const maintenance = setupMaintenance(supplies, () => controls.clear(), () => {
     checkpoint();
     updateTelemetry(performance.now());
-  }, () => !menu.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open);
+  }, () => !menu.open && !cargoUi.open && !recovery.open && !worldMap.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open);
   const pinStation = () => {
     const station = structuresForSeed(seed).find(s => s.kind === 'station');
     if (!station) return;
@@ -355,7 +366,7 @@ function start(): void {
   const upgradesUi = setupUpgradesUi(
     supplies,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
+    () => !menu.open && !cargoUi.open && !maintenance.open && !worldMap.open && !recovery.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
     () => {
       audio.play('upgrade');
       checkpoint();
@@ -367,7 +378,7 @@ function start(): void {
   const missionsUi = setupMissionsUi(
     supplies,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !worldMap.open && !recovery.open && !upgradesUi.open && !finaleDialog.open && !terminalUi.open,
+    () => !menu.open && !cargoUi.open && !maintenance.open && !worldMap.open && !recovery.open && !upgradesUi.open && !finaleDialog.open && !terminalUi.open,
     () => {
       audio.play('quest');
       checkpoint();
@@ -379,7 +390,7 @@ function start(): void {
   const worldMap = setupWorldMap(
     seed,
     () => controls.clear(),
-    () => !menu.open && !maintenance.open && !recovery.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
+    () => !menu.open && !cargoUi.open && !maintenance.open && !recovery.open && !upgradesUi.open && !missionsUi.open && !finaleDialog.open && !terminalUi.open,
     () => ({ pose: rover, supplies, waypoint }),
     wp => {
       waypoint = wp;
@@ -563,7 +574,7 @@ function start(): void {
   radar.button.addEventListener('click', repair);
   radar.siteButton.addEventListener('click', interactSite);
   window.addEventListener('keydown', event => {
-    if (!maintenance.open && !menu.open && !recovery.open && !terminalUi.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (!maintenance.open && !cargoUi.open && !menu.open && !recovery.open && !terminalUi.open && event.code === 'KeyE' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
       if (!repair()) interactSite();
     }
   });
@@ -600,7 +611,7 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    const paused = portraitBlocked || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden;
+    const paused = portraitBlocked || cargoUi.open || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden;
     radioUi.tick(delta, paused || menu.open);
     if (paused) {
       tutorialTip.hidden = true;

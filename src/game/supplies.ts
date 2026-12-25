@@ -90,6 +90,20 @@ export function grantResource(state: SupplyState, kind: number, amount = 1): num
   return added;
 }
 
+export function discardResource(state: SupplyState, kind: number, amount: number): number {
+  if (!Number.isInteger(kind) || kind < 0 || kind >= RESOURCE_NAMES.length) return 0;
+  if (!Number.isFinite(amount)) return 0;
+  const requested = Math.floor(amount);
+  if (requested <= 0) return 0;
+  const available = Math.max(0, state.cargo[kind] ?? 0);
+  const removed = Math.min(available, requested);
+  if (removed > 0) {
+    state.cargo[kind] = available - removed;
+    state.spent[kind] += removed;
+  }
+  return removed;
+}
+
 export function capacityPercent(current: number, max: number): number {
   if (max <= 0) return 0;
   return Math.max(0, Math.min(100, Math.ceil((current / max) * 100)));

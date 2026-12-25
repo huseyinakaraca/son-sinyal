@@ -4,7 +4,7 @@
 
 **[Canlı Oyna → https://huseyinakaraca.github.io/son-sinyal/](https://huseyinakaraca.github.io/son-sinyal/)**
 
-> **Sürüm:** `v0.16.0` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
+> **Sürüm:** `v0.17.0` · **Teknolojiler:** TypeScript · Three.js · Vite · Vitest · Web Audio API · **Lisans:** [MIT](LICENSE)
 >
 > *Not: Canlı bağlantı, GitHub Actions (`deploy.yml`) yayını ve GitHub Pages etkinleştirmesi tamamlandığında aktif olacaktır.*
 
@@ -71,8 +71,8 @@ Yükleme ekranı olmadan tek bir seed tabanlı dünya içinde birbirine bağlı 
 
 ## Testler ve Üretim Boyutu
 
-- **Otomatik testler:** `npm test` — **29 dosya, 115/115 test geçti** (Vitest).
-- **Üretim derlemesi:** `dist/` toplam **~749 kB** sıkıştırılmamış (**~207 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
+- **Otomatik testler:** `npm test` — **30 dosya, 118/118 test geçti** (Vitest).
+- **Üretim derlemesi:** `dist/` toplam **~756 kB** sıkıştırılmamış (**~209 kB** gzip) — 1 MB hedefinin altında ve 2 MB üst sınırından çok uzakta.
 - **Otomatik dağıtım:** `.github/workflows/deploy.yml` her `main` push işleminde (veya manuel tetiklemede) `npm ci` → `npm test` → `VITE_BASE_PATH=/son-sinyal/ npm run build` adımlarını çalıştırır ve yalnızca `dist/` çıktısını resmi GitHub Pages Actions ile yayınlar.
 
 ## Yerel Kurulum

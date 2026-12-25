@@ -72,9 +72,9 @@
         </div>
         <div id="charge-point"></div>
         <div class="cargo-tray" aria-label="Envanter">
-          <div class="tray-cell" title="Metal"><span class="tray-dot metal"></span><b data-cargo>0</b></div>
-          <div class="tray-cell" title="Enerji kristali"><span class="tray-dot crystal"></span><b data-cargo>0</b></div>
-          <div class="tray-cell" title="Elektronik parça"><span class="tray-dot elec"></span><b data-cargo>0</b></div>
+          <button type="button" class="tray-cell" data-cargo-open="0" aria-haspopup="dialog" title="Metal · Kargo yönetimi"><span class="tray-dot metal"></span><b data-cargo>0</b></button>
+          <button type="button" class="tray-cell" data-cargo-open="1" aria-haspopup="dialog" title="Enerji kristali · Kargo yönetimi"><span class="tray-dot crystal"></span><b data-cargo>0</b></button>
+          <button type="button" class="tray-cell" data-cargo-open="2" aria-haspopup="dialog" title="Elektronik parça · Kargo yönetimi"><span class="tray-dot elec"></span><b data-cargo>0</b></button>
         </div>
         <p id="supply-status" role="status" hidden></p>
         <button id="wait-dawn" type="button" hidden>Sabaha kadar bekle · 06:00</button>
@@ -88,6 +88,26 @@
         <button id="map-open" type="button" aria-haspopup="dialog"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 5 5-2 4 2 5-2v12l-5 2-4-2-5 2V5Z"/></svg>Harita <kbd>M</kbd></button>
         <button id="menu-open" type="button"><svg class="ui-ico" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>Menü <kbd>Esc</kbd></button>
       </nav>
+
+      <dialog id="cargo-dialog" class="menu-dialog cargo-dialog" aria-labelledby="cargo-title">
+        <div class="service-heading">
+          <h2 id="cargo-title">Kargo yönetimi</h2>
+          <button type="button" id="cargo-close" class="close-btn" aria-label="Kargo yönetimini kapat">×</button>
+        </div>
+        <div id="cargo-summary"></div>
+        <div id="cargo-list"></div>
+        <div id="cargo-confirm-box" class="cargo-confirm-box" hidden>
+          <p id="cargo-confirm-text"></p>
+          <div class="cargo-confirm-actions">
+            <button id="cargo-confirm-no" type="button">Vazgeç</button>
+            <button id="cargo-confirm-yes" type="button" class="danger">Onayla ve At</button>
+          </div>
+        </div>
+        <div class="cargo-footer">
+          <button id="cargo-discard-btn" type="button" class="danger" disabled>Seçilenleri At</button>
+        </div>
+        <p id="cargo-message" role="status"></p>
+      </dialog>
 
       <dialog id="maintenance" aria-labelledby="maintenance-title">
         <div class="service-heading">
@@ -224,7 +244,7 @@
             <button id="menu-new" type="button"><span>Yeni Oyun</span><small>Baştan başla</small></button>
             <button id="menu-settings" type="button" aria-haspopup="dialog"><span>Ayarlar</span><small id="menu-quality-note"></small></button>
           </nav>
-          <p class="menu-foot"><span id="menu-version">v0.16.0</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
+          <p class="menu-foot"><span id="menu-version">v0.17.0</span><span>Sürüş <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Menü <kbd>Esc</kbd></span></p>
         </div>
 
         <dialog id="new-game-dialog" class="menu-dialog" aria-labelledby="new-game-title">
