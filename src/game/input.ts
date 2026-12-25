@@ -44,6 +44,11 @@ export class Controls {
     window.addEventListener('keyup', (event) => this.held.delete(event.code));
     window.addEventListener('blur', () => this.clear());
     window.addEventListener('orientationchange', () => this.clear());
+    try {
+      window.screen?.orientation?.addEventListener('change', () => this.clear());
+    } catch {
+      // Unsupported orientation API.
+    }
     window.addEventListener('pagehide', () => this.clear());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.clear();

@@ -131,8 +131,8 @@
         <div class="touch-bank right-controls">
           <button type="button" class="fire-button" data-action="fire" aria-label="Ateş et">Ateş</button>
           <div class="touch-bank pedals">
-            <button type="button" data-drive="forward" aria-label="İleri"><span class="arrow" aria-hidden="true"></span></button>
-            <button type="button" data-drive="reverse" aria-label="Geri"><span class="arrow down" aria-hidden="true"></span></button>
+            <button type="button" data-drive="forward" aria-label="Gaz / İleri"><span class="arrow" aria-hidden="true"></span></button>
+            <button type="button" data-drive="reverse" aria-label="Fren / Geri"><span class="arrow down" aria-hidden="true"></span></button>
           </div>
         </div>
       </div>
@@ -278,6 +278,26 @@
         <span class="kb-tip">İpucu: <strong>WASD</strong> ile sür, <strong>E</strong> ile etkileş, <strong>M</strong> harita, <strong>U</strong> geliştir, <strong>J</strong> görevler.</span>
         <span class="touch-tip">İpucu: Yön tuşlarıyla sür, <strong>Ateş</strong> ile vur, üst çubuktan panelleri aç.</span>
         <button id="tutorial-skip" type="button">Anladım</button>
+      </div>
+
+      <div id="rotate-overlay" role="alert" aria-live="assertive" hidden>
+        <div class="rotate-card">
+          <div class="rotate-icon" aria-hidden="true">
+            <svg width="88" height="88" viewBox="0 0 88 88" fill="none">
+              <g class="rotate-phone">
+                <rect x="28" y="16" width="32" height="56" rx="5" stroke="#7de0d0" stroke-width="2.5" fill="#132623" />
+                <line x1="39" y1="22" x2="49" y2="22" stroke="#7de0d0" stroke-width="2" stroke-linecap="round" />
+                <circle cx="44" cy="65" r="2.2" fill="#ffc47a" />
+              </g>
+              <path class="rotate-arc" d="M68 38a24 24 0 0 0-20-26" stroke="#ffc47a" stroke-width="2.5" stroke-linecap="round" />
+              <path d="m63 32 5 7 6-5" stroke="#ffc47a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <p class="rotate-kicker">SON SİNYAL</p>
+          <h2>Oynamak için telefonunuzu yatay çevirin</h2>
+          <p class="rotate-sub">Oyun duraklatıldı · Yatay konuma geçtiğinizde kaldığınız yerden devam edecek.</p>
+          <button id="rotate-lock-btn" type="button">Tam Ekran ve Yatay Kilitle</button>
+        </div>
       </div>
 
       <div id="game-error" class="game-error" role="alert" hidden></div>

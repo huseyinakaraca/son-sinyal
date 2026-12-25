@@ -1,6 +1,7 @@
 import './style.css';
 import { DRIVE_STEP, TOP_SPEED, applySoftRockContacts, createRoverState, recoverRoverPose, stepDrive, wrapAngle, type DriveInput } from './game/drive';
 import { Controls } from './game/input';
+import { isPortraitMobile, requestLandscapeLock } from './game/orientation';
 import { clearCheckpoint, hasCheckpoint, readCheckpoint, writeCheckpoint } from './game/save';
 import { readSettings, writeSettings } from './game/settings';
 import { setupMenu } from './menu';
@@ -141,6 +142,23 @@ function start(): void {
   const unload = document.querySelector<HTMLButtonElement>('#make-room')!;
   const tutorialTip = document.querySelector<HTMLElement>('#tutorial-tip')!;
   const tutorialSkip = document.querySelector<HTMLButtonElement>('#tutorial-skip')!;
+  const rotateOverlay = document.querySelector<HTMLElement>('#rotate-overlay')!;
+  const rotateLockBtn = document.querySelector<HTMLButtonElement>('#rotate-lock-btn')!;
+  const coarseMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(any-pointer: coarse)') : null;
+  let portraitBlocked = false;
+  const syncOrientation = () => {
+    const blocked = isPortraitMobile(window.innerWidth, window.innerHeight, Boolean(coarseMedia?.matches));
+    if (blocked !== portraitBlocked) {
+      portraitBlocked = blocked;
+      controls.clear();
+      rotateOverlay.hidden = !blocked;
+      audio.setSuspended(blocked || document.hidden || menu.open);
+      if (!blocked) lastTime = performance.now();
+    }
+  };
+  rotateLockBtn.addEventListener('click', () => {
+    void requestLandscapeLock();
+  });
   const TUTORIAL_KEY = 'son-sinyal:tutorialDone';
   let tutorialDone = false;
   try { tutorialDone = storage?.getItem(TUTORIAL_KEY) === '1'; } catch { /* ignore */ }
@@ -427,6 +445,7 @@ function start(): void {
       tutorialTip.hidden = tutorialDone;
       scene.setCinematic(false);
       lastTime = performance.now();
+      if (coarseMedia?.matches) void requestLandscapeLock();
       if (!supplies.seenRadio.has('intro')) triggerRadio('intro');
       else drainRadio();
     },
@@ -555,9 +574,23 @@ function start(): void {
   });
   document.addEventListener('visibilitychange', () => {
     lastTime = performance.now();
-    audio.setSuspended(document.hidden || menu.open);
+    audio.setSuspended(document.hidden || menu.open || portraitBlocked);
     if (document.hidden) checkpoint();
   });
+  window.addEventListener('resize', syncOrientation);
+  window.addEventListener('orientationchange', () => {
+    controls.clear();
+    syncOrientation();
+  });
+  try {
+    window.screen?.orientation?.addEventListener('change', () => {
+      controls.clear();
+      syncOrientation();
+    });
+  } catch {
+    // Unsupported orientation API.
+  }
+  syncOrientation();
 
   let accumulator = 0;
   let bumpAmount = 0;
@@ -567,7 +600,7 @@ function start(): void {
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    const paused = maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden;
+    const paused = portraitBlocked || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden;
     radioUi.tick(delta, paused || menu.open);
     if (paused) {
       tutorialTip.hidden = true;

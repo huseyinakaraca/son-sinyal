@@ -4,6 +4,7 @@ import { AUDIO_BUS, CATEGORY_COOLDOWN_MS, clampVolume } from '../src/game/audioC
 import { DroneModel } from '../src/render/drones';
 import { biomeDustHex } from '../src/render/dust';
 import { biomeAmbientStyle } from '../src/render/weatherFx';
+import { isPortraitMobile, requestLandscapeLock } from '../src/game/orientation';
 import type { BiomeId } from '../src/world/biomes';
 
 const ALL_BIOMES: readonly BiomeId[] = ['kizil', 'kristal', 'kara', 'kuzey'];
@@ -51,5 +52,19 @@ describe('v0.15.0 visual and audio polish', () => {
     const barY = (model: DroneModel) => model.group.children[3].position.y;
     expect(barY(boss)).toBeGreaterThan(barY(guardian));
     expect(barY(guardian)).toBeGreaterThan(barY(scout));
+  });
+
+  it('blocks portrait mobile viewports while allowing desktop and landscape mobile', async () => {
+    expect(isPortraitMobile(390, 844, true)).toBe(true);
+    expect(isPortraitMobile(360, 640, false)).toBe(true);
+    expect(isPortraitMobile(820, 1180, true)).toBe(true);
+    expect(isPortraitMobile(667, 375, true)).toBe(false);
+    expect(isPortraitMobile(740, 360, true)).toBe(false);
+    expect(isPortraitMobile(844, 390, true)).toBe(false);
+    expect(isPortraitMobile(1920, 1080, false)).toBe(false);
+    expect(isPortraitMobile(1366, 768, false)).toBe(false);
+    // Desktop narrow window without coarse pointer should not lock out desktop > 720px.
+    expect(isPortraitMobile(800, 1000, false)).toBe(false);
+    await expect(requestLandscapeLock()).resolves.toBeUndefined();
   });
 });

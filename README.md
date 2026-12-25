@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.15.0 (Final Visual & Audio Polish)** sürümünde dört biyoma özgü sakin ortam parçacıkları ve lastik toz/kar izleri, hareketli EM anomali pilonları ve lav parlaması, rover fren/geri vites lambaları, kritik zırh dumanı, boss/final efektleri, dinamik sıkıştırıcılı (DynamicsCompressor) ve soğuma kontrollü katmanlı Web Audio sentezleyici, ince UI geçişleri ve `v0.14.0` canlı QA iyileştirmeleri yer alır.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.15.0 (Final Visual & Audio Polish)** sürümünde dört biyoma özgü sakin ortam parçacıkları ve lastik toz/kar izleri, hareketli EM anomali pilonları ve lav parlaması, rover fren/geri vites lambaları, kritik zırh dumanı, boss/final efektleri, dinamik sıkıştırıcılı (DynamicsCompressor) ve soğuma kontrollü katmanlı Web Audio sentezleyici, ince UI geçişleri, sadeleştirilmiş maliyet/ödül rozetleri ve mobilde yalnızca yatay ekran (landscape-only) desteği yer alır.
 
 Three.js · TypeScript · Vite · Vitest
 
@@ -67,7 +67,9 @@ v0.9.6 ile harici ses dosyasına ihtiyaç duymadan katmanlı Web Audio API sente
 
 ## Kontroller
 
-| İşlem | Masaüstü | Mobil |
+> **Mobil yönlendirme:** Mobil cihazlarda oyun **yalnızca yatay (landscape)** modda oynanır. Telefon dikey tutulduğunda simülasyon duraklatılır ve döndürme ekranı gösterilir; yatay çevrildiğinde oyun kaldığı yerden devam eder.
+
+| İşlem | Masaüstü | Mobil (Yatay) |
 | --- | --- | --- |
 | İleri ve geri | `W` ve `S` veya yukarı ve aşağı oklar | Sağdaki yukarı ve aşağı düğmeleri basılı tut |
 | Direksiyon | `A` ve `D` veya sol ve sağ oklar | Soldaki yön düğmelerini gazla birlikte kullan |
