@@ -3,13 +3,8 @@ import { RESOURCE_HINTS, RESOURCE_NAMES, SERVICES, capacityPercent, cargoCapacit
 import { ENERGY_CONFIG } from './game/energyConfig';
 import { maxDurabilityFor, maxEnergyFor } from './game/upgrades';
 
-function deficitSummary(state: SupplyState, cost: readonly [number, number, number]): string {
-  const parts: string[] = [];
-  cost.forEach((req, kind) => {
-    const miss = req - state.cargo[kind];
-    if (miss > 0) parts.push(`${miss} ${RESOURCE_NAMES[kind].toLowerCase()}`);
-  });
-  return parts.length ? `Eksik: ${parts.join(', ')}` : '';
+function hasDeficit(state: SupplyState, cost: readonly [number, number, number]): boolean {
+  return cost.some((req, kind) => state.cargo[kind] < req);
 }
 
 export function setupMaintenance(state: SupplyState, clearInput: () => void, save: () => void, allowed: () => boolean = () => true): HTMLDialogElement {
@@ -52,15 +47,19 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
     return { button, preview, cost, badge };
   });
 
-  function renderCostChips(costEl: HTMLElement, cost: readonly [number, number, number]): void {
+  function renderCostChips(costEl: HTMLElement, cost: readonly [number, number, number], hide: boolean): void {
+    if (hide) {
+      costEl.hidden = true;
+      costEl.innerHTML = '';
+      return;
+    }
+    costEl.hidden = false;
     costEl.innerHTML = cost
       .map((req, kind) => {
         if (!req) return '';
         const have = state.cargo[kind];
-        const miss = req - have;
-        const cls = miss > 0 ? 'low' : 'ok';
-        const missText = miss > 0 ? ` <em>(-${miss})</em>` : '';
-        return `<span class="cost-chip ${cls}">${RESOURCE_ICONS[kind]} ${have}/${req} ${RESOURCE_NAMES[kind].toLowerCase()}${missText}</span>`;
+        const cls = have < req ? 'low' : 'ok';
+        return `<span class="cost-chip ${cls}">${RESOURCE_ICONS[kind]} ${have}/${req} ${RESOURCE_NAMES[kind].toLowerCase()}</span>`;
       })
       .filter(Boolean)
       .join('');
@@ -84,27 +83,25 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
       <div class="svc-meter"><span>Zırh</span><strong>%${dPct} (${dFull ? maxD : Math.floor(state.durability)}/${maxD})</strong><div><i style="width:${dPct}%;background:#ffc77d"></i></div></div>
     `;
 
-    const dDef = deficitSummary(state, SERVICES[0].cost);
-    rows[0].preview.textContent = dFull ? 'Zırh tam kapasitede' : dDef ? `Etki: %${dPct} → %${nextD} · ${dDef}` : `Etki: %${dPct} → %${nextD}`;
-    renderCostChips(rows[0].cost, SERVICES[0].cost);
+    const dDef = hasDeficit(state, SERVICES[0].cost);
+    rows[0].preview.textContent = dFull ? 'Zırh tam kapasitede' : `Etki: %${dPct} → %${nextD}`;
+    renderCostChips(rows[0].cost, SERVICES[0].cost, dFull);
     rows[0].badge.textContent = dFull ? 'TAM' : dDef ? 'YETERSİZ' : 'ONAR';
-    rows[0].button.disabled = dFull || Boolean(dDef);
+    rows[0].button.disabled = dFull || dDef;
 
-    const eDef = deficitSummary(state, SERVICES[1].cost);
-    rows[1].preview.textContent = eFull ? 'Batarya tam kapasitede' : eDef ? `Etki: %${ePct} → %${nextE} · ${eDef}` : `Etki: %${ePct} → %${nextE}`;
-    renderCostChips(rows[1].cost, SERVICES[1].cost);
+    const eDef = hasDeficit(state, SERVICES[1].cost);
+    rows[1].preview.textContent = eFull ? 'Batarya tam kapasitede' : `Etki: %${ePct} → %${nextE}`;
+    renderCostChips(rows[1].cost, SERVICES[1].cost, eFull);
     rows[1].badge.textContent = eFull ? 'TAM' : eDef ? 'YETERSİZ' : 'ŞARJ';
-    rows[1].button.disabled = eFull || Boolean(eDef);
+    rows[1].button.disabled = eFull || eDef;
 
-    const cDef = deficitSummary(state, SERVICES[2].cost);
+    const cDef = hasDeficit(state, SERVICES[2].cost);
     rows[2].preview.textContent = state.upgraded
       ? 'Kargo kapasitesi yükseltildi'
-      : cDef
-        ? `Kapasite: ${cargoSize(state)}/${cargoCapacity(state)} → 24 · ${cDef}`
-        : `Kapasite: ${cargoSize(state)}/${cargoCapacity(state)} → 24`;
-    renderCostChips(rows[2].cost, SERVICES[2].cost);
+      : `Kapasite: ${cargoSize(state)}/${cargoCapacity(state)} → 24`;
+    renderCostChips(rows[2].cost, SERVICES[2].cost, state.upgraded);
     rows[2].badge.textContent = state.upgraded ? 'TAMAM' : cDef ? 'YETERSİZ' : 'YÜKSELT';
-    rows[2].button.disabled = state.upgraded || Boolean(cDef);
+    rows[2].button.disabled = state.upgraded || cDef;
 
     const hintKinds = [0, 1, 2].filter(k =>
       (k === 0 && !dFull && state.cargo[0] < SERVICES[0].cost[0]) ||

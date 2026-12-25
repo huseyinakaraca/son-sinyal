@@ -20,10 +20,8 @@ function costChips(state: SupplyState, cost: readonly [number, number, number]):
     .map((req, i) => {
       if (!req) return '';
       const have = state.cargo[i];
-      const miss = req - have;
-      const cls = miss > 0 ? 'low' : 'ok';
-      const missTag = miss > 0 ? ` <em>(-${miss})</em>` : '';
-      return `<span class="cost-chip ${cls}">${RESOURCE_ICONS[i]} ${have}/${req}${missTag}</span>`;
+      const cls = have < req ? 'low' : 'ok';
+      return `<span class="cost-chip ${cls}">${RESOURCE_ICONS[i]} ${have}/${req}</span>`;
     })
     .filter(Boolean)
     .join('');
@@ -31,15 +29,6 @@ function costChips(state: SupplyState, cost: readonly [number, number, number]):
 
 function canAfford(state: SupplyState, cost: readonly [number, number, number]): boolean {
   return cost.every((n, i) => state.cargo[i] >= n);
-}
-
-function deficitText(state: SupplyState, cost: readonly [number, number, number]): string {
-  const parts: string[] = [];
-  cost.forEach((req, i) => {
-    const miss = req - state.cargo[i];
-    if (miss > 0) parts.push(`${miss} ${RESOURCE_NAMES[i].toLowerCase()}`);
-  });
-  return parts.length ? `Eksik: ${parts.join(', ')}` : '';
 }
 
 function statPreview(state: SupplyState, key: UpgradeKey): string {
@@ -108,15 +97,12 @@ export function setupUpgradesUi(
       const lv = state.upgrades[track.key];
       const maxed = lv >= MAX_UPGRADE_LEVEL;
       const affordable = !maxed && canAfford(state, track.costs[lv]);
-      const def = !maxed ? deficitText(state, track.costs[lv]) : '';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'upg-card';
       btn.disabled = maxed || !atStation;
       const pips = Array.from({ length: MAX_UPGRADE_LEVEL }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-      const detailLine = maxed
-        ? 'Maksimum seviye'
-        : `${statPreview(state, track.key)}${def ? ` · ${def}` : ''}`;
+      const detailLine = maxed ? 'Maksimum seviye' : statPreview(state, track.key);
       btn.innerHTML = `
         <span class="upg-ico">${UPGRADE_ICONS[track.key] ?? ''}</span>
         <span class="upg-info">
@@ -163,7 +149,6 @@ export function setupUpgradesUi(
     for (const mod of MODULE_SPECS) {
       const installed = state.modules[mod.key];
       const affordable = !installed && canAfford(state, mod.cost);
-      const def = !installed ? deficitText(state, mod.cost) : '';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `mod-card${installed ? ' installed' : ''}`;
@@ -171,7 +156,7 @@ export function setupUpgradesUi(
       btn.innerHTML = `
         <div class="mod-top"><span class="upg-ico">${UPGRADE_ICONS[mod.key] ?? ''}</span><strong class="upg-action">${installed ? 'TAKILI' : !atStation ? 'İSTASYON' : affordable ? 'KUR' : 'EKSİK'}</strong></div>
         <span class="mod-name">${mod.name}</span>
-        <small>${installed ? 'Araçta aktif' : `${mod.effect}${def ? ` · ${def}` : ''}`}</small>
+        <small>${installed ? 'Araçta aktif' : mod.effect}</small>
         ${installed ? '' : `<span class="cost-row">${costChips(state, mod.cost)}</span>`}
       `;
       btn.addEventListener('click', () => {

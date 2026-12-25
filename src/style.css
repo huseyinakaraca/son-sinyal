@@ -720,8 +720,8 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .cargo-chip b { color: #fff5e2; }
 .cost-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .cost-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: var(--muted); padding: 1px 5px; background: #13201d; border: 1px solid #ffffff1a; }
-.cost-chip.ok { color: #9cf8e4; border-color: #7de0d044; }
-.cost-chip.low { color: #ffad80; border-color: #ff7e4744; }
+.cost-chip.ok { color: #79f2a8; border-color: #52d98766; background: #142f22; }
+.cost-chip.low { color: #ff9c6e; border-color: #ff6b4566; background: #2f1a16; }
 
 /* Maintenance meters & cards */
 #service-meters { display: grid; gap: 6px; margin-bottom: 10px; padding: 8px 10px; background: #13201d; border: 1px solid #fde6c426; }
@@ -829,7 +829,6 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 .radio-timer { height: 2px; background: #7de0d026; overflow: hidden; }
 #radio-timer-fill { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: left; }
 
-.cost-chip em { font-style: normal; font-weight: 700; color: #ff9a73; }
 #upgrades-message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 #upgrades-message:empty { display: none; }
 .pin-btn {
