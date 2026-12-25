@@ -10,6 +10,7 @@ export function setupMissionsUi(
   canOpen: () => boolean,
   onChanged: () => void,
   onPinObjective?: () => void,
+  unreadRadio: Set<string> = new Set(),
 ): HTMLDialogElement {
   const dialog = document.querySelector<HTMLDialogElement>('#missions-dialog')!;
   const body = document.querySelector<HTMLElement>('#missions-body')!;
@@ -100,13 +101,16 @@ export function setupMissionsUi(
       body.append(radioHeading);
       const radioWrap = document.createElement('ul');
       radioWrap.className = 'lore-list';
-      for (const id of state.seenRadio) {
+      for (const id of [...state.seenRadio].reverse().slice(0, 12)) {
         const item = getRadioBroadcast(id);
         if (!item) continue;
+        const isNew = unreadRadio.has(id);
         const li = document.createElement('li');
-        li.innerHTML = `<span class="lore-num">${item.sender}</span><p>${item.text}</p>`;
+        li.className = isNew ? 'radio-unread' : '';
+        li.innerHTML = `<span class="lore-num">${item.sender}${isNew ? ' <b class="new-badge">YENİ</b>' : ''}</span><p>${item.text}</p>`;
         radioWrap.append(li);
       }
+      unreadRadio.clear();
       body.append(radioWrap);
     }
 

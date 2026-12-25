@@ -80,8 +80,11 @@ function start(): void {
   const radar = new Radar();
   const drive: DriveInput = { throttle: 0, steer: 0 };
   const poweredDrive: DriveInput = { throttle: 0, steer: 0 };
+  const gameEl = document.querySelector<HTMLElement>('.game')!;
+  gameEl.dataset.uiScale = settings.uiScale;
   const energy = document.querySelector<HTMLMeterElement>('#energy')!;
   const energyRow = document.querySelector<HTMLElement>('#energy-row')!;
+  const durabilityRow = document.querySelector<HTMLElement>('#durability-row')!;
   const durability = document.querySelector<HTMLMeterElement>('#durability')!;
   const energyText = document.querySelector('#energy-value')!;
   const durabilityText = document.querySelector('#durability-value')!;
@@ -92,19 +95,27 @@ function start(): void {
   const eventToast = document.querySelector<HTMLElement>('#event-toast')!;
   const missionsBtn = document.querySelector<HTMLButtonElement>('#missions-open')!;
   const radioQueue = new RadioQueue();
+  const unreadRadio = new Set<string>();
   const radioUi = setupRadioUi();
   const drainRadio = () => {
     if (radioUi.active || menu.open || terminalUi.open || maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open) return;
     const item = radioQueue.next();
     if (!item) return;
+    if (item.priority <= 1 && isInActiveCombat(combat)) {
+      // Re-queue low-priority lore during active combat so critical warnings stay clear.
+      supplies.seenRadio.delete(item.id);
+      radioQueue.enqueue(item.id, supplies.seenRadio);
+      return;
+    }
     audio.play('radio');
-    radioUi.show(item, () => {
+    radioUi.show(item, settings.radioMode, () => {
       checkpoint();
       drainRadio();
     });
   };
   const triggerRadio = (id: string) => {
     if (radioQueue.enqueue(id, supplies.seenRadio)) {
+      unreadRadio.add(id);
       checkpoint();
       drainRadio();
     }
@@ -203,14 +214,20 @@ function start(): void {
     durability.value = supplies.durability;
     const ePct = capacityPercent(supplies.energy, maxE);
     const dPct = capacityPercent(supplies.durability, maxD);
-    energyText.textContent = maxE > 100 ? `%${ePct} (${Math.ceil(supplies.energy)}/${maxE})` : `%${ePct}`;
-    durabilityText.textContent = maxD > 100 ? `%${dPct} (${Math.ceil(supplies.durability)}/${maxD})` : `%${dPct}`;
     const isDay = solarPower(tick);
     const inCombat = isInActiveCombat(combat);
     const isCharging = activeChargeSource !== 'none';
     const critical = supplies.energy <= ENERGY_CONFIG.criticalThreshold;
+    const criticalArmor = dPct <= 25;
     energyRow.classList.toggle('critical', critical);
     energyRow.classList.toggle('charging', isCharging);
+    durabilityRow.classList.toggle('critical', criticalArmor);
+    energyText.textContent = maxE > 100
+      ? `${critical ? '⚠ ' : ''}%${ePct} (${Math.ceil(supplies.energy)}/${maxE})`
+      : `${critical ? '⚠ ' : ''}%${ePct}`;
+    durabilityText.textContent = maxD > 100
+      ? `${criticalArmor ? '⚠ ' : ''}%${dPct} (${Math.ceil(supplies.durability)}/${maxD})`
+      : `${criticalArmor ? '⚠ ' : ''}%${dPct}`;
 
     powerMode.classList.toggle('charging', isCharging);
     powerMode.classList.toggle('night', !isDay && !isCharging);
@@ -329,6 +346,7 @@ function start(): void {
       updateTelemetry(performance.now());
     },
     pinObjective,
+    unreadRadio,
   );
   const worldMap = setupWorldMap(
     seed,
@@ -357,6 +375,17 @@ function start(): void {
     cameraShake: () => settings.cameraShake,
     onCameraShake: enabled => {
       settings.cameraShake = enabled;
+      writeSettings(storage, settings);
+    },
+    uiScale: () => settings.uiScale,
+    onUiScale: scale => {
+      settings.uiScale = scale;
+      gameEl.dataset.uiScale = scale;
+      writeSettings(storage, settings);
+    },
+    radioMode: () => settings.radioMode,
+    onRadioMode: mode => {
+      settings.radioMode = mode;
       writeSettings(storage, settings);
     },
     audio: () => settings.audio,
@@ -521,12 +550,15 @@ function start(): void {
 
   let accumulator = 0;
   let bumpAmount = 0;
+  let lastCollisionAudioAt = -Infinity;
   let telemetryAt = -Infinity;
   let checkpointAt = lastTime;
   const frame = (now: number) => {
     const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
-    if (maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden) {
+    const paused = maintenance.open || worldMap.open || upgradesUi.open || missionsUi.open || finaleDialog.open || recovery.open || terminalUi.open || document.hidden;
+    radioUi.tick(delta, paused || menu.open);
+    if (paused) {
       tutorialTip.hidden = true;
       audio.setSuspended(true);
       requestAnimationFrame(frame);
@@ -593,6 +625,12 @@ function start(): void {
           if (ev.type === 'shot') audio.play(ev.fromPlayer ? 'turret' : 'drone');
           else if (ev.type === 'hit' && ev.isPlayer) {
             audio.play('damage');
+            if (ev.sourceX !== undefined && ev.sourceZ !== undefined) {
+              const dx = ev.sourceX - rover.x;
+              const dz = ev.sourceZ - rover.z;
+              const rel = ((Math.atan2(dx, -dz) + rover.yaw) * 180 / Math.PI + 540) % 360 - 180;
+              hitFlashEl.dataset.dir = Math.abs(rel) > 120 ? 'back' : rel < -40 ? 'left' : rel > 40 ? 'right' : 'front';
+            }
             hitFlashAlpha = 0.85;
             if (settings.cameraShake) scene.addShake(0.24);
           } else if (ev.type === 'hit' && !ev.isPlayer) {
@@ -654,6 +692,11 @@ function start(): void {
         showToast(pickupMessage, 'teal', 1900);
         checkpoint();
       } else if (impact > 3 || discovered) {
+        if (impact > 3 && now - lastCollisionAudioAt > 350) {
+          lastCollisionAudioAt = now;
+          audio.play('collision');
+          if (settings.cameraShake) scene.addShake(Math.min(0.22, (impact - 3) * 0.03));
+        }
         checkpoint();
       }
       const energyStranded = isEnergyStranded(supplies, tick, activeChargeSource);

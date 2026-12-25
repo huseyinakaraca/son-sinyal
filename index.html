@@ -61,7 +61,7 @@
           <span id="energy-value">%100</span>
           <meter id="energy" min="0" max="100" low="20" optimum="100" value="100"></meter>
         </label>
-        <label class="supply-level">
+        <label id="durability-row" class="supply-level">
           <span class="bar-label"><svg class="ui-ico" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.8-6 8-3.4-1.2-6-4-6-8V5l6-2.5Z"/></svg>Zırh</span>
           <span id="durability-value">%100</span>
           <meter id="durability" min="0" max="100" low="25" optimum="100" value="100"></meter>
@@ -254,6 +254,17 @@
             <div class="audio-row"><span>Efektler</span><input id="audio-sfx" type="range" min="0" max="100" value="80"><strong id="audio-sfx-val">80%</strong></div>
             <div class="audio-row"><span>Ambiyans</span><input id="audio-ambience" type="range" min="0" max="100" value="55"><strong id="audio-ambience-val">55%</strong></div>
             <label class="audio-mute"><input id="audio-mute" type="checkbox"><span>Sessize al</span></label>
+          </fieldset>
+          <fieldset class="quality-options">
+            <legend>Arayüz ölçeği</legend>
+            <label><input type="radio" name="uiScale" value="normal"><span>Normal<small>Standart kokpit boyutu</small></span></label>
+            <label><input type="radio" name="uiScale" value="large"><span>Büyük<small>Daha rahat okuma için büyütülmüş yazılar</small></span></label>
+          </fieldset>
+          <fieldset class="quality-options">
+            <legend>Telsiz mesaj süresi</legend>
+            <label><input type="radio" name="radioMode" value="normal"><span>Normal<small>Metin uzunluğuna göre 7–15 sn</small></span></label>
+            <label><input type="radio" name="radioMode" value="long"><span>Uzun<small>Yaklaşık %45 daha uzun okuma süresi</small></span></label>
+            <label><input type="radio" name="radioMode" value="manual"><span>Manuel kapat<small>× veya R tuşuna basana kadar açık kalır</small></span></label>
           </fieldset>
           <fieldset class="quality-options">
             <legend>Kamera ve geri bildirim</legend>

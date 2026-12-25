@@ -73,8 +73,10 @@ export function getRadioBroadcast(id: string): RadioBroadcast | undefined {
   return BROADCAST_MAP.get(id);
 }
 
-export function radioDurationMs(text: string): number {
-  return Math.max(5800, Math.min(11500, Math.round(text.length * 52 + 2400)));
+export function radioDurationMs(text: string, mode: 'normal' | 'long' | 'manual' = 'normal'): number {
+  if (mode === 'manual') return Number.POSITIVE_INFINITY;
+  const normal = Math.max(7500, Math.min(15000, Math.round(text.length * 74 + 3200)));
+  return mode === 'long' ? Math.round(normal * 1.45) : normal;
 }
 
 // Marks already-passed milestones as seen on legacy or completed saves so reloads never spam.

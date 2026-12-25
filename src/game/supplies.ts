@@ -12,6 +12,11 @@ import {
 } from './upgrades';
 
 export const RESOURCE_NAMES = ['Metal', 'Enerji kristali', 'Elektronik parça'] as const;
+export const RESOURCE_HINTS = [
+  'Kızıl Düzlük yolu, enkazlar ve Kara Vadi',
+  'Kristal Havzası ve maden tesisi',
+  'Enkazlar, erzak kasaları ve Donmuş Kuzey',
+] as const;
 export const CARGO_CAPACITY = 18;
 export const EXPANDED_CAPACITY = 24;
 export const FULL = 100;

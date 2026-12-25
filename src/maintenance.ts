@@ -1,5 +1,5 @@
 import { RESOURCE_ICONS } from './icons';
-import { RESOURCE_NAMES, SERVICES, capacityPercent, cargoCapacity, cargoSize, maintain, type SupplyState } from './game/supplies';
+import { RESOURCE_HINTS, RESOURCE_NAMES, SERVICES, capacityPercent, cargoCapacity, cargoSize, maintain, type SupplyState } from './game/supplies';
 import { ENERGY_CONFIG } from './game/energyConfig';
 import { maxDurabilityFor, maxEnergyFor } from './game/upgrades';
 
@@ -105,6 +105,16 @@ export function setupMaintenance(state: SupplyState, clearInput: () => void, sav
     renderCostChips(rows[2].cost, SERVICES[2].cost);
     rows[2].badge.textContent = state.upgraded ? 'TAMAM' : cDef ? 'YETERSİZ' : 'YÜKSELT';
     rows[2].button.disabled = state.upgraded || Boolean(cDef);
+
+    const hintKinds = [0, 1, 2].filter(k =>
+      (k === 0 && !dFull && state.cargo[0] < SERVICES[0].cost[0]) ||
+      (k === 1 && !eFull && state.cargo[1] < SERVICES[1].cost[1]) ||
+      (!state.upgraded && state.cargo[k] < SERVICES[2].cost[k]),
+    );
+    if (hintKinds.length && !message.textContent) {
+      message.classList.remove('warning');
+      message.textContent = 'Nerede bulunur? ' + hintKinds.map(k => `${RESOURCE_NAMES[k]}: ${RESOURCE_HINTS[k]}`).join(' · ');
+    }
   }
 
   function toggle(): void {

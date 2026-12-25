@@ -13,6 +13,7 @@ export type AudioCategory =
   | 'hit_enemy'
   | 'hit_shield'
   | 'hit_crit'
+  | 'collision'
   | 'ui'
   | 'quest'
   | 'finale'
@@ -51,6 +52,7 @@ export const AUDIO_BUS: Record<AudioCategory, AudioBus> = {
   hit_enemy: 'sfx',
   hit_shield: 'sfx',
   hit_crit: 'sfx',
+  collision: 'sfx',
   ui: 'sfx',
   quest: 'sfx',
   finale: 'sfx',

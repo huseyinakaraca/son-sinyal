@@ -1,8 +1,10 @@
 import { radioDurationMs, type RadioBroadcast } from './game/radio';
+import type { RadioMode } from './game/settings';
 
 export interface RadioUiController {
   readonly active: boolean;
-  show(item: RadioBroadcast, onDone?: () => void): void;
+  show(item: RadioBroadcast, mode: RadioMode, onDone?: () => void): void;
+  tick(dtSeconds: number, paused: boolean): void;
   dismiss(): void;
 }
 
@@ -13,50 +15,56 @@ export function setupRadioUi(): RadioUiController {
   const barEl = document.querySelector<HTMLElement>('#radio-timer-fill')!;
   const closeBtn = document.querySelector<HTMLButtonElement>('#radio-close')!;
 
-  let timerId: number | undefined;
   let onDoneCb: (() => void) | undefined;
   let active = false;
+  let totalMs = 0;
+  let remainingMs = 0;
+  let manualMode = false;
 
   function finish(): void {
-    if (timerId !== undefined) {
-      window.clearTimeout(timerId);
-      timerId = undefined;
-    }
     if (!active) return;
     active = false;
+    remainingMs = 0;
     banner.hidden = true;
     const cb = onDoneCb;
     onDoneCb = undefined;
     cb?.();
   }
 
-  function show(item: RadioBroadcast, onDone?: () => void): void {
-    if (timerId !== undefined) {
-      window.clearTimeout(timerId);
-      timerId = undefined;
-    }
+  function show(item: RadioBroadcast, mode: RadioMode, onDone?: () => void): void {
     onDoneCb = onDone;
     active = true;
     senderEl.textContent = item.sender;
     textEl.textContent = item.text;
-    const ms = radioDurationMs(item.text);
+    totalMs = radioDurationMs(item.text, mode);
+    manualMode = !Number.isFinite(totalMs);
+    remainingMs = totalMs;
+    banner.classList.toggle('manual-hold', manualMode);
     banner.hidden = false;
     barEl.style.transition = 'none';
     barEl.style.transform = 'scaleX(1)';
-    requestAnimationFrame(() => {
-      barEl.style.transition = `transform ${ms}ms linear`;
-      barEl.style.transform = 'scaleX(0)';
-    });
-    timerId = window.setTimeout(finish, ms);
+  }
+
+  function tick(dtSeconds: number, paused: boolean): void {
+    if (!active || paused || manualMode || totalMs <= 0) return;
+    remainingMs = Math.max(0, remainingMs - dtSeconds * 1000);
+    barEl.style.transform = `scaleX(${(remainingMs / totalMs).toFixed(4)})`;
+    if (remainingMs <= 0) finish();
   }
 
   closeBtn.addEventListener('click', finish);
+  window.addEventListener('keydown', event => {
+    if (active && event.code === 'KeyR' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      finish();
+    }
+  });
 
   return {
     get active() {
       return active;
     },
     show,
+    tick,
     dismiss: finish,
   };
 }

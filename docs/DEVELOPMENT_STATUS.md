@@ -1,6 +1,6 @@
-# SON SİNYAL — Geliştirme Durumu (v0.12.0)
+# SON SİNYAL — Geliştirme Durumu (v0.13.0)
 
-**v0.5.2 → v0.12.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
+**v0.5.2 → v0.13.0** planındaki tüm geliştirme aşamaları tamamlandı, otomatik testler ve üretim derlemesi doğrulandı.
 
 ## Tamamlanan Sürümler
 
@@ -24,6 +24,7 @@
 | v0.10.0 | Merkezî veri terminali, yeni 3D kaynak modelleri, yönlü tabelalar, açılabilir erzak kasaları, hasar dumanı/boss patlaması/toplama efektleri, animasyonlu çift şarj halkası + ETA, inline SVG ikonlu Bakım/Geliştir/Görevler ve topoğrafik harita | 97/97 | 710,8 kB |
 | v0.11.0 | 3 kademeli kaya çarpışması + süspansiyon tepkisi, kokpit HUD & yüksek çözünürlüklü taktik radar, 4 biyom mega-yapıları (kemer, dev kristal, EM anomali, bazalt, buzul), aktif kule gökyüzü ışınları ve 3 fazlı Final Muhafızı boss | 100/100 | 721,2 kB |
 | v0.12.0 | Erken radyo yayınları (`RadioQueue` + telsiz arşivi), `sahip/gerekli (-eksik)` maliyet şeffaflığı, ortak `Zırh` terminolojisi, görev/servis işaretleme, görece yön okları, röle dalgası + kademeli ışın, hız FOV ve isabet türü ses/efekt ayrımı | 103/103 | 733,5 kB |
+| v0.13.0 | Arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz süresi (`Normal`/`Uzun`/`Manuel`), okunmamış `YENİ` telsiz arşivi, kaynak bulma rehberi, aktif manuel atış avantajı (`×1.25`), yönlü hasar flaşı, çarpışma sesi ve drag-safe harita | 107/107 | 739,4 kB |
 
 ## Doğrulama Notları ve Bilinen Sınırlar
 - **v0.12.0 canlı Chrome denetimi:** Chrome uzaktan hata ayıklama portu kapalı olduğu için (`DevToolsActivePort` bulunamadı) bu oturumda `v0.12.0` ekran görüntüleri ve canlı tarayıcı UX denetimi **yapılamadı** (`v0.11.0` ve öncesi canlı doğrulandı).

@@ -82,7 +82,7 @@ export type HitKind = 'normal' | 'shield' | 'crit';
 
 export type CombatEvent =
   | { type: 'shot'; fromPlayer: boolean; x: number; y: number; z: number; barrel?: 0 | 1 }
-  | { type: 'hit'; isPlayer: boolean; x: number; y: number; z: number; hitKind?: HitKind }
+  | { type: 'hit'; isPlayer: boolean; x: number; y: number; z: number; hitKind?: HitKind; sourceX?: number; sourceZ?: number }
   | { type: 'phase'; enemyId: string; phase: 2 | 3; x: number; y: number; z: number }
   | { type: 'destroyed'; enemyId: string; kind: EnemyKind; x: number; y: number; z: number; loot: number[] };
 
@@ -563,6 +563,10 @@ export function stepCombat(
   // Fire alternating twin barrels if triggered (manually or via auto-defense) and powered.
   const shotCost = TURRET_CONFIG.energyCost * turretCostMultiplier(supplies.upgrades);
   const shotDamage = TURRET_CONFIG.damage + turretDamageBonus(supplies.upgrades);
+  // Active manual fire rewards focus: faster cadence & +25% dmg; auto-defense assists safely at 85% dmg / slower cadence.
+  const isManualShot = fireHeld;
+  const effectiveDamage = isManualShot ? shotDamage * 1.25 : shotDamage * 0.85;
+  const effectiveCooldown = isManualShot ? TURRET_CONFIG.fireCooldown : TURRET_CONFIG.fireCooldown * 1.28;
   if (wantsFire && turret.cooldown <= 0 && supplies.energy >= shotCost && supplies.durability > 0) {
     const barrel = turret.nextBarrel;
     const worldYaw = rover.yaw + turret.yaw;
@@ -588,11 +592,11 @@ export function stepCombat(
       dirX * TURRET_CONFIG.projectileSpeed,
       dirY * TURRET_CONFIG.projectileSpeed,
       dirZ * TURRET_CONFIG.projectileSpeed,
-      shotDamage,
+      effectiveDamage,
       TURRET_CONFIG.projectileLife,
     )) {
       supplies.energy = Math.max(0, supplies.energy - shotCost);
-      turret.cooldown = TURRET_CONFIG.fireCooldown;
+      turret.cooldown = effectiveCooldown;
       turret.recoil[barrel] = 1;
       turret.muzzleFlash[barrel] = 1;
       turret.nextBarrel = barrel === 0 ? 1 : 0;
@@ -878,7 +882,7 @@ export function stepCombat(
         p.active = false;
         const dmg = p.damage * damageTakenMultiplier(supplies.modules);
         supplies.durability = Math.max(0, supplies.durability - dmg);
-        combat.events.push({ type: 'hit', isPlayer: true, x: p.x, y: p.y, z: p.z });
+        combat.events.push({ type: 'hit', isPlayer: true, x: p.x, y: p.y, z: p.z, sourceX: prevX - p.vx * 0.25, sourceZ: prevZ - p.vz * 0.25 });
       }
     }
   }

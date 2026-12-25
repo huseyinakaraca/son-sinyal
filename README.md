@@ -1,6 +1,6 @@
 # SON SİNYAL (Last Signal)
 
-SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.12.0 (Experience, Narrative & UX Polish)** sürümünde erken telsiz anlatımı (`RadioQueue` + parazit/sinyal sentez), `sahip/gerekli (-eksik)` kaynak şeffaflığı ve sayısal yükseltme karşılaştırmaları, görev/servis işaretleme ve görece yön okları, röle enerji dalgası + kademeli gökyüzü ışını, isabet türü ses/efekt ayrımı (`normal`/`kalkan`/`kritik`), hızla ölçeklenen dinamik FOV, yeniden tasarlanan kokpit HUD/taktik radar, 4 biyom mega-yapıları, 3 fazlı Final Muhafızı boss ve katmanlı Web Audio sentezleyici yer alır.
+SON SİNYAL, çökmüş bir iletişim ağının izini sürdüğün üçüncü şahıs tarayıcı oyunudur. **v0.13.0 (Player Experience & Gameplay Depth)** sürümünde büyütülebilir arayüz ölçeği (`Normal`/`Büyük`), duraklatmaya duyarlı telsiz mesaj süreleri (`Normal`/`Uzun`/`Manuel kapat`) ve okunmamış yayın arşivi, eksik kaynakların nerede bulunacağını gösteren rehberler, aktif manuel atış avantajı (`×1.25` hasar / hızlı atış) ve yönlü hasar flaşı, çarpışma darbe sesi, drag-safe harita işaretleme, 4 biyom mega-yapıları, 3 fazlı Final Muhafızı boss ve katmanlı Web Audio sentezleyici yer alır.
 
 Three.js · TypeScript · Vite · Vitest
 

@@ -1,5 +1,5 @@
 import { RESOURCE_ICONS, UPGRADE_ICONS } from './icons';
-import { RESOURCE_NAMES, purchaseModule, purchaseUpgrade, type SupplyState } from './game/supplies';
+import { RESOURCE_HINTS, RESOURCE_NAMES, purchaseModule, purchaseUpgrade, type SupplyState } from './game/supplies';
 import {
   MAX_UPGRADE_LEVEL,
   MODULE_SPECS,
@@ -46,12 +46,12 @@ function statPreview(state: SupplyState, key: UpgradeKey): string {
   const lv = state.upgrades[key];
   if (lv >= MAX_UPGRADE_LEVEL) return 'Maksimum seviye';
   const next = { ...state.upgrades, [key]: lv + 1 };
-  if (key === 'battery') return `${maxEnergyFor(state.upgrades, state.modules)} → ${maxEnergyFor(next, state.modules)} Enerji`;
-  if (key === 'armor') return `${maxDurabilityFor(state.upgrades)} → ${maxDurabilityFor(next)} Zırh`;
-  if (key === 'cargo') return `${cargoCapacityFor(state.upgrades)} → ${cargoCapacityFor(next)} Kargo`;
-  if (key === 'radar') return `${radarRangeFor(state.upgrades, state.modules)} → ${radarRangeFor(next, state.modules)} m menzil`;
-  if (key === 'solar') return `%${Math.round(solarRateMultiplier(state.upgrades) * 100)} → %${Math.round(solarRateMultiplier(next) * 100)} şarj hızı`;
-  if (key === 'engine') return `%${Math.round(engineDrainMultiplier(state.upgrades) * 100)} → %${Math.round(engineDrainMultiplier(next) * 100)} tüketim`;
+  if (key === 'battery') return `${maxEnergyFor(state.upgrades, state.modules)} → ${maxEnergyFor(next, state.modules)} Enerji · Daha uzun yolculuk`;
+  if (key === 'armor') return `${maxDurabilityFor(state.upgrades)} → ${maxDurabilityFor(next)} Zırh · Daha yüksek dayanım`;
+  if (key === 'cargo') return `${cargoCapacityFor(state.upgrades)} → ${cargoCapacityFor(next)} Kargo · Daha az dönüş`;
+  if (key === 'radar') return `${radarRangeFor(state.upgrades, state.modules)} → ${radarRangeFor(next, state.modules)} m · Erken tespit`;
+  if (key === 'solar') return `%${Math.round(solarRateMultiplier(state.upgrades) * 100)} → %${Math.round(solarRateMultiplier(next) * 100)} · Hızlı gündüz şarjı`;
+  if (key === 'engine') return `%${Math.round(engineDrainMultiplier(state.upgrades) * 100)} → %${Math.round(engineDrainMultiplier(next) * 100)} · Ekonomik sürüş`;
   const curDmg = TURRET_CONFIG.damage + turretDamageBonus(state.upgrades);
   const nxtDmg = TURRET_CONFIG.damage + turretDamageBonus(next);
   return `${curDmg} → ${nxtDmg} Hasar · -%12 enerji`;
@@ -139,6 +139,19 @@ export function setupUpgradesUi(
       trackGrid.append(btn);
     }
     listEl.append(trackGrid);
+
+    const missingKinds = new Set<number>();
+    for (const track of UPGRADE_TRACKS) {
+      const lv = state.upgrades[track.key];
+      if (lv >= MAX_UPGRADE_LEVEL) continue;
+      track.costs[lv].forEach((req, i) => { if (state.cargo[i] < req) missingKinds.add(i); });
+    }
+    if (missingKinds.size) {
+      const hintBox = document.createElement('p');
+      hintBox.className = 'source-hint';
+      hintBox.textContent = 'Nerede bulunur? ' + [...missingKinds].map(k => `${RESOURCE_NAMES[k]}: ${RESOURCE_HINTS[k]}`).join(' · ');
+      listEl.append(hintBox);
+    }
 
     const modHeading = document.createElement('h3');
     modHeading.className = 'upgrade-section-title';

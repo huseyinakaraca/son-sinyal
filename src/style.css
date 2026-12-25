@@ -849,3 +849,31 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 @media (max-height: 420px) and (orientation: landscape) {
   #radio-banner { left: 50%; transform: translateX(-50%); bottom: calc(var(--bottom) + 46px); width: min(360px, 56vw); }
 }
+
+/* v0.13.0 Readability, UI Scale, Directional Damage, Source Hints & Unread Archive */
+.source-hint { margin: 8px 0 2px; padding: 6px 8px; background: #132220; border-left: 2px solid var(--accent); font-size: 11.5px; color: #f2e4c8; line-height: 1.4; }
+.new-badge { display: inline-block; margin-left: 6px; padding: 1px 5px; background: var(--accent); color: #16221f; font: 800 9px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
+.radio-unread { border-left-color: var(--accent) !important; background: #202c26 !important; }
+#durability-row.critical span { color: #ff8c5a; font-weight: 700; }
+#radio-banner.manual-hold .radio-timer { display: none; }
+#hit-flash[data-dir="left"] { background: radial-gradient(ellipse at 8% 50%, #ff331aaa, transparent 60%); }
+#hit-flash[data-dir="right"] { background: radial-gradient(ellipse at 92% 50%, #ff331aaa, transparent 60%); }
+#hit-flash[data-dir="back"] { background: radial-gradient(ellipse at 50% 96%, #ff331aaa, transparent 58%); }
+#hit-flash[data-dir="front"] { background: radial-gradient(ellipse at 50% 6%, #ff331aaa, transparent 58%); }
+.missions-dialog, .upgrades-dialog, #maintenance, #settings-dialog, #map-dialog { overscroll-behavior: contain; }
+.map-legend { font-size: 11px; }
+#missions-open, #upgrades-open, #maintenance-open, #map-open, #menu-open { min-height: 40px; }
+@media (any-pointer: coarse), (max-width: 720px) {
+  .supplies, .objective-info { font-size: 11.5px; }
+  .menu-dialog, .missions-dialog, .upgrades-dialog, #maintenance { font-size: 14px; }
+  .touch-controls button { min-width: 48px; min-height: 48px; }
+  #missions-open, #upgrades-open, #maintenance-open, #map-open, #menu-open { min-height: 42px; font-size: 11px; }
+}
+.game[data-ui-scale="large"] .supplies { width: 222px; font-size: 13.5px; }
+.game[data-ui-scale="large"] .navigation { width: 232px; font-size: 13.5px; }
+.game[data-ui-scale="large"] #radio-text { font-size: 13.5px; }
+.game[data-ui-scale="large"] #maintenance,
+.game[data-ui-scale="large"] .upgrades-dialog,
+.game[data-ui-scale="large"] .missions-dialog { font-size: 14.5px; }
+.game[data-ui-scale="large"] .map-legend { font-size: 12px; }
+.game[data-ui-scale="large"] .hud-toolbar button { font-size: 13px; padding: 0 13px; min-height: 44px; }

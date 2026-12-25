@@ -1,5 +1,5 @@
 import type { AudioSettings } from './game/audioConfig';
-import type { Quality } from './game/settings';
+import type { Quality, RadioMode, UiScale } from './game/settings';
 
 const LABELS: Record<Quality, string> = { low: 'Düşük', high: 'Yüksek' };
 
@@ -11,6 +11,10 @@ export interface MenuHooks {
   onAutoDefense(enabled: boolean): void;
   cameraShake(): boolean;
   onCameraShake(enabled: boolean): void;
+  uiScale(): UiScale;
+  onUiScale(scale: UiScale): void;
+  radioMode(): RadioMode;
+  onRadioMode(mode: RadioMode): void;
   audio(): AudioSettings;
   onAudio(next: AudioSettings): void;
   onNewGame(): void;
@@ -29,6 +33,8 @@ export function setupMenu(hooks: MenuHooks) {
   const settings = document.querySelector<HTMLDialogElement>('#settings-dialog')!;
   const radios = root.querySelectorAll<HTMLInputElement>('input[name="quality"]');
   const defenseRadios = root.querySelectorAll<HTMLInputElement>('input[name="autoDefense"]');
+  const uiScaleRadios = root.querySelectorAll<HTMLInputElement>('input[name="uiScale"]');
+  const radioModeRadios = root.querySelectorAll<HTMLInputElement>('input[name="radioMode"]');
   const shakeInput = root.querySelector<HTMLInputElement>('#camera-shake');
   const masterInput = root.querySelector<HTMLInputElement>('#audio-master')!;
   const sfxInput = root.querySelector<HTMLInputElement>('#audio-sfx')!;
@@ -52,6 +58,8 @@ export function setupMenu(hooks: MenuHooks) {
     qualityNote.textContent = `Grafik · ${LABELS[hooks.quality()]} · Oto savunma ${autoOn ? 'açık' : 'kapalı'}`;
     radios.forEach(radio => { radio.checked = radio.value === hooks.quality(); });
     defenseRadios.forEach(radio => { radio.checked = radio.value === (autoOn ? 'on' : 'off'); });
+    uiScaleRadios.forEach(radio => { radio.checked = radio.value === hooks.uiScale(); });
+    radioModeRadios.forEach(radio => { radio.checked = radio.value === hooks.radioMode(); });
     if (shakeInput) shakeInput.checked = hooks.cameraShake();
     const a = hooks.audio();
     masterInput.value = String(Math.round(a.master * 100));
@@ -106,6 +114,16 @@ export function setupMenu(hooks: MenuHooks) {
   defenseRadios.forEach(radio => radio.addEventListener('change', () => {
     if (!radio.checked) return;
     hooks.onAutoDefense(radio.value === 'on');
+    refresh();
+  }));
+  uiScaleRadios.forEach(radio => radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    hooks.onUiScale(radio.value as UiScale);
+    refresh();
+  }));
+  radioModeRadios.forEach(radio => radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    hooks.onRadioMode(radio.value as RadioMode);
     refresh();
   }));
   shakeInput?.addEventListener('change', () => hooks.onCameraShake(shakeInput.checked));

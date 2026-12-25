@@ -144,24 +144,24 @@ export function setupWorldMap(
 
     // North indicator & 200 m distance scale bar.
     ctx.fillStyle = '#ffc47a';
-    ctx.font = 'bold 11px ui-monospace, Consolas, monospace';
+    ctx.font = 'bold 12.5px ui-monospace, Consolas, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('K ↑', half, 12);
+    ctx.fillText('K ↑', half, 13);
     const scalePx = (200 / MAP_RADIUS) * mapR;
-    ctx.strokeStyle = '#fcf4e5cc';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fcf4e5dd';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(14, size - 10);
     ctx.lineTo(14 + scalePx, size - 10);
-    ctx.moveTo(14, size - 13);
-    ctx.lineTo(14, size - 7);
-    ctx.moveTo(14 + scalePx, size - 13);
-    ctx.lineTo(14 + scalePx, size - 7);
+    ctx.moveTo(14, size - 14);
+    ctx.lineTo(14, size - 6);
+    ctx.moveTo(14 + scalePx, size - 14);
+    ctx.lineTo(14 + scalePx, size - 6);
     ctx.stroke();
-    ctx.fillStyle = '#fcf4e5cc';
-    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#fcf4e5dd';
+    ctx.font = 'bold 10.5px ui-monospace, Consolas, monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('200 m', 14, size - 16);
+    ctx.fillText('200 m', 14, size - 17);
     ctx.textAlign = 'start';
 
     // Relays (charge points when repaired).
@@ -198,12 +198,12 @@ export function setupWorldMap(
       ctx.fillStyle = known ? SITE_COLORS[site.kind] : '#ffffff55';
       ctx.fillRect(x - 4, y - 4, 8, 8);
       if (known) {
-        ctx.font = '10px system-ui, sans-serif';
+        ctx.font = 'bold 11.5px system-ui, sans-serif';
         const label = site.name.split(' ')[0];
         const lx = site.kind === 'station' ? x + 9 : x + 7;
         const ly = site.kind === 'station' ? y - 6 : y + 3;
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#121d1bcc';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#121d1be0';
         ctx.strokeText(label, lx, ly);
         ctx.fillStyle = '#fcf4e5';
         ctx.fillText(label, lx, ly);
@@ -254,7 +254,19 @@ export function setupWorldMap(
     clearBtn.hidden = !waypoint;
   }
 
-  canvas.addEventListener('click', event => {
+  // Distinguish intentional tap from touch drag/scroll so waypoints aren't placed accidentally.
+  let downX = 0;
+  let downY = 0;
+  let pointerDown = false;
+  canvas.addEventListener('pointerdown', event => {
+    downX = event.clientX;
+    downY = event.clientY;
+    pointerDown = true;
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (!pointerDown) return;
+    pointerDown = false;
+    if (Math.hypot(event.clientX - downX, event.clientY - downY) > 8) return;
     const rect = canvas.getBoundingClientRect();
     const cx = ((event.clientX - rect.left) / rect.width) * size;
     const cy = ((event.clientY - rect.top) / rect.height) * size;

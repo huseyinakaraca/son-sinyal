@@ -117,7 +117,7 @@ export function stepDrive(rover: RoverState, input: DriveInput, dt: number, obst
 
   const speedRatio = rover.speed / TOP_SPEED;
   const steeringLimit = 0.61 / (1 + 7.5 * speedRatio * speedRatio);
-  const turnBlend = 1 - Math.exp(-9 * Math.max(0.5, traction) * dt);
+  const turnBlend = 1 - Math.exp(-(Math.abs(rover.speed) < 5 ? 11.5 : 9) * Math.max(0.5, traction) * dt);
   rover.steering += (-input.steer * steeringLimit - rover.steering) * turnBlend;
   rover.steering = Math.max(-steeringLimit, Math.min(steeringLimit, rover.steering));
   const turn = rover.speed * Math.tan(rover.steering) / WHEELBASE * dt;

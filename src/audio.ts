@@ -281,6 +281,10 @@ export class AudioManager {
       this.playTone(520, 160, 0.14, 'sawtooth', 0.12);
       this.playTone(1040, 660, 0.12, 'triangle', 0.09);
       this.trackVoice(0.15);
+    } else if (category === 'collision') {
+      this.playTone(115, 42, 0.14, 'triangle', 0.16);
+      this.playNoise(260, 0.9, 0.11, 0.11);
+      this.trackVoice(0.14);
     } else if (category === 'ui') {
       this.playTone(620, 480, 0.06, 'sine', 0.07);
       this.trackVoice(0.06);
