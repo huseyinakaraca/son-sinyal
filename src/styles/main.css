@@ -491,7 +491,7 @@ kbd { min-width: 22px; text-align: center; padding: 3px; border: 1px solid #f3e5
 #repair kbd, #site-action kbd { margin-left: 5px; border-color: currentColor; background: transparent; }
 
 /* Main menu */
-.game.menu-open > :not(.viewport):not(.vignette):not(.menu):not(#rotate-overlay) { opacity: 0; visibility: hidden; }
+.game.menu-open > :not(.viewport):not(.vignette):not(.menu):not(#rotate-overlay):not(#game-error) { opacity: 0; visibility: hidden; }
 .menu {
   position: absolute;
   inset: 0;

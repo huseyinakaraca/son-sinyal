@@ -113,7 +113,7 @@ export class GameScene {
     this.resources = new ResourceModels(seed);
     this.scene.add(this.resources.group);
     this.sky = makeSky(seed);
-    this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({ antialias: !compact, powerPreference: compact ? 'default' : 'high-performance' });
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;

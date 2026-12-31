@@ -165,6 +165,11 @@ function start(): void {
       if (!blocked) lastTime = performance.now();
     }
   };
+  if (!document.documentElement.requestFullscreen && !('lock' in (window.screen?.orientation ?? {}))) {
+    rotateLockBtn.hidden = true;
+    rotateOverlay.querySelector('.rotate-sub')!.textContent =
+      'Denetim Merkezi’nde Düşey Yön Kilidi’ni kapatın, ardından telefonu yana çevirin.';
+  }
   rotateLockBtn.addEventListener('click', () => {
     void requestLandscapeLock();
   });

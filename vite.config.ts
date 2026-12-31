@@ -9,6 +9,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   build: {
+    target: 'safari15',
     rollupOptions: { output: { manualChunks: { three: ['three'] } } },
   },
 });
